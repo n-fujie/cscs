@@ -4,13 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CSCS — Credit Score Communism System</title>
-<meta name="description" content="CSCS (Credit Score Communism System) researches collective intervention in AI scoring and designs the institutions around them: joint guarantees, objection systems, intervention simulation, and field studies.">
+<meta name="description" content="CSCS is a research project on infrastructure for collective guarantees and screening appeals: how people affected by AI credit scoring can intervene in it together. A corrected score does not necessarily restore a life.">
 <link rel="icon" href="favicon.ico" sizes="48x48">
 <link rel="icon" type="image/png" sizes="32x32" href="assets/icon-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <meta name="theme-color" content="#f6f7f4">
 <meta property="og:title" content="CSCS — Credit Score Communism System">
+<meta property="og:description" content="A corrected score does not necessarily restore a life.">
 <meta property="og:image" content="https://cscs.platodesignlab.com/assets/cscs-banner.webp">
 <link rel="stylesheet" href="style.css">
 </head>
@@ -19,8 +20,11 @@
 <header class="top">
   <a class="mark" href="#"><img src="assets/icon-192.png" alt="" width="26" height="26">CSCS</a>
   <nav>
-    <a href="#areas">Research</a>
-    <a href="#approach">Approach</a>
+    <a href="#overview">Overview</a>
+    <a href="#architecture">Architecture</a>
+    <a href="#research">Research</a>
+    <a href="#pilot">Pilot</a>
+    <a href="#problems">Problems</a>
     <a href="#publications">Publications</a>
     <a href="#about">About</a>
   </nav>
@@ -47,74 +51,237 @@
     </h1>
     <div class="hero-text">
       <p class="fullname">Credit Score Communism System</p>
-      <p class="claim">When AI scores people,<br>society needs guarantees<br>and a way to object.</p>
-      <p class="lead">CSCS studies societies run on AI credit scores, and designs, simulates and tests the institutions that keep them fair: joint-guarantee infrastructure, objection systems and institutional interventions.</p>
+      <p class="claim">A corrected score does not necessarily restore a life.</p>
+      <p class="lead">CSCS researches infrastructure for collective guarantees and screening appeals: the institutional and technical foundations through which the people screened by AI credit scores can intervene in that screening together.</p>
+      <p class="status">A research, institutional-design and pilot-development project. CSCS is not an operating financial service, lender or credit-guarantee company.</p>
     </div>
   </div>
 </section>
 
 <main>
 
-<section id="areas">
-  <h2 class="section-label"><span>01</span> Research areas</h2>
-  <ol class="areas">
-    <li>
-      <span class="n">01</span>
-      <div><h3>AI Credit-Score Society Research</h3>
-      <p>How AI-based credit scoring shapes people's opportunities, behaviour and social standing.</p></div>
-    </li>
-    <li>
-      <span class="n">02</span>
-      <div><h3>Joint-Guarantee Infrastructure</h3>
-      <p>Infrastructure through which people can guarantee one another, rather than relying on an individual score alone.</p></div>
-    </li>
-    <li>
-      <span class="n">03</span>
-      <div><h3>Objection System</h3>
-      <p>Ways for a person to challenge an AI assessment and have it reviewed.</p></div>
-    </li>
-    <li>
-      <span class="n">04</span>
-      <div><h3>Institutional-Intervention Simulator</h3>
-      <p>Simulating rules and interventions before they are introduced, to see their effects and side effects.</p></div>
-    </li>
-    <li>
-      <span class="n">05</span>
-      <div><h3>Social Implementation &amp; Field Studies</h3>
-      <p>Putting the designs into practice and testing whether they work in the real world.</p></div>
-    </li>
-  </ol>
+<section id="overview">
+  <h2 class="section-label"><span>01</span> Overview</h2>
+  <div class="prose">
+    <p>In more and more societies, AI credit scores decide who gets access to housing, employment, finance and social security. CSCS studies the institutional and technical foundations that would let the people affected intervene in those screening conditions together.</p>
+    <p>Existing credit-score systems ask individuals to adapt to the institution's criteria. CSCS asks whether institutions are feasible in which the criteria themselves, the authority to screen, the economic burden and the conditions of access to resources can be changed collectively.</p>
+    <p><strong>Communism</strong>, here, means collective control over the material conditions that make access to a life possible. It does not mean replacing individual credit with a single collective credit score.</p>
+  </div>
+
+  <h3 class="sub-label">The unsolved problem</h3>
+  <div class="prose">
+    <p>An AI can refuse someone housing in seconds; correcting that decision can take far longer. Even if an appeal succeeds, the home may already have been let to someone else. Then the correction does not restore the life.</p>
+    <p>CSCS works on three mismatched speeds:</p>
+  </div>
+  <div class="clocks">
+    <div class="clock"><span class="clock-name">Credit Clock</span><p>How fast credit information is updated, evaluated and expires.</p></div>
+    <div class="clock"><span class="clock-name">System Clock</span><p>How fast an institution decides, enforces and corrects.</p></div>
+    <div class="clock"><span class="clock-name">Bodily Clock</span><p>How long a human body and a life can go without the resources it needs.</p></div>
+  </div>
+  <p class="emph">The main object of research: institutional correction that arrives too late for the deadlines of bodies and lives.</p>
 </section>
 
-<section id="approach" class="approach">
-  <h2 class="section-label"><span>02</span> Approach</h2>
-  <div class="flow">
-    <div class="step"><span>Study</span><p>Understand the scored society</p></div>
-    <div class="step"><span>Design</span><p>Guarantees and objection paths</p></div>
-    <div class="step"><span>Simulate</span><p>Test interventions first</p></div>
-    <div class="step"><span>Implement</span><p>Field studies in practice</p></div>
+<section id="architecture">
+  <h2 class="section-label"><span>02</span> System architecture</h2>
+  <p class="intro">Four core functions.</p>
+  <div class="cards">
+    <div class="card">
+      <span class="card-n">01</span>
+      <h3>Collective Guarantees</h3>
+      <p>When an individual's credit rating alone does not open access to a resource, a guarantor with legal and financial capacity provides a collective guarantee, with a set cap and a set term.</p>
+    </div>
+    <div class="card">
+      <span class="card-n">02</span>
+      <h3>Executable Appeals</h3>
+      <p>Appeals are separated by type: errors in credit information, the screening procedure, acceptance of alternative conditions, and the screening rules themselves. Each is routed to a body with the authority to change the decision.</p>
+    </div>
+    <div class="card">
+      <span class="card-n">03</span>
+      <h3>Opportunity Preservation</h3>
+      <p>Contract-based temporary holds, alternative resources and living support, so that a home or other opportunity does not disappear while screening or an appeal is under way.</p>
+    </div>
+    <div class="card">
+      <span class="card-n">04</span>
+      <h3>Collective Rule Revision</h3>
+      <p>Going beyond relief in single cases: the authority and procedures for the people affected to jointly examine and change institutional rules that keep producing exclusion.</p>
+    </div>
   </div>
 </section>
 
-<section id="publications" class="pubs">
-  <h2 class="section-label"><span>03</span> Publications</h2>
+<section id="research">
+  <h2 class="section-label"><span>03</span> Foundational research</h2>
+  <p class="intro">CSCS draws on six theoretical and methodological foundations. Three of them have their own sections below.</p>
+  <div class="foundations">
+    <a class="found" href="#marx"><h3>The Marx Machine</h3><p>Tracks capital, ownership, loss, labour, dependency and decision authority.</p></a>
+    <a class="found" href="#arendt"><h3>The Arendt Machine</h3><p>Tracks the operational intervals of action among many actors.</p></a>
+    <a class="found" href="#law"><h3>AI Law Logic</h3><p>Separates giving reasons from restoring a life.</p></a>
+    <div class="found">
+      <h3>Operational Shape Realism</h3>
+      <p>Identifies the operational shapes that carry a credit rating all the way to institutional exclusion: data records, decision thresholds, contracts, software permissions, money flows and resource allocation. It then tests the conditions under which each is kept, subtracted, transformed or lapses.</p>
+    </div>
+    <div class="found">
+      <h3>Operational Nihilism</h3>
+      <p>Explores how excessive collection of personal data, unnecessary credit scoring, continuous monitoring and forced dependence on institutions can be subtracted while the necessary social functions are kept.</p>
+    </div>
+    <div class="found">
+      <h3>The Production of the “We”</h3>
+      <p>Studies who makes up the collective: its membership, representation, decision authority, action taken on its behalf by AI agents, and the conditions for joining and leaving.</p>
+    </div>
+  </div>
+</section>
+
+<section id="marx" class="machine">
+  <h2 class="section-label"><span>04</span> The Marx Machine</h2>
+  <div class="machine-body">
+    <p class="machine-lead">A method for tracking how capital, ownership, loss, labour, dependency and decision authority move within a credit system.</p>
+    <div>
+      <p>When an intervention succeeds, it asks:</p>
+      <ul class="qs">
+        <li>Who gains?</li>
+        <li>Who bears the loss?</li>
+        <li>Under what conditions does the result last, and how is it reproduced?</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section id="arendt" class="machine">
+  <h2 class="section-label"><span>05</span> The Arendt Machine</h2>
+  <div class="machine-body">
+    <p class="machine-lead">A method for tracking the operational intervals of action among many actors.</p>
+    <div>
+      <div class="tags">
+        <span>Proposal</span><span>Objection</span><span>Approval</span><span>Promise</span><span>Granting authority</span><span>Institutional change</span><span>Enforcement</span><span>Repair</span>
+      </div>
+      <p>It studies the conditions under which the people affected can hold the authority to change an institution's rules, instead of remaining its passive users.</p>
+    </div>
+  </div>
+</section>
+
+<section id="law">
+  <h2 class="section-label"><span>06</span> AI Law Logic</h2>
+  <p class="intro">AI Law Logic (AI Legal Logic) keeps five stages apart. Each one can happen without the next.</p>
+  <ol class="chain">
+    <li><span>01</span>Reasons are given</li>
+    <li><span>02</span>Reasons are accepted</li>
+    <li><span>03</span>The decision is changed by an authority</li>
+    <li><span>04</span>The change is actually enforced</li>
+    <li><span>05</span>The person is materially restored</li>
+  </ol>
+  <div class="prose">
+    <p>To test whether a high-impact AI assessment is legitimate, CSCS applies the twelve minimum conditions of the <strong>Minimum Human-Ethical Guarantee (MHEG)</strong>. MHEG is a proposed normative standard. It is distinct from obligations under current law or under contract.</p>
+  </div>
+</section>
+
+<section id="pilot">
+  <h2 class="section-label"><span>07</span> Implementation and pilot design</h2>
+  <div class="prose">
+    <p>The first pilot setting is the rental housing market. Housing support organisations, guarantors, property managers and independent reviewers work together under contract to test four things: holding a property during screening, collective guarantees, appeals, and securing alternative housing.</p>
+  </div>
+  <h3 class="sub-label">Planned technical functions</h3>
+  <ul class="grid-list">
+    <li>Appeal and evidence-management interface</li>
+    <li>Records of screening, enforcement and recovery</li>
+    <li>Management of guarantee funds and guarantee obligations</li>
+    <li>Identification of who holds authority and responsibility</li>
+    <li>Management of contract terms and deadlines</li>
+    <li>Procedures for revising institutional rules</li>
+    <li>Minimisation of personal data and access control</li>
+    <li>Limited action by AI agents on a person's behalf</li>
+  </ul>
+  <div class="note">
+    <h3>Illustrative funding scenario</h3>
+    <p>The pilot plan works with an example scenario: 20 rental contracts, a total guarantee cap of ¥4.2 million, and ¥37.2 million in total for the first year, covering operations, guarantees and interim support.</p>
+    <p class="note-strong">These are not actual results, secured funding or a confirmed budget.</p>
+  </div>
+  <h3 class="sub-label">Long-term outlook</h3>
+  <div class="prose">
+    <p>Starting from the rental housing pilot, CSCS will study possible applications to employment, social security, finance, transactions between AI agents and continuous eligibility screening. As AI screening by institutions speeds up, the long-term aim is infrastructure that lets the people affected intervene together, appeal, keep hold of resources and change institutional rules.</p>
+    <p>Each extension would need its own legal authority, contracts, funding and pilot.</p>
+  </div>
+</section>
+
+<section id="problems">
+  <h2 class="section-label"><span>08</span> Open research problems</h2>
+  <p class="intro">CSCS is not a finished social institution. These problems still have to be tested empirically:</p>
+  <ol class="problems">
+    <li>Whether collective guarantees are financially sustainable</li>
+    <li>How losses, debts and legal liability are distributed</li>
+    <li>Whether the benefit of guarantees ends up captured by property owners</li>
+    <li>Whether preserving an opportunity excludes another applicant</li>
+    <li>Whether the people who most need support are unable to take part</li>
+    <li>Whether human re-review produces new discrimination</li>
+    <li>Whether collective guarantees turn into mutual surveillance or pressure to repay</li>
+    <li>Whether appeal records turn into surveillance infrastructure</li>
+    <li>Whether CSCS itself becomes a new credit-scoring power</li>
+    <li>Whether software is any more effective than existing contracts and human support</li>
+    <li>Whether institutional intervention can be fast enough to counter the speed of AI decisions</li>
+    <li>Whether CSCS can survive the loss of research funding or key partners</li>
+  </ol>
+  <p class="emph">Depending on the pilot results, stopping, scaling down or dismantling parts of the system counts as a legitimate research outcome.</p>
+</section>
+
+<section id="governance">
+  <h2 class="section-label"><span>09</span> Governance and risk</h2>
+  <div class="two-col">
+    <div>
+      <h3 class="sub-label">Not measured by</h3>
+      <ul class="plain muted">
+        <li>Number of registrations</li>
+        <li>Number of guarantees issued</li>
+        <li>Number of appeals filed</li>
+        <li>Improvement in credit scores</li>
+      </ul>
+    </div>
+    <div>
+      <h3 class="sub-label">Measured by</h3>
+      <ul class="plain">
+        <li>People actually moving into housing</li>
+        <li>Recovery of living conditions</li>
+        <li>Continuity after 30 and 90 days</li>
+        <li>How losses are distributed</li>
+        <li>Less unnecessary collection of information</li>
+        <li>Whether institutional changes last</li>
+      </ul>
+    </div>
+  </div>
+  <div class="prose">
+    <p>If contracts and human support alone achieve the same results, CSCS adopts the simpler method.</p>
+  </div>
+</section>
+
+<section id="publications">
+  <h2 class="section-label"><span>10</span> Publications</h2>
   <a class="pub" href="https://philpapers.org/rec/FUJCSC" target="_blank" rel="noopener">
-    <span class="pub-meta">Naoto Fujie · PhilPapers</span>
+    <span class="pub-meta">Naoto Fujie · 2026 · PhilPapers</span>
     <span class="pub-title">Credit Score Communism System (CSCS): Collective Intervention in AI Scoring and the Operational Intervals of the Marx and Arendt Machines</span>
     <span class="pub-go">Read on PhilPapers →</span>
   </a>
 </section>
 
+<section id="collaboration">
+  <h2 class="section-label"><span>11</span> Collaboration</h2>
+  <div class="prose">
+    <p>The rental housing pilot depends on partners bound by contract. CSCS is looking for:</p>
+  </div>
+  <ul class="grid-list">
+    <li>Housing support organisations</li>
+    <li>Guarantors with legal and financial capacity</li>
+    <li>Property managers</li>
+    <li>Independent reviewers</li>
+  </ul>
+</section>
+
 <section id="about" class="about">
-  <h2 class="section-label"><span>04</span> About</h2>
+  <h2 class="section-label"><span>12</span> About Naoto Fujie</h2>
   <div class="about-grid">
     <div>
-      <h3>Founder</h3>
+      <h3>Author and principal investigator</h3>
       <p>Naoto Fujie</p>
     </div>
     <div>
       <h3>Sister organisation</h3>
-      <p><strong>P/A Institute</strong> — philosophy and science research, operational-shape realism, Operational Nihilism and the legal logic of AI.</p>
+      <p><strong>P/A Institute</strong>: philosophy and science research, operational-shape realism, Operational Nihilism and the legal logic of AI.</p>
     </div>
   </div>
 </section>
@@ -123,7 +290,7 @@
 
 <footer>
   <span>© 2026 CSCS — Credit Score Communism System</span>
-  <span>Founded by Naoto Fujie · Sister organisation: P/A Institute</span>
+  <span>A research and pilot-development project · Not a financial service</span>
 </footer>
 
 </body>
