@@ -1,0 +1,37 @@
+{
+  "name": "cscs-access",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev -p 3020",
+    "build": "next build",
+    "start": "next start -p 3020",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "db:migrate": "tsx --env-file=.env.local scripts/migrate.mts",
+    "db:seed": "tsx --env-file=.env.local scripts/seed.mts",
+    "check:links": "tsx scripts/check-links.mts",
+    "db:start": "LC_ALL=C pg_ctl -D .pgdata -o '-p 54329 -k /tmp -c listen_addresses=127.0.0.1' -l .pgdata/server.log start",
+    "db:stop": "pg_ctl -D .pgdata stop"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.16.0",
+    "next": "16.5.0",
+    "pg": "^8.23.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "server-only": "^0.0.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@tailwindcss/turbopack": "4.3.3",
+    "@types/node": "^24.19.4",
+    "@types/pg": "^8.23.1",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "tailwindcss": "4.3.3",
+    "tsx": "^4.23.15",
+    "typescript": "^5",
+    "vitest": "^5.1.2"
+  }
+}

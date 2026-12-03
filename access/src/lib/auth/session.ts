@@ -1,0 +1,87 @@
+import "server-only";
+import { cookies } from "next/headers";
+import { q, q1 } from "@/lib/db";
+import { newToken, sha256, verifyPassword } from "./password";
+import type { Role } from "./permissions";
+
+export const SESSION_COOKIE = "cscs_session";
+const SESSION_HOURS = 8;
+const MAX_FAILED = 5;
+const LOCK_MINUTES = 15;
+
+export type SessionUser = {
+  id: string;
+  email: string;
+  displayName: string;
+  role: Role;
+  orgId: string | null;
+  orgName: string | null;
+};
+
+type UserRow = {
+  id: string;
+  email: string;
+  display_name: string;
+  role: Role;
+  org_id: string | null;
+  org_name: string | null;
+};
+
+function toUser(r: UserRow): SessionUser {
+  return { id: r.id, email: r.email, displayName: r.display_name, role: r.role, orgId: r.org_id, orgName: r.org_name };
+}
+
+export async function userForToken(token: string | undefined | null): Promise<SessionUser | null> {
+  if (!token) return null;
+  const row = await q1<UserRow>(
+    `select u.id, u.email, u.display_name, u.role, u.org_id, o.name as org_name
+       from sessions s join users u on u.id = s.user_id
+       left join organizations o on o.id = u.org_id
+      where s.token_hash = $1 and s.expires_at > now() and u.disabled = false`,
+    [sha256(token)],
+  );
+  return row ? toUser(row) : null;
+}
+
+/** Reads the session cookie. Use inside a <Suspense> boundary or a Route Handler. */
+export async function currentUser(): Promise<SessionUser | null> {
+  const token = (await cookies()).get(SESSION_COOKIE)?.value;
+  return userForToken(token);
+}
+
+export type LoginResult =
+  | { ok: true; token: string; user: SessionUser; expires: Date }
+  | { ok: false; reason: "invalid" | "locked" };
+
+export async function login(email: string, password: string): Promise<LoginResult> {
+  const row = await q1<UserRow & { password_hash: string; failed_logins: number; locked_until: Date | null; disabled: boolean }>(
+    `select u.*, o.name as org_name from users u left join organizations o on o.id = u.org_id where lower(u.email) = lower($1)`,
+    [email],
+  );
+  if (!row || row.disabled) {
+    // Spend comparable time so response timing does not reveal which emails exist.
+    await verifyPassword(password, "scrypt$AAAAAAAAAAAAAAAAAAAAAA==$" + "A".repeat(86));
+    return { ok: false, reason: "invalid" };
+  }
+  if (row.locked_until && row.locked_until > new Date()) return { ok: false, reason: "locked" };
+  const ok = await verifyPassword(password, row.password_hash);
+  if (!ok) {
+    await q(
+      `update users set failed_logins = failed_logins + 1,
+              locked_until = case when failed_logins + 1 >= $2 then now() + ($3 || ' minutes')::interval else locked_until end
+        where id = $1`,
+      [row.id, MAX_FAILED, String(LOCK_MINUTES)],
+    );
+    return { ok: false, reason: "invalid" };
+  }
+  await q(`update users set failed_logins = 0, locked_until = null where id = $1`, [row.id]);
+  const token = newToken();
+  const expires = new Date(Date.now() + SESSION_HOURS * 3600_000);
+  await q(`insert into sessions (token_hash, user_id, expires_at) values ($1, $2, $3)`, [sha256(token), row.id, expires]);
+  await q(`delete from sessions where expires_at < now()`);
+  return { ok: true, token, user: toUser(row), expires };
+}
+
+export async function logout(token: string | undefined | null): Promise<void> {
+  if (token) await q(`delete from sessions where token_hash = $1`, [sha256(token)]);
+}

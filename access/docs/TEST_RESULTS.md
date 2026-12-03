@@ -1,0 +1,115 @@
+# Test results
+
+Run on 2026-12-03 against PostgreSQL 17 (local), Node 24.14.1, Next.js 16.5.0.
+
+| Check | Command | Result |
+|---|---|---|
+| Type check | `npm run typecheck` | pass |
+| Unit + integration tests | `npm test` | **71 / 71 passed** (7 files) |
+| Production build | `npm run build` | pass (public pages prerendered; session pages stream) |
+| External links | `npm run check:links` | 18 / 18 reachable (PhilPapers answers with a bot check, 403) |
+| Browser check | production server, in-app browser | see below |
+
+## Mapping to the brief's test list
+
+| Brief item | Covered by |
+|---|---|
+| Smartphone display | Browser at 375×812: no horizontal overflow; bottom navigation; forms usable |
+| Japanese / English | `content.test.ts` (identical keys, no empty strings); browser in both languages |
+| Saving and deleting data | Device: `local-store.test.ts`, browser save; server: case create/delete with cascade |
+| Refusing access outside permissions | `api.test.ts` › access control (401/403 per role, cross-origin, researcher/operator) |
+| No data leaks between organisations | `api.test.ts` › organisation isolation (read, update, delete, deadlines, holds, guarantees, stats) |
+| Invalid input | `validation.test.ts`, invalid JSON, invalid dates, bad references, import sanitising |
+| Deadline management | `clocks.test.ts`, deadlines API, browser clocks (12 / 48 days, 36-day gap warning) |
+| Guarantee cap cannot be exceeded | per-case and total caps; 10 concurrent requests never exceed the total |
+| Duplicate processing prevented | idempotent allocations, survey/report/demo dedupe, unique case references |
+| Correction vs actual move-in | constraints + `api.test.ts` › keeps a corrected score distinct from moving in; browser warning |
+| External links valid | `npm run check:links` |
+| API errors handled | AI provider failure falls back to the template; network/validation errors shown in forms; no stack traces |
+
+## Browser check (production build)
+
+- `/` redirects to `/ja` or `/en` by browser language.
+- Housing search filters (8 results for "no guarantor", plus the guarantor-free note).
+- Screening record: invalid date order blocked; saved to localStorage only (no `/api/` request); "corrected but not housed" warning.
+- Appeal letter generated in English, light theme.
+- Institutional login → dashboard (synthetic counts labelled), case detail (stage recorded, event logged), guarantees (cap/used/remaining), research dashboard.
+- Service worker active; no console errors.
+
+## Full test list
+
+```
+ ✓ tests/integration/api.test.ts > authentication > rejects a wrong password without saying whether the email exists
+ ✓ tests/integration/api.test.ts > authentication > locks an account after repeated failures
+ ✓ tests/integration/api.test.ts > authentication > sets an httpOnly session cookie and logout invalidates it
+ ✓ tests/integration/api.test.ts > access control > requires a session
+ ✓ tests/integration/api.test.ts > access control > rejects cross-site and origin-less mutations
+ ✓ tests/integration/api.test.ts > access control > blocks writes by read-only members
+ ✓ tests/integration/api.test.ts > access control > keeps researchers and operators out of case data
+ ✓ tests/integration/api.test.ts > access control > only platform operators can read the inbox
+ ✓ tests/integration/api.test.ts > access control > only org admins manage members and read the audit log
+ ✓ tests/integration/api.test.ts > organisation isolation > another organisation cannot see, change or delete the case
+ ✓ tests/integration/api.test.ts > organisation isolation > another organisation cannot allocate a guarantee to the case or use the guarantor
+ ✓ tests/integration/api.test.ts > organisation isolation > statistics only count the caller's organisation
+ ✓ tests/integration/api.test.ts > cases > validates input and rejects duplicate references
+ ✓ tests/integration/api.test.ts > cases > uses versions so a stale edit cannot overwrite a newer one
+ ✓ tests/integration/api.test.ts > cases > keeps a corrected score distinct from actually moving in
+ ✓ tests/integration/api.test.ts > cases > records reason acknowledged without treating it as a remedy
+ ✓ tests/integration/api.test.ts > cases > manages deadlines on the three clocks
+ ✓ tests/integration/api.test.ts > cases > deletes a case together with its deadlines and history
+ ✓ tests/integration/api.test.ts > property holds > cannot be approved by the person who requested them
+ ✓ tests/integration/api.test.ts > collective guarantees (simulation) > marks guarantors as synthetic and simulation-only
+ ✓ tests/integration/api.test.ts > collective guarantees (simulation) > refuses an allocation above the per-case cap
+ ✓ tests/integration/api.test.ts > collective guarantees (simulation) > treats a retried request with the same key as one allocation
+ ✓ tests/integration/api.test.ts > collective guarantees (simulation) > never exceeds the total cap, even with concurrent requests
+ ✓ tests/integration/api.test.ts > collective guarantees (simulation) > does not allow a claim larger than the guarantee
+ ✓ tests/integration/api.test.ts > institutional change (Arendt Machine) > cannot record enforcement before a decision
+ ✓ tests/integration/api.test.ts > audit log > records actions and exports them
+ ✓ tests/integration/api.test.ts > anonymous public inputs > accepts a survey once per device token and stores no identifiers
+ ✓ tests/integration/api.test.ts > anonymous public inputs > hides survey totals until there are at least five answers
+ ✓ tests/integration/api.test.ts > anonymous public inputs > accepts reports once and publishes only counts
+ ✓ tests/integration/api.test.ts > anonymous public inputs > requires consent for demo requests and sets a deletion date
+ ✓ tests/integration/api.test.ts > appeal drafting > returns the template when AI is not configured
+ ✓ tests/integration/api.test.ts > appeal drafting > falls back to the template when the AI provider fails
+ ✓ tests/integration/api.test.ts > appeal drafting > rejects unknown letter types
+ ✓ tests/integration/api.test.ts > operations > purge requires the cron secret
+ ✓ tests/integration/api.test.ts > operations > health reports the database
+ ✓ tests/unit/appeal.test.ts > redaction before any AI call > masks emails, phone numbers, postcodes and long numbers
+ ✓ tests/unit/appeal.test.ts > redaction before any AI call > leaves ordinary prose alone
+ ✓ tests/unit/appeal.test.ts > letter templates > produces Japanese and English letters for every type
+ ✓ tests/unit/appeal.test.ts > letter templates > formats dates and leaves personal details as handwritten blanks
+ ✓ tests/unit/appeal.test.ts > letter templates > never invents a refusal reason
+ ✓ tests/unit/validation.test.ts > input validation > rejects a refusal date before the application date
+ ✓ tests/unit/validation.test.ts > input validation > rejects a reason text when no reason was stated (no fabricated reasons)
+ ✓ tests/unit/validation.test.ts > input validation > rejects malformed references and dates
+ ✓ tests/unit/validation.test.ts > input validation > rejects survey answers out of range and missing consent
+ ✓ tests/unit/validation.test.ts > input validation > rejects a per-case cap above the total cap, and non-positive amounts
+ ✓ tests/unit/validation.test.ts > input validation > requires a meaningful report body
+ ✓ tests/unit/content.test.ts > Japanese and English > have exactly the same keys and list lengths
+ ✓ tests/unit/content.test.ts > Japanese and English > have no empty strings
+ ✓ tests/unit/content.test.ts > housing sources > each has an https URL, both languages and a last-checked date
+ ✓ tests/unit/content.test.ts > housing sources > filters by situation and shows everything when nothing is selected
+ ✓ tests/unit/content.test.ts > permissions > separates roles
+ ✓ tests/unit/content.test.ts > synthetic research data > is deterministic and internally consistent
+ ✓ tests/unit/local-store.test.ts > device storage > rejects data that is not a version-1 store
+ ✓ tests/unit/local-store.test.ts > device storage > cleans imported records: drops bad dates, unknown values and extra fields
+ ✓ tests/unit/local-store.test.ts > device storage > round-trips an export
+ ✓ tests/unit/local-store.test.ts > device storage > keeps a corrected screening distinct from moving in
+ ✓ tests/unit/local-store.test.ts > device storage > flags a refusal dated before the application
+ ✓ tests/unit/clocks.test.ts > dates > accepts only real calendar dates
+ ✓ tests/unit/clocks.test.ts > dates > counts days across months and leap years
+ ✓ tests/unit/clocks.test.ts > dates > uses Japan time for today
+ ✓ tests/unit/clocks.test.ts > three clocks > maps each deadline kind to a clock
+ ✓ tests/unit/clocks.test.ts > three clocks > finds the nearest pending deadline per clock and ignores resolved ones
+ ✓ tests/unit/clocks.test.ts > three clocks > reports overdue deadlines as negative days
+ ✓ tests/unit/clocks.test.ts > three clocks > flags when the institution's process ends after the life deadline
+ ✓ tests/unit/guarantee-sim.test.ts > guarantee simulation > never lets exposure per contract exceed the per-case cap
+ ✓ tests/unit/guarantee-sim.test.ts > guarantee simulation > never commits more than the pool
+ ✓ tests/unit/guarantee-sim.test.ts > guarantee simulation > is deterministic
+ ✓ tests/unit/guarantee-sim.test.ts > guarantee simulation > uses the reserve first when asked
+ ✓ tests/unit/guarantee-sim.test.ts > guarantee simulation > reports loss nobody can absorb when contributors are capped
+ ✓ tests/unit/guarantee-sim.test.ts > guarantee simulation > rejects invalid input
+ ✓ tests/unit/guarantee-sim.test.ts > cap check used by the server > blocks allocations over either cap
+ Test Files  7 passed (7)
+      Tests  71 passed (71)
+```
