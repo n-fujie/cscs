@@ -38,6 +38,8 @@ section { scroll-margin-top: 72px; padding: clamp(64px, 10vw, 120px) 0; border-b
 .pub:hover { transform: translateY(-2px); }
 .pub-meta { font-size: 12px; color: var(--muted); letter-spacing: .06em; }
 .pub-title { font-family: var(--serif); font-size: clamp(19px, 2.1vw, 25px); line-height: 1.45; }
+.pub + .pub { margin-top: 16px; }
+.pub-abs { font-size: 14px; line-height: 1.7; color: var(--muted); max-width: 68ch; }
 .pub-go { font-size: 13px; text-decoration: underline; text-underline-offset: 3px; }
 .claim { font-family: var(--serif); font-weight: 400; font-size: clamp(30px, 4.2vw, 54px); line-height: 1.18; letter-spacing: -.01em; }
 .lead { margin-top: 28px; max-width: 34em; font-size: clamp(16px, 1.5vw, 18px); color: #2c3234; }
