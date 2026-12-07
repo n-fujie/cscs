@@ -441,7 +441,7 @@ export const en: typeof ja = {
     mhegStatus: { met: "Met", not_met: "Not met", unknown: "Unknown", not_configured: "Not configured" },
     newAssessment: "New assessment",
     members: "Members and permissions",
-    roles: { org_admin: "Admin", caseworker: "Caseworker", viewer: "Read-only", researcher: "Researcher", platform_admin: "Operator" },
+    roles: { org_admin: "Admin", caseworker: "Caseworker", viewer: "Read-only", researcher: "Researcher", platform_admin: "Operator", rcs_member: "Research credit member" },
     addMember: "Add member",
     auditLog: "Audit log",
     exportAudit: "Export audit report",

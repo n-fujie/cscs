@@ -439,7 +439,7 @@ export const ja = {
     mhegStatus: { met: "満たす", not_met: "満たさない", unknown: "不明", not_configured: "未設定" },
     newAssessment: "評価を作成",
     members: "メンバーと権限",
-    roles: { org_admin: "管理者", caseworker: "担当者", viewer: "閲覧のみ", researcher: "研究者", platform_admin: "運営" },
+    roles: { org_admin: "管理者", caseworker: "担当者", viewer: "閲覧のみ", researcher: "研究者", platform_admin: "運営", rcs_member: "研究信用共有メンバー" },
     addMember: "メンバーを追加",
     auditLog: "操作監査ログ",
     exportAudit: "監査レポートを書き出す",

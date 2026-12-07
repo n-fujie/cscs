@@ -1,4 +1,4 @@
-export type Role = "platform_admin" | "researcher" | "org_admin" | "caseworker" | "viewer";
+export type Role = "platform_admin" | "researcher" | "org_admin" | "caseworker" | "viewer" | "rcs_member";
 
 export type Action =
   | "case:read"
@@ -39,6 +39,8 @@ const GRANTS: Record<Role, Action[]> = {
   // Researchers see aggregated, anonymised data only — never case details.
   researcher: ["platform_research:read"],
   platform_admin: ["platform_research:read", "platform_inbox:read"],
+  // Research Credit Sharing members act only inside /rcs; see src/lib/rcs/auth.ts.
+  rcs_member: [],
 };
 
 export function can(role: Role, action: Action): boolean {

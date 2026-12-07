@@ -18,7 +18,8 @@ export function LoginForm({ lang, t, common }: { lang: Lang; t: Dict["login"]; c
     const r = await api<{ user: { role: string } }>("/api/v1/auth/login", { body: { email, password } });
     setBusy(false);
     if (r.ok) {
-      router.push(r.data.user.role === "researcher" || r.data.user.role === "platform_admin" ? `/${lang}/research` : `/${lang}/org`);
+      const role = r.data.user.role;
+      router.push(role === "rcs_member" ? `/${lang}/rcs` : role === "researcher" || role === "platform_admin" ? `/${lang}/research` : `/${lang}/org`);
       router.refresh();
     } else if (r.status === 401) setErr(t.invalid);
     else if (r.status === 423) setErr(t.locked);
