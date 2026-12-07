@@ -264,7 +264,9 @@ describe("credit states", () => {
       expect(Object.keys(d).sort()).toEqual(["basis", "dimension", "dispute", "measuredAt", "missing", "scale", "state", "subject", "validUntil"]);
       expect(typeof d.state).toBe("string");
     }
-    expect(r.json.dimensions.find((d: { dimension: string }) => d.dimension === "opportunity_access").state).toBe("not_measured");
+    // Phase 1 asserted "not_measured" here. Phase 2 implements Research Opportunity Preservation, so a
+    // member with no participation is now "not_assessed" (intended change, see docs/RCS.md regression audit).
+    expect(r.json.dimensions.find((d: { dimension: string }) => d.dimension === "opportunity_access").state).toBe("not_assessed");
   });
   it("others see states and dates but not record labels", async () => {
     const r = await as("ben", Credit, { params: { handle: "ada" } });

@@ -6,7 +6,8 @@ import { record } from "./ledger";
 
 /** Everything the member created or is named in, as stored. */
 export async function exportMine(meId: string) {
-  const [profile, works, versions, contributions, evidence, aiUsage, requests, verifications, comments, votes, proposals, disputes] = await Promise.all([
+  const [profile, works, versions, contributions, evidence, aiUsage, requests, verifications, comments, votes, proposals, disputes,
+    attributions, relationClaims, audits, auditItems, opportunities, participations, guarantees, pledges, rdtObservations, measurements, invitations] = await Promise.all([
     q(`select id, handle, display_name, affiliation, orcid, bio, created_at from rcs_profiles where id = $1`, [meId]),
     q(`select * from rcs_works where owner_id = $1 order by created_at`, [meId]),
     q(`select v.* from rcs_work_versions v join rcs_works w on w.id = v.work_id where w.owner_id = $1 order by v.registered_at`, [meId]),
@@ -19,11 +20,23 @@ export async function exportMine(meId: string) {
     q(`select * from rcs_votes where voter_id = $1 order by created_at`, [meId]),
     q(`select * from rcs_proposals where proposer_id = $1 order by created_at`, [meId]),
     q(`select * from rcs_credit_disputes where profile_id = $1 order by created_at`, [meId]),
+    q(`select * from rcs_attributions where holder_profile_id = $1 or created_by = $1 order by created_at`, [meId]),
+    q(`select * from rcs_relation_claims where asserted_by = $1 order by created_at`, [meId]),
+    q(`select * from rcs_audits where claimant_id = $1 order by created_at`, [meId]),
+    q(`select * from rcs_audit_items where author_id = $1 order by created_at`, [meId]),
+    q(`select * from rcs_opportunities where provider_id = $1 order by created_at`, [meId]),
+    q(`select pa.*, coalesce((select json_agg(e order by e.at) from rcs_participation_events e where e.participation_id = pa.id), '[]') events from rcs_participations pa where pa.profile_id = $1 order by pa.created_at`, [meId]),
+    q(`select * from rcs_guarantees where beneficiary_id = $1 order by created_at`, [meId]),
+    q(`select * from rcs_guarantee_pledges where guarantor_id = $1 order by created_at`, [meId]),
+    q(`select * from rcs_rdt_observations where subject_id = $1 order by created_at`, [meId]),
+    q(`select * from rcs_measurements where subject_type = 'profile' and subject_id = $1 order by computed_at`, [meId]),
+    q(`select id, note, expires_at, used_at, created_at from rcs_invitations where inviter_id = $1 order by created_at`, [meId]),
   ]);
   return {
     exportedAt: new Date().toISOString(),
     notice: "Export of your CSCS Research Credit Sharing records. Records you made public may already have been copied by others; deleting your account cannot recall those copies.",
     profile: profile[0] ?? null, works, versions, contributions, evidence, aiUsage, requests, verifications, comments, votes, proposals, disputes,
+    attributions, relationClaims, audits, auditItems, opportunities, participations, guarantees, pledges, rdtObservations, measurements, invitations,
   };
 }
 
@@ -58,11 +71,39 @@ export async function deleteAccount(meId: string, userId: string) {
     const ev = await c.query<{ id: string }>(`select e.id from rcs_evidence e where e.owner_id = $1 or e.work_id in (select id from rcs_works where owner_id = $1)`, [meId]);
     const vers = await c.query<{ id: string }>(`select v.id::text id from rcs_work_versions v join rcs_works w on w.id = v.work_id where w.owner_id = $1`, [meId]);
     const verifs = await c.query<{ id: string }>(`select v.id from rcs_verifications v join rcs_verification_requests vr on vr.id = v.request_id join rcs_works w on w.id = vr.work_id where w.owner_id = $1`, [meId]);
+    // Phase 2 records. Collected first so that the ledger can mark each one erased afterwards.
+    const ids = async (sql: string) => (await c.query<{ id: string }>(sql, [meId])).rows.map((r) => r.id);
+    const attrs = await ids(`select id from rcs_attributions where holder_profile_id = $1 or work_id in (select id from rcs_works where owner_id = $1)`);
+    const claims = await ids(`select id from rcs_relation_claims where asserted_by = $1 or from_work in (select id from rcs_works where owner_id = $1) or to_work in (select id from rcs_works where owner_id = $1)`);
+    const erasedItems = await ids(`select id from rcs_audit_items where audit_id in (select id from rcs_audits where claimant_id = $1)`);
+    const myItems = await ids(`select id from rcs_audit_items where author_id = $1 and audit_id not in (select id from rcs_audits where claimant_id = $1)`);
+    const pledges = await ids(`select id from rcs_guarantee_pledges where guarantee_id in (select id from rcs_guarantees where beneficiary_id = $1)`);
+    const parts = await ids(`select id from rcs_participations where profile_id = $1`);
+    const rdt = await ids(`select id from rcs_rdt_observations where subject_id = $1`);
+    await c.query(`set local rcs.allow_erasure = 'on'`);
+    // Audits the member opened are removed with their record. Entries they made in others' audits keep their place in
+    // that record (others answered them) but lose their text.
+    await c.query(`delete from rcs_audits where claimant_id = $1`, [meId]);
+    await c.query(`update rcs_audit_items set body = '[removed at the author''s request]' where author_id = $1`, [meId]);
+    await c.query(`delete from rcs_attributions where holder_profile_id = $1`, [meId]);
+    await c.query(`delete from rcs_relation_claims where asserted_by = $1`, [meId]);
+    await c.query(`delete from rcs_guarantees where beneficiary_id = $1`, [meId]);
+    // Pledges given to others stay: an issued guarantee continues on its terms after a guarantor leaves.
+    await c.query(`delete from rcs_participations where profile_id = $1`, [meId]);
+    await c.query(`delete from rcs_rdt_observations where subject_id = $1`, [meId]);
+    await c.query(`delete from rcs_measurements where subject_type = 'profile' and subject_id = $1`, [meId]);
+    await c.query(`update rcs_possession_checks set profile_id = null where profile_id = $1`, [meId]);
     await c.query(`delete from rcs_evidence where owner_id = $1`, [meId]);
     await c.query(`delete from rcs_works where owner_id = $1`, [meId]);
     for (const r of ev.rows) await record(c, "evidence", r.id);
     for (const r of vers.rows) await record(c, "version", r.id);
     for (const r of verifs.rows) await record(c, "verification", r.id);
+    for (const id of attrs) await record(c, "attribution", id);
+    for (const id of claims) await record(c, "relation_claim", id);
+    for (const id of [...erasedItems, ...myItems]) await record(c, "audit_item", id);
+    for (const id of pledges) await record(c, "pledge", id);
+    for (const id of parts) await record(c, "participation", id);
+    for (const id of rdt) await record(c, "rdt_observation", id);
     await c.query(`update rcs_proposal_comments set body = '[removed at the author''s request]' where author_id = $1`, [meId]);
     await c.query(`update rcs_profiles set handle = null, display_name = 'Deleted member', affiliation = null, orcid = null, bio = null, deleted_at = now() where id = $1`, [meId]);
     await c.query(`delete from sessions where user_id = $1`, [userId]);

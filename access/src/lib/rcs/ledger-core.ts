@@ -3,7 +3,8 @@ import type { PoolClient } from "pg";
 
 /** Pure ledger functions and the append step. No server-only import, so scripts (seed) can use it. */
 
-export type RecordType = "evidence" | "version" | "verification" | "vote" | "proposal" | "rule_version";
+export type RecordType = "evidence" | "version" | "verification" | "vote" | "proposal" | "rule_version"
+  | "attribution" | "relation_claim" | "audit_item" | "pledge" | "rdt_observation" | "participation";
 export const GENESIS = "0".repeat(64);
 const LOCK_KEY = 7_202_612;
 
@@ -40,11 +41,21 @@ export const LEDGER_SQL: Record<RecordType, string> = {
   verification: `select id::text, request_id, verifier_id, outcome, method, coi_declared, coi_statement, corrects_id, created_at from rcs_verifications`,
   vote: `select proposal_id || ':' || round || ':' || voter_id as id, proposal_id, round, voter_id, choice, created_at from rcs_votes`,
   proposal: `select id::text, kind, target_code, title, proposed_body, reason, impact_assessment, proposer_id, created_at from rcs_proposals`,
-  rule_version: `select id::text, code, version, title, body, proposal_id, founding, effective_from, created_at from rcs_rule_versions`,
+  rule_version: `select id::text, code, version, title, body, proposal_id, founding, effective_from, created_at, case when params = '{}'::jsonb then null else params end params from rcs_rule_versions`,
+  attribution: `select id::text, work_id, relation, holder_profile_id, holder_entity_id, holder_label, description, basis, rule_reference, msoi_interval, created_by, created_at from rcs_attributions`,
+  relation_claim: `select id::text, from_work, to_work, aspect, basis, asserted_by, created_at from rcs_relation_claims`,
+  audit_item: `select id::text, audit_id, author_id, kind, aspect, finding_status, evidence_level, body, responds_to, created_at from rcs_audit_items`,
+  pledge: `select id::text, guarantee_id, guarantor_id, commitment, hours_per_month, replaces_id, created_at from rcs_guarantee_pledges`,
+  rdt_observation: `select id::text, subject_id, axis, context, institution, status, evidence_level, description, stated_reason, occurred_at, recorded_by, created_at from rcs_rdt_observations`,
+  participation: `select id::text, opportunity_id, profile_id, path, guarantee_id, assisted_by, created_at from rcs_participations`,
 };
+
+/** Columns added after records were first ledgered. Left out of the hash while empty, so older entries still verify. */
+const ADDED_LATER = ["params"];
 
 export function fieldsOf(row: Record<string, unknown>): Record<string, unknown> {
   const { id: _id, ...rest } = row;
+  for (const k of ADDED_LATER) if (rest[k] == null) delete rest[k];
   return rest;
 }
 

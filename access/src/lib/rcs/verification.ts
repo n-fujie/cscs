@@ -5,27 +5,35 @@ import { audit } from "@/lib/audit";
 import { ApiError } from "@/lib/http";
 import { canSeeWork } from "./auth";
 import { PARAMS } from "./constants";
+import { currentParams, linkIssues, verificationCycle } from "./links";
+import { fromSnapshot } from "./params";
 import { record } from "./ledger";
 import type { ObjectionSchema, OwnerResponseSchema, RequestSchema, ResolveSchema, VerificationSchema } from "./validation";
 
 type In<T extends z.ZodType> = z.infer<T>;
 
-export type IndependenceIssue = "owner" | "contributor" | "requester" | "coi_declared" | "reciprocal" | "rotation_limit" | "new_account";
+export type IndependenceIssue = "owner" | "contributor" | "requester" | "coi_declared" | "reciprocal" | "rotation_limit" | "new_account"
+  | "shared_affiliation" | "invite_link" | "coauthor" | "guarantee_link" | "verification_cycle";
 
 /**
  * Independence is decided by rules, not by the number of approvals. A non-independent check is kept
  * on record and shown, but never counts towards "supported".
  */
-export function independenceIssues(f: { isOwner: boolean; isContributor: boolean; isRequester: boolean; coiDeclared: boolean; reciprocal: boolean; priorChecksOfOwner: number; accountAgeDays: number }): IndependenceIssue[] {
+export function independenceIssues(
+  f: { isOwner: boolean; isContributor: boolean; isRequester: boolean; coiDeclared: boolean; reciprocal: boolean; priorChecksOfOwner: number; accountAgeDays: number },
+  p: { rotationLimit: number; newAccountDays: number } = PARAMS,
+  links: IndependenceIssue[] = [],
+): IndependenceIssue[] {
   const out: IndependenceIssue[] = [];
   if (f.isOwner) out.push("owner");
   if (f.isContributor) out.push("contributor");
   if (f.isRequester) out.push("requester");
   if (f.coiDeclared) out.push("coi_declared");
   if (f.reciprocal) out.push("reciprocal");
-  if (f.priorChecksOfOwner >= PARAMS.rotationLimit) out.push("rotation_limit");
+  if (f.priorChecksOfOwner >= p.rotationLimit) out.push("rotation_limit");
   // Limits throwaway accounts made to inflate verification; the account can still verify, it just does not count yet.
-  if (f.accountAgeDays < PARAMS.newAccountDays) out.push("new_account");
+  if (f.accountAgeDays < p.newAccountDays) out.push("new_account");
+  for (const l of links) if (!out.includes(l)) out.push(l);
   return out;
 }
 
@@ -36,7 +44,10 @@ export type Summary = {
 };
 
 /** Summarises a request. A single verifier, however senior, cannot make a claim "supported". */
-export function summarise(vs: { outcome: string; independent: boolean; status: string; affiliation: string | null; verifier_id: string | null }[]): Summary {
+export function summarise(
+  vs: { outcome: string; independent: boolean; status: string; affiliation: string | null; verifier_id: string | null }[],
+  p: { supportedMinVerifiers: number; supportedMinGroups: number } = PARAMS,
+): Summary {
   const live = vs.filter((v) => v.status === "active");
   const ind = live.filter((v) => v.independent);
   const count = (o: string) => ind.filter((v) => v.outcome === o).length;
@@ -47,8 +58,8 @@ export function summarise(vs: { outcome: string; independent: boolean; status: s
   let state: Summary["state"];
   if (ind.length === 0) state = "no_independent_verification";
   else if (s > 0 && n > 0) state = "contested";
-  else if (s >= PARAMS.supportedMinVerifiers && groups >= PARAMS.supportedMinGroups) state = "supported";
-  else if (n >= PARAMS.supportedMinVerifiers) state = "not_supported";
+  else if (s >= p.supportedMinVerifiers && groups >= p.supportedMinGroups) state = "supported";
+  else if (n >= p.supportedMinVerifiers) state = "not_supported";
   else if (ind.length === 1 && s + n === 1) state = "single_verifier_only";
   else state = "inconclusive";
   return { state, independent: { supports: s, doesNotSupport: n, inconclusive: i, groups }, nonIndependent: live.length - ind.length };
@@ -56,7 +67,8 @@ export function summarise(vs: { outcome: string; independent: boolean; status: s
 
 async function targetBelongs(workId: string, type: string, id: string) {
   if (type === "work") return id === workId;
-  const table = type === "evidence" ? "rcs_evidence" : "rcs_contributions";
+  if (type === "relation_claim") return !!(await q1(`select 1 from rcs_relation_claims where id = $1 and (from_work = $2 or to_work = $2)`, [id, workId]));
+  const table = type === "evidence" ? "rcs_evidence" : type === "attribution" ? "rcs_attributions" : "rcs_contributions";
   return !!(await q1(`select 1 from ${table} where id = $1 and work_id = $2`, [id, workId]));
 }
 
@@ -65,8 +77,8 @@ export async function createRequest(meId: string, userId: string, r: In<typeof R
   if (!w) throw new ApiError(404, "not_found");
   if (!(await targetBelongs(r.workId, r.targetType, r.targetId))) throw new ApiError(422, "target_not_in_work");
   const { 0: row } = await q<{ id: string }>(
-    `insert into rcs_verification_requests (work_id, target_type, target_id, kind, question, requested_by) values ($1,$2,$3,$4,$5,$6) returning id`,
-    [r.workId, r.targetType, r.targetId, r.kind, r.question, meId],
+    `insert into rcs_verification_requests (work_id, target_type, target_id, kind, question, requested_by, params_snapshot) values ($1,$2,$3,$4,$5,$6,$7) returning id`,
+    [r.workId, r.targetType, r.targetId, r.kind, r.question, meId, JSON.stringify((await currentParams()).values)],
   );
   await audit({ actorId: userId, orgId: null, action: "rcs.request.create", targetType: "rcs_request", targetId: row.id, detail: { kind: r.kind } });
   return row;
@@ -81,9 +93,9 @@ export async function respondToRequest(meId: string, userId: string, id: string,
 }
 
 export async function listRequests(meId: string) {
-  const reqs = await q<{ id: string; work_id: string; work_title: string; owner_id: string; target_type: string; target_id: string; kind: string; question: string; status: string; owner_response: string | null; created_at: string; requested_by: string | null; requester_handle: string | null }>(
+  const reqs = await q<{ id: string; work_id: string; work_title: string; owner_id: string; target_type: string; target_id: string; kind: string; question: string; status: string; owner_response: string | null; created_at: string; requested_by: string | null; requester_handle: string | null; params_snapshot: unknown }>(
     `select vr.id, vr.work_id, w.title work_title, w.owner_id, vr.target_type, vr.target_id, vr.kind, vr.question, vr.status, vr.owner_response, vr.created_at,
-            vr.requested_by, p.handle requester_handle
+            vr.requested_by, p.handle requester_handle, vr.params_snapshot
        from rcs_verification_requests vr join rcs_works w on w.id = vr.work_id left join rcs_profiles p on p.id = vr.requested_by
       where ${canSeeWork("w", 1)} order by vr.created_at desc limit 200`, [meId],
   );
@@ -98,13 +110,13 @@ export async function listRequests(meId: string) {
   );
   return reqs.map((r) => {
     const mine = vs.filter((v) => v.request_id === r.id).map((v) => ({ ...v, objections: objs.filter((o) => o.verification_id === v.id) }));
-    return { ...r, verifications: mine, summary: summarise(mine) };
+    return { ...r, verifications: mine, summary: summarise(mine, fromSnapshot(r.params_snapshot)) };
   });
 }
 
 export async function submitVerification(meId: string, userId: string, requestId: string, v: In<typeof VerificationSchema>) {
-  const r = await q1<{ id: string; work_id: string; owner_id: string; requested_by: string | null; status: string }>(
-    `select vr.id, vr.work_id, w.owner_id, vr.requested_by, vr.status from rcs_verification_requests vr join rcs_works w on w.id = vr.work_id
+  const r = await q1<{ id: string; work_id: string; owner_id: string; requested_by: string | null; status: string; params_snapshot: unknown }>(
+    `select vr.id, vr.work_id, w.owner_id, vr.requested_by, vr.status, vr.params_snapshot from rcs_verification_requests vr join rcs_works w on w.id = vr.work_id
       where vr.id = $2 and ${canSeeWork("w", 1)}`, [meId, requestId],
   );
   if (!r) throw new ApiError(404, "not_found");
@@ -122,7 +134,11 @@ export async function submitVerification(meId: string, userId: string, requestId
     [r.owner_id, meId, String(PARAMS.rotationWindowDays)],
   );
   const age = await q1<{ d: number }>(`select extract(epoch from now() - created_at)::float / 86400 d from rcs_profiles where id = $1`, [meId]);
-  const issues = independenceIssues({ isOwner: r.owner_id === meId, isContributor, isRequester: r.requested_by === meId, coiDeclared: v.coiDeclared, reciprocal, priorChecksOfOwner: prior?.n ?? 0, accountAgeDays: age?.d ?? 0 });
+  // Rules in force when the request was opened apply to it (no retroactive change).
+  const p = fromSnapshot(r.params_snapshot);
+  const links: IndependenceIssue[] = r.owner_id === meId ? [] : await linkIssues(meId, r.owner_id);
+  if (r.owner_id !== meId && (await verificationCycle(meId, r.owner_id, PARAMS.reciprocityWindowDays))) links.push("verification_cycle");
+  const issues = independenceIssues({ isOwner: r.owner_id === meId, isContributor, isRequester: r.requested_by === meId, coiDeclared: v.coiDeclared, reciprocal, priorChecksOfOwner: prior?.n ?? 0, accountAgeDays: age?.d ?? 0 }, p, links);
   return tx(async (c) => {
     if (v.correctsId) {
       // A correction replaces the verifier's own earlier result; the earlier one stays on record.

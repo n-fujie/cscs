@@ -40,8 +40,8 @@ function Phases({ t }: { t: RcsDict }) {
       <h2>{t.dash.phases}</h2>
       <ul className="details-list small">
         <li><span className="state solid">Phase 1</span> {t.dash.phase1}</li>
-        <li><span className="state dim">Phase 2</span> {t.dash.phase2}</li>
-        <li><span className="state dim">Phase 3</span> {t.dash.phase3}</li>
+        <li><span className="state solid">Phase 2</span> {t.dash.phase2}</li>
+        <li><span className="state dim">—</span> {t.dash.phase3}</li>
       </ul>
     </>
   );

@@ -4,12 +4,14 @@ import { memberOrNull } from "@/lib/rcs/auth";
 import { listProposals, listRules } from "@/lib/rcs/governance";
 import { label, labels, opts, rcsLang, when } from "@/lib/rcs/ui";
 import { ActionForm } from "@/components/rcs/action-form";
+import { p2Dict } from "@/lib/rcs/i18n-p2";
+import { GOVERNED } from "@/lib/rcs/constants";
 
 async function Governance({ params }: { params: Promise<{ lang: string }> }) {
   const { lang, t } = await rcsLang(params);
   const m = await memberOrNull();
   const [rules, proposals] = await Promise.all([listRules(), listProposals()]);
-  const g = t.gov, e = t.enums;
+  const g = t.gov, e = t.enums, G = p2Dict(lang).gov;
   return (
     <>
       <h1>{g.title}</h1>
@@ -25,6 +27,7 @@ async function Governance({ params }: { params: Promise<{ lang: string }> }) {
             </span>
           </div>
           {r.current?.body && <p>{r.current.body}</p>}
+          {r.current?.params && Object.keys(r.current.params).length > 0 && <p className="small"><strong>{G.current}:</strong> <span className="mono">{Object.entries(r.current.params).map(([k, v]) => `${k}=${v}`).join(" · ")}</span></p>}
           <p className="small muted">{r.current?.status === "trial" ? g.trial : g.expires}: {when(r.current?.expires_at, lang)} · {g.review}: {when(r.current?.review_at, lang)}</p>
           {r.history.length > 1 && <details className="rcs-more"><summary>{g.history}</summary><ul className="small">{r.history.map((h) => <li key={h.id}>v{h.version} · {label(e.rstatus, h.status)} · {h.title} · {when(h.effective_from, lang)}{h.proposal_id && <> · <Link href={`/${lang}/rcs/governance/${h.proposal_id}`}>→</Link></>}</li>)}</ul></details>}
         </section>
@@ -41,7 +44,7 @@ async function Governance({ params }: { params: Promise<{ lang: string }> }) {
             </tr>))}</tbody>
         </table></div>
       )}
-      {m ? (
+      {m ? (<>
         <ActionForm endpoint="/api/v1/rcs/proposals" labels={labels(t, g.propose)} title={g.propose} fields={[
           { name: "kind", label: g.pkind, type: "select", options: opts(e.pkind) },
           { name: "targetCode", label: g.code, type: "text", required: true, maxLength: 31, placeholder: "VER-1" },
@@ -49,8 +52,10 @@ async function Governance({ params }: { params: Promise<{ lang: string }> }) {
           { name: "proposedBody", label: g.body, type: "textarea", maxLength: 8000 },
           { name: "reason", label: g.reason, type: "textarea", required: true, maxLength: 4000 },
           { name: "impactAssessment", label: g.impact, type: "textarea", required: true, maxLength: 4000 },
-        ]} />
-      ) : <p className="small"><Link href={`/${lang}/rcs/join`}>{t.landing.join}</Link></p>}
+          ...Object.entries(GOVERNED).map(([k, v]) => ({ name: k, label: `${G.params} · ${v.rule} · ${k} [${v.min}–${v.max}]`, type: "number" as const, min: v.min, max: v.max })),
+        ]} group={{ proposedParams: Object.keys(GOVERNED) }} />
+        <p className="small muted">{G.paramsHint}</p>
+      </>) : <p className="small"><Link href={`/${lang}/rcs/join`}>{t.landing.join}</Link></p>}
     </>
   );
 }

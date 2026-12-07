@@ -159,6 +159,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--strong-line); }
 .kv { display: grid; grid-template-columns: minmax(120px, 34%) 1fr; gap: 6px 14px; font-size: .92rem; }
 .kv dt { color: var(--muted); }
 .kv dd { margin: 0; }
+.kv > div { display: contents; }
 .list-plain { list-style: none; padding: 0; margin: 0; }
 .list-plain > li { border-bottom: 1px solid var(--line); padding: 12px 0; }
 
@@ -220,6 +221,12 @@ input.mono { width: 100%; }
 .legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: .8rem; color: var(--muted); margin: 8px 0; }
 .legend svg { vertical-align: middle; margin-right: 4px; }
 details.rcs-more > summary { cursor: pointer; font-size: .9rem; margin: 8px 0; }
+.rcs-sub { border-top: 1px solid var(--line); margin-top: 12px; padding-top: 8px; }
+fieldset.rcs-multi { border: 1px solid var(--line); border-radius: var(--radius); padding: 8px 12px; }
+fieldset.rcs-multi legend { font-size: .85rem; padding: 0 4px; }
+fieldset.rcs-multi .check { display: block; margin: 2px 0; }
+.table.sim td:first-child, .table.sim th:first-child { min-width: 10em; }
+.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 @media (max-width: 699px) {
   .rcs-nav { position: relative; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-left: -20px; margin-right: -20px; padding: 0 20px 4px; }
   .rcs-nav::-webkit-scrollbar { display: none; }

@@ -6,6 +6,8 @@ import { audit } from "@/lib/audit";
 import { ApiError } from "@/lib/http";
 import { PARAMS, days } from "./constants";
 import { record } from "./ledger";
+import { currentParams } from "./links";
+import { paramDiff, validateProposedParams } from "./params";
 import type { CommentSchema, ProposalSchema, ResolveSchema, VoteSchema } from "./validation";
 
 type In<T extends z.ZodType> = z.infer<T>;
@@ -49,18 +51,18 @@ export function legitimacyChecks(t: TallyInput): Check[] {
 }
 
 /** Founding rules are seeded, never voted on, and expire so that members must reconfirm them. */
-export async function insertFoundingRule(c: PoolClient, r: { code: string; title: string; body: string; expiresInDays: number }) {
+export async function insertFoundingRule(c: PoolClient, r: { code: string; title: string; body: string; expiresInDays: number; params?: Record<string, number> }) {
   const { rows } = await c.query<{ id: string }>(
-    `insert into rcs_rule_versions (code, version, title, body, status, founding, review_at, expires_at)
-     values ($1, 1, $2, $3, 'active', true, now() + ($4 || ' days')::interval, now() + ($4 || ' days')::interval) returning id`,
-    [r.code, r.title, r.body, String(r.expiresInDays)],
+    `insert into rcs_rule_versions (code, version, title, body, status, founding, review_at, expires_at, params)
+     values ($1, 1, $2, $3, 'active', true, now() + ($4 || ' days')::interval, now() + ($4 || ' days')::interval, $5) returning id`,
+    [r.code, r.title, r.body, String(r.expiresInDays), JSON.stringify(r.params ?? {})],
   );
   await record(c, "rule_version", rows[0].id);
 }
 
 export async function listRules() {
-  const rows = await q<{ id: string; code: string; version: number; title: string; body: string | null; status: string; founding: boolean; proposal_id: string | null; effective_from: Date; review_at: Date | null; expires_at: Date | null }>(
-    `select id, code, version, title, body, status, founding, proposal_id, effective_from, review_at, expires_at from rcs_rule_versions order by code, version desc`,
+  const rows = await q<{ id: string; code: string; version: number; title: string; body: string | null; status: string; founding: boolean; proposal_id: string | null; effective_from: Date; review_at: Date | null; expires_at: Date | null; params: Record<string, number> }>(
+    `select id, code, version, title, body, status, founding, proposal_id, effective_from, review_at, expires_at, params from rcs_rule_versions order by code, version desc`,
   );
   const now = new Date();
   const codes = [...new Set(rows.map((r) => r.code))];
@@ -78,6 +80,10 @@ export async function listRules() {
 }
 
 export async function createProposal(meId: string, userId: string, p: In<typeof ProposalSchema>) {
+  // Parameter changes are checked first: values outside the fixed bounds are never put to a vote.
+  const proposedParams = p.kind === "retire" ? {} : (p.proposedParams ?? {});
+  const errors = validateProposedParams(p.targetCode, proposedParams);
+  if (errors.length) throw new ApiError(422, "params_out_of_bounds", undefined, { errors });
   const exists = await q1(`select 1 from rcs_rule_versions where code = $1 and status in ('active','trial')`, [p.targetCode]);
   if (p.kind === "new" && exists) throw new ApiError(409, "rule_exists");
   if (p.kind !== "new" && !exists) throw new ApiError(404, "rule_not_found");
@@ -85,9 +91,9 @@ export async function createProposal(meId: string, userId: string, p: In<typeof 
   if (open) throw new ApiError(409, "proposal_already_open");
   return tx(async (c) => {
     const { rows } = await c.query<{ id: string }>(
-      `insert into rcs_proposals (kind, target_code, title, proposed_body, reason, impact_assessment, proposer_id, deliberation_ends_at)
-       values ($1,$2,$3,$4,$5,$6,$7, now() + ($8 || ' days')::interval) returning id`,
-      [p.kind, p.targetCode, p.title, p.kind === "retire" ? null : p.proposedBody, p.reason, p.impactAssessment, meId, String(PARAMS.deliberationDays)],
+      `insert into rcs_proposals (kind, target_code, title, proposed_body, reason, impact_assessment, proposer_id, deliberation_ends_at, proposed_params)
+       values ($1,$2,$3,$4,$5,$6,$7, now() + ($8 || ' days')::interval, $9) returning id`,
+      [p.kind, p.targetCode, p.title, p.kind === "retire" ? null : p.proposedBody, p.reason, p.impactAssessment, meId, String(PARAMS.deliberationDays), JSON.stringify(proposedParams)],
     );
     await record(c, "proposal", rows[0].id);
     await audit({ actorId: userId, orgId: null, action: "rcs.proposal.create", targetType: "rcs_proposal", targetId: rows[0].id }, c);
@@ -110,9 +116,13 @@ export async function proposalDetail(id: string) {
     q(`select c.id, c.kind, c.body, c.responds_to, c.created_at, c.author_id, pr.handle author_handle from rcs_proposal_comments c left join rcs_profiles pr on pr.id = c.author_id where c.proposal_id = $1 order by c.created_at`, [id]),
     q<{ round: number; choice: string; n: number }>(`select round, choice, count(*)::int n from rcs_votes where proposal_id = $1 group by round, choice order by round, choice`, [id]),
     q(`select a.id, a.grounds, a.status, a.resolution, a.created_at, a.appellant_id, pr.handle appellant_handle, a.resolved_by from rcs_rule_appeals a left join rcs_profiles pr on pr.id = a.appellant_id where a.proposal_id = $1 order by a.created_at`, [id]),
-    q1(`select code, version, title, body, status from rcs_rule_versions where code = $1 and status in ('active','trial') order by version desc limit 1`, [p.target_code]),
+    q1(`select code, version, title, body, status, params from rcs_rule_versions where code = $1 and status in ('active','trial') order by version desc limit 1`, [p.target_code]),
   ]);
-  return { proposal: p, comments, votes, appeals, current, round: p.status === "trial" ? 2 : 1 };
+  // Before and after: which parameter values the application would use, and from when.
+  const now = await currentParams();
+  const changes = paramDiff(now.values, (p as unknown as { proposed_params: Record<string, number> }).proposed_params ?? {});
+  return { proposal: p, comments, votes, appeals, current, round: p.status === "trial" ? 2 : 1, changes,
+    appliesTo: "Records opened after the change takes effect (trial or adoption). Existing requests, guarantees, audits, opportunities and all past contributions keep the values they were opened under." };
 }
 
 export async function addComment(meId: string, userId: string, proposalId: string, cIn: In<typeof CommentSchema>) {
@@ -182,9 +192,12 @@ export async function tally(meId: string, userId: string, proposalId: string) {
       if (passed) {
         const ver = await c.query<{ v: number }>(`select coalesce(max(version), 0) + 1 v from rcs_rule_versions where code = $1`, [p.target_code]);
         const trialUntil = new Date(Date.now() + days(PARAMS.trialDays));
+        // The trial version carries the earlier version's parameters with the proposed changes on top.
+        const prev = await c.query<{ params: Record<string, number> }>(`select params from rcs_rule_versions where code = $1 and status = 'active' order by version desc limit 1`, [p.target_code]);
+        const params = p.kind === "retire" ? {} : { ...(prev.rows[0]?.params ?? {}), ...((p as unknown as { proposed_params: Record<string, number> }).proposed_params ?? {}) };
         const rv = await c.query<{ id: string }>(
-          `insert into rcs_rule_versions (code, version, title, body, status, proposal_id, review_at, expires_at) values ($1,$2,$3,$4,'trial',$5,$6,$6) returning id`,
-          [p.target_code, ver.rows[0].v, p.title, p.kind === "retire" ? null : p.proposed_body, p.id, trialUntil],
+          `insert into rcs_rule_versions (code, version, title, body, status, proposal_id, review_at, expires_at, params) values ($1,$2,$3,$4,'trial',$5,$6,$6,$7) returning id`,
+          [p.target_code, ver.rows[0].v, p.title, p.kind === "retire" ? null : p.proposed_body, p.id, trialUntil, JSON.stringify(params)],
         );
         await record(c, "rule_version", rv.rows[0].id);
         await c.query(`update rcs_proposals set trial_until = $2 where id = $1`, [p.id, trialUntil]);

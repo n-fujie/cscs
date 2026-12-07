@@ -3,8 +3,11 @@ import { ApiError, parseBody, route } from "@/lib/http";
 import { SignupSchema } from "@/lib/rcs/validation";
 import { signup } from "@/lib/rcs/works";
 import { rjson } from "@/lib/rcs/http";
+import { clientKey, rateLimit, signupMode } from "@/lib/rcs/security";
 
 export const POST = route(async (req: NextRequest) => {
-  if (process.env.RCS_SIGNUP === "closed") throw new ApiError(403, "signup_closed");
-  return rjson(await signup(await parseBody(req, SignupSchema)), 201);
+  const mode = signupMode();
+  if (mode === "closed") throw new ApiError(403, "signup_closed");
+  await rateLimit("signup", clientKey(req));
+  return rjson(await signup(await parseBody(req, SignupSchema), mode), 201);
 });

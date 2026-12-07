@@ -5,6 +5,9 @@ import { listEntities, listWorks, workDetail } from "@/lib/rcs/works";
 import { label, labels, opts, rcsLang, short, when } from "@/lib/rcs/ui";
 import { ActionButton, ActionForm } from "@/components/rcs/action-form";
 import { HashCheck } from "@/components/rcs/hash-check";
+import { attributionsFor, evidenceFacetsFor, relationClaimsFor } from "@/lib/rcs/attribution";
+import { p2Dict } from "@/lib/rcs/i18n-p2";
+import { MSOI_INTERVALS } from "@/lib/rcs/constants";
 
 type Row = Record<string, any>;
 
@@ -14,7 +17,10 @@ async function Work({ params }: { params: Promise<{ lang: string; id: string }> 
   const { me } = await memberPage(lang);
   const d = await workDetail(me.id, id).catch(() => null);
   if (!d) return <p className="notice bad">{t.errors.not_found}</p>;
-  const [entities, others] = await Promise.all([listEntities(), listWorks(me.id)]);
+  const [entities, others, attrs, claims, facets] = await Promise.all([listEntities(), listWorks(me.id), attributionsFor(me.id, id), relationClaimsFor(me.id, id),
+    Promise.all((d.evidence as Row[]).map((x) => evidenceFacetsFor(me.id, x.id).catch(() => []).then((f) => [x.id as string, f] as const)))]);
+  const facetMap = new Map(facets);
+  const p2 = p2Dict(lang), A = p2.attr, RC = p2.rc;
   const r = t.reg, e = t.enums, L = labels(t);
   const w = d.work;
   const isOwner = w.owner_id === me.id;
@@ -100,6 +106,44 @@ async function Work({ params }: { params: Promise<{ lang: string; id: string }> 
         { name: "note", label: r.note, type: "text", maxLength: 1000 },
       ]} />}
 
+      <h2>{A.title}</h2>
+      <p className="small muted">{A.intro}</p>
+      {attrs.length === 0 ? <p className="muted">—</p> : (
+        <ul className="details-list">{attrs.map((a) => (
+          <li key={a.id}>
+            <strong>{label(A.rel, a.relation)}</strong> · {a.holder_handle ? `@${a.holder_handle}` : a.entity_name ? `${a.entity_name} (${label(e.entityKind, a.entity_kind)})` : a.holder_label}
+            {" "}<span className={a.verification === "supported" ? "state solid" : a.verification === "claimed" ? "state dim" : "state warn"}>{label(p2.claimStatus, a.verification)}</span>
+            {a.status === "withdrawn" && <> <span className="state dim">{A.withdrawn}</span></>}{a.msoi_interval && <> · {a.msoi_interval}</>}
+            <div className="small">{a.description}</div>
+            <div className="small muted">{A.basis}: {a.basis}{a.rule_reference && <> · {A.rule}: {a.rule_reference}</>} · <span className="mono">{a.id.slice(0, 8)}</span></div>
+            {a.status !== "withdrawn" && (isOwner || a.holder_profile_id === me.id) && <ActionButton endpoint={`/api/v1/rcs/attributions/${a.id}`} body={{ action: "withdraw" }} label={A.withdraw} labels={L} />}
+          </li>))}</ul>
+      )}
+      <ActionForm endpoint={`${api}/attributions`} labels={labels(t, A.add)} title={A.add} fields={[
+        { name: "relation", label: A.relation, type: "select", options: opts(A.rel) },
+        { name: "holderHandle", label: A.holderHandle, type: "text", maxLength: 40, placeholder: isOwner ? "" : me.handle },
+        { name: "holderEntityId", label: A.holderEntity, type: "select", options: [["", "—"], ...entities.map((x) => [x.id, `${x.name} (${label(e.entityKind, x.kind)})`] as [string, string])] },
+        { name: "holderLabel", label: A.holderLabel, type: "text", maxLength: 160 },
+        { name: "description", label: A.description, type: "textarea", required: true, maxLength: 2000 },
+        { name: "basis", label: A.basis, type: "textarea", required: true, maxLength: 4000 },
+        { name: "ruleReference", label: `${A.rule} — ${A.ruleHint}`, type: "text", maxLength: 1000 },
+        { name: "msoiInterval", label: A.interval, type: "select", options: [["", A.none], ...MSOI_INTERVALS.map((m) => [m, m] as [string, string])] },
+      ]} />
+
+      <h2>{RC.title}</h2>
+      <p className="small muted">{RC.intro}</p>
+      {claims.length === 0 ? <p className="muted">—</p> : (
+        <ul className="details-list">{claims.map((c) => (
+          <li key={c.id}><strong>{label(RC.aspect_, c.aspect)}</strong> · {c.from_work === w.id ? "→" : "←"} <Link href={`/${lang}/rcs/registry/${c.from_work === w.id ? c.to_work : c.from_work}`}>{c.other_title}</Link>
+            {" "}<span className={c.verification === "supported" ? "state solid" : c.verification === "claimed" ? "state dim" : "state warn"}>{label(p2.claimStatus, c.verification)}</span>
+            <div className="small">{c.basis}</div><div className="small muted">@{c.asserted_handle ?? "—"} · {when(c.created_at, lang)} · <span className="mono">{c.id.slice(0, 8)}</span></div></li>))}</ul>
+      )}
+      <ActionForm endpoint={`${api}/relation-claims`} labels={labels(t, RC.add)} title={RC.add} fields={[
+        { name: "aspect", label: RC.aspect, type: "select", options: opts(RC.aspect_) },
+        { name: "toWorkId", label: RC.toWork, type: "select", options: others.filter((o) => o.id !== w.id).map((o) => [o.id, o.title]) },
+        { name: "basis", label: RC.basis, type: "textarea", required: true, maxLength: 4000 },
+      ]} />
+
       <h2>{t.ev.title}</h2>
       <p className="small muted">{t.ev.classesNote}</p>
       <ul className="details-list">{(d.evidence as Row[]).map((x) => (
@@ -111,6 +155,9 @@ async function Work({ params }: { params: Promise<{ lang: string; id: string }> 
           {x.reference && <div className="small">{x.reference}</div>}
           <div className="small muted">{t.ev.recorded}: {when(x.recorded_at, lang)}{x.ts_authority && <> · {t.ev.independentTs}: {x.ts_authority}, {when(x.ts_value, lang)}</>}</div>
           {x.supersedes_id && <div className="small muted">↻ {short(x.supersedes_id)}</div>}
+          {(facetMap.get(x.id) ?? []).length > 0 && <details className="rcs-more"><summary>{p2.facets.title}</summary><dl className="kv small">{(facetMap.get(x.id) ?? []).map((f) => (
+            <div key={f.facet}><dt>{label(p2.facets.facet, f.facet)}</dt><dd>{label(p2.facets.state, f.state)}<div className="muted">{f.detail}</div></dd></div>
+          ))}</dl></details>}
           {x.owner_id === me.id && !x.withdrawn_at && <ActionForm compact endpoint={`/api/v1/rcs/evidence/${x.id}/withdraw`} labels={labels(t, t.ev.withdraw)} fields={[{ name: "reason", label: r.reason, type: "text", required: true, maxLength: 1000 }]} />}
         </li>))}</ul>
       <ActionForm endpoint={`${api}/evidence`} labels={labels(t, t.ev.add)} title={t.ev.add} fields={[

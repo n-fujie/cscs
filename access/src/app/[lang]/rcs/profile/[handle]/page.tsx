@@ -5,7 +5,9 @@ import { profileByHandle } from "@/lib/rcs/works";
 import { creditDimensions, redactFor } from "@/lib/rcs/credit";
 import { q } from "@/lib/db";
 import { label, labels, opts, rcsLang, when } from "@/lib/rcs/ui";
-import { ActionForm } from "@/components/rcs/action-form";
+import { ActionButton, ActionForm } from "@/components/rcs/action-form";
+import { computeMeasurements, measurementHistory } from "@/lib/rcs/measures";
+import { p2Dict } from "@/lib/rcs/i18n-p2";
 
 const tone = (s: string) => (s === "established" ? "state solid" : s === "integrity_issue" || s === "partial" || s === "pending_response" ? "state warn" : "state dim");
 
@@ -24,6 +26,9 @@ async function Profile({ params }: { params: Promise<{ lang: string; handle: str
       where c.contributor_profile_id = $2 and ${canSeeWork("w", 1)} order by c.created_at desc`, [me.id, p.id]);
   const works = await q<{ id: string; title: string; kind: string }>(`select w.id, w.title, w.kind from rcs_works w where w.owner_id = $2 and ${canSeeWork("w", 1)} order by w.created_at desc`, [me.id, p.id]);
   const pr = t.prof, e = t.enums;
+  const M = p2Dict(lang).meas;
+  const [meas, hist] = self ? await Promise.all([computeMeasurements(p.id), measurementHistory(p.id)]) : [[], []];
+  const fmt = (v: number | null, unit: string) => (v === null ? M.na : unit === "ratio" ? v.toFixed(2) : String(v));
   return (
     <>
       <h1>{p.display_name}</h1>
@@ -50,6 +55,22 @@ async function Profile({ params }: { params: Promise<{ lang: string; handle: str
           { name: "grounds", label: t.ver.grounds, type: "textarea", required: true, maxLength: 4000 },
         ]} />
       </details>}
+
+      {self && <>
+        <h2>{M.title}</h2>
+        <p className="notice small">{M.intro}</p>
+        <div className="table-wrap"><table className="table small">
+          <thead><tr><th>{M.metric}</th><th className="num">{M.value}</th><th>{M.basis}</th><th>{M.period}</th><th>{M.method}</th></tr></thead>
+          <tbody>{meas.map((m) => (
+            <tr key={m.metric}><td>{label(M.name, m.metric)}</td><td className="num">{fmt(m.value, m.unit)}{m.denominator !== null && <div className="muted">{m.numerator ?? "—"}/{m.denominator}</div>}</td>
+              <td>{m.basis.length}</td><td>{when(m.periodStart, lang)} – {when(m.periodEnd, lang)}</td><td className="muted">{m.method}</td></tr>
+          ))}</tbody>
+        </table></div>
+        <ActionButton endpoint="/api/v1/rcs/me/measurements" body={{}} label={M.snapshot} labels={labels(t)} />
+        {hist.length > 0 && <details className="rcs-more"><summary>{M.history} ({hist.length})</summary><ul className="small">
+          {(hist as { metric: string; value: number | null; unit: string; computed_at: Date }[]).map((h, i) => <li key={i}>{when(h.computed_at, lang)} · {label(M.name, h.metric)}: {fmt(h.value === null ? null : Number(h.value), h.unit)}</li>)}
+        </ul></details>}
+      </>}
 
       <h2>{pr.contributions}</h2>
       <ul className="details-list">{contribs.map((c) => <li key={c.id}><strong>{label(e.ctype, c.ctype)}</strong> · <Link href={`/${lang}/rcs/registry/${c.work_id}`}>{c.work_title}</Link> · <span className="state">{label(e.cstatus, c.status)}</span><div className="small">{c.description}</div></li>)}</ul>

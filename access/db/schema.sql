@@ -564,3 +564,312 @@ create table if not exists rcs_rule_appeals (
   resolved_at timestamptz,
   created_at timestamptz not null default now()
 );
+
+-- ===========================================================================
+-- Research Credit Sharing — Phase 2
+--   Separate attribution relations, verifiable relation claims, measurements with
+--   basis and period, utilization audits, non-monetary collective guarantees,
+--   research opportunities, the Researcher Discard Threshold (three separate axes),
+--   rules whose parameters the application actually reads, simulation runs,
+--   invitations, rate limits and a privilege-change log.
+--   Still no score, rank or composite column anywhere.
+-- ===========================================================================
+
+do $$ begin
+  alter table rcs_entities drop constraint if exists rcs_entities_kind_check;
+  alter table rcs_entities add constraint rcs_entities_kind_check check (kind in
+    ('ai_system','institution','funder','facility','instrument','autonomous_lab','compute','biological_substrate'));
+  alter table rcs_ledger drop constraint if exists rcs_ledger_record_type_check;
+  alter table rcs_ledger add constraint rcs_ledger_record_type_check check (record_type in
+    ('evidence','version','verification','vote','proposal','rule_version','attribution','relation_claim','audit_item','pledge','rdt_observation','participation'));
+  alter table rcs_verification_requests drop constraint if exists rcs_verification_requests_target_type_check;
+  alter table rcs_verification_requests add constraint rcs_verification_requests_target_type_check check (target_type in
+    ('work','evidence','contribution','attribution','relation_claim'));
+end $$;
+
+-- Parameters a rule version sets, and the parameter values a request was opened under (no retroactive change).
+alter table rcs_rule_versions add column if not exists params jsonb not null default '{}'::jsonb;
+alter table rcs_proposals add column if not exists proposed_params jsonb not null default '{}'::jsonb;
+alter table rcs_verification_requests add column if not exists params_snapshot jsonb;
+alter table rcs_profiles add column if not exists invited_by uuid references rcs_profiles(id) on delete set null;
+
+-- Six relations between a holder and a work, each recorded and verified on its own.
+-- A causal contribution never implies authorship, responsibility, ownership or entitlement.
+create table if not exists rcs_attributions (
+  id uuid primary key default gen_random_uuid(),
+  work_id uuid not null references rcs_works(id) on delete cascade,
+  relation text not null check (relation in ('causal','epistemic','legal_authorship','responsibility','ownership','economic_entitlement')),
+  holder_profile_id uuid references rcs_profiles(id) on delete set null,
+  holder_entity_id uuid references rcs_entities(id) on delete cascade,
+  holder_label text,
+  description text not null,
+  basis text not null,                 -- evidence for this relation only
+  rule_reference text,                 -- law, contract or institutional rule (required for the four normative relations)
+  msoi_interval text check (msoi_interval ~ '^MS([0-9]|10)$'),  -- optional, removable label
+  status text not null default 'claimed' check (status in ('claimed','withdrawn')),
+  created_by uuid references rcs_profiles(id) on delete set null,
+  created_at timestamptz not null default now(),
+  check (num_nonnulls(holder_profile_id, holder_entity_id, holder_label) = 1),
+  check (relation in ('causal','epistemic') or rule_reference is not null)
+);
+create index if not exists rcs_attr_work on rcs_attributions(work_id);
+
+-- Similarity is not use. Each aspect of a relation between two works is a separate claim.
+create table if not exists rcs_relation_claims (
+  id uuid primary key default gen_random_uuid(),
+  from_work uuid not null references rcs_works(id) on delete cascade,
+  to_work uuid not null references rcs_works(id) on delete cascade,
+  aspect text not null check (aspect in ('similarity','priority','accessibility','actual_access','independent_discovery','causal_dependence','actual_use')),
+  basis text not null,
+  asserted_by uuid references rcs_profiles(id) on delete set null,
+  status text not null default 'claimed' check (status in ('claimed','withdrawn')),
+  created_at timestamptz not null default now(),
+  check (from_work <> to_work)
+);
+
+-- A member presenting a file whose hash matched: evidence of holding at that time, nothing more.
+create table if not exists rcs_possession_checks (
+  id bigserial primary key,
+  work_id uuid not null references rcs_works(id) on delete cascade,
+  profile_id uuid references rcs_profiles(id) on delete set null,
+  sha256 text not null check (sha256 ~ '^[0-9a-f]{64}$'),
+  matched boolean not null,
+  checked_at timestamptz not null default now()
+);
+
+-- Individual measurements. Each has a subject, a method, a period and its basis; they are never combined.
+create table if not exists rcs_measurements (
+  id uuid primary key default gen_random_uuid(),
+  subject_type text not null check (subject_type in ('profile','work')),
+  subject_id uuid not null,
+  metric text not null check (metric in ('reproduction_support_ratio','independent_verifications_given','verification_exclusion_ratio','counterevidence_median_response_days','confirmed_contributions')),
+  numerator numeric,
+  denominator numeric,
+  value numeric,                        -- null when the denominator is zero: not measured, not zero
+  unit text not null,
+  period_start timestamptz not null,
+  period_end timestamptz not null,
+  method text not null,
+  basis jsonb not null default '[]'::jsonb,
+  computed_at timestamptz not null default now(),
+  check (period_end > period_start)
+);
+create index if not exists rcs_meas_subject on rcs_measurements(subject_type, subject_id, metric, computed_at desc);
+
+-- Utilization audit: was research used, appropriated, its contributors made invisible, or a researcher excluded?
+-- Claims stay private to the claimant, reviewers and (once review starts) a member respondent until findings are published.
+create table if not exists rcs_audits (
+  id uuid primary key default gen_random_uuid(),
+  claimant_id uuid references rcs_profiles(id) on delete set null,
+  work_id uuid references rcs_works(id) on delete set null,
+  concern text not null check (concern in ('uncredited_use','appropriation','contribution_erasure','exclusion')),
+  respondent_profile_id uuid references rcs_profiles(id) on delete set null,
+  respondent_entity_id uuid references rcs_entities(id) on delete set null,
+  respondent_label text,
+  summary text not null,
+  ghost_conditions text[] not null default '{}',
+  status text not null default 'draft' check (status in ('draft','under_review','findings_recorded','published','withdrawn','closed')),
+  review_started_at timestamptz,
+  respondent_deadline timestamptz,
+  claimant_consents_publication boolean not null default false,
+  params_snapshot jsonb,
+  created_at timestamptz not null default now(),
+  check (ghost_conditions <@ array['institutional_capture','productive_integration','purpose_asymmetry','control_deficit','return_deficit','bargaining_deficit']::text[])
+);
+
+create table if not exists rcs_audit_reviewers (
+  audit_id uuid not null references rcs_audits(id) on delete cascade,
+  reviewer_id uuid not null references rcs_profiles(id) on delete cascade,
+  coi_declared boolean not null,
+  coi_statement text,
+  independent boolean not null,
+  independence_issues text[] not null default '{}',
+  status text not null default 'active' check (status in ('active','recused')),
+  joined_at timestamptz not null default now(),
+  primary key (audit_id, reviewer_id),
+  check (not coi_declared or coi_statement is not null)
+);
+
+-- Append-only items: evidence, counterevidence, responses, corrections, withdrawals, findings, objections.
+create table if not exists rcs_audit_items (
+  id uuid primary key default gen_random_uuid(),
+  audit_id uuid not null references rcs_audits(id) on delete cascade,
+  author_id uuid references rcs_profiles(id) on delete set null,
+  kind text not null check (kind in ('evidence','counterevidence','response','correction','withdrawal','finding','objection','objection_decision')),
+  aspect text check (aspect in ('similarity','priority','accessibility','actual_access','independent_discovery','causal_dependence','actual_use','attribution','return','exclusion_event')),
+  finding_status text check (finding_status in ('supported','contradicted','unresolved','not_observed','not_applicable')),
+  evidence_level text check (evidence_level in ('A_documented','B_structural_inference','C_withheld')),
+  body text not null,
+  responds_to uuid references rcs_audit_items(id) on delete set null,
+  created_at timestamptz not null default now(),
+  check (kind <> 'finding' or (aspect is not null and finding_status is not null and evidence_level is not null))
+);
+create index if not exists rcs_audit_items_audit on rcs_audit_items(audit_id, created_at);
+
+-- Research opportunities. Formal eligibility and actual availability are stored and shown separately.
+create table if not exists rcs_opportunities (
+  id uuid primary key default gen_random_uuid(),
+  kind text not null check (kind in ('instrument_time','compute','dataset_access','collaboration','review_slot','mentoring')),
+  title text not null,
+  description text not null,
+  provider_id uuid references rcs_profiles(id) on delete set null,
+  provider_entity_id uuid references rcs_entities(id) on delete set null,
+  capacity int not null check (capacity between 1 and 1000),
+  required_states jsonb not null default '[]'::jsonb,   -- formal eligibility: credit dimensions that must be "established"
+  accepts_guarantee boolean not null default true,
+  accepts_assistance boolean not null default true,
+  access_conditions text,              -- what actual use needs (location, hours, equipment, language)
+  opens_at timestamptz not null default now(),
+  closes_at timestamptz not null,      -- D: the last time the opportunity can still be secured
+  status text not null default 'open' check (status in ('open','paused','closed')),
+  params_snapshot jsonb,
+  data_kind text not null default 'real' check (data_kind in ('real','synthetic')),
+  created_at timestamptz not null default now(),
+  check (closes_at > opens_at)
+);
+
+create table if not exists rcs_participations (
+  id uuid primary key default gen_random_uuid(),
+  opportunity_id uuid not null references rcs_opportunities(id) on delete cascade,
+  profile_id uuid not null references rcs_profiles(id) on delete cascade,
+  path text not null check (path in ('eligibility','guarantee','assistance')),
+  guarantee_id uuid,
+  assisted_by uuid references rcs_profiles(id) on delete set null,
+  status text not null check (status in ('reserved','active','paused','left','declined')),
+  hold_until timestamptz,              -- a reservation or pause keeps the place until this time
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  unique (opportunity_id, profile_id)
+);
+
+create table if not exists rcs_participation_events (
+  id bigserial primary key,
+  participation_id uuid not null references rcs_participations(id) on delete cascade,
+  actor_id uuid references rcs_profiles(id) on delete set null,
+  from_status text,
+  to_status text not null,
+  note text,
+  at timestamptz not null default now()
+);
+
+-- Collective guarantees: non-monetary by construction (no amount, fee or currency column exists).
+create table if not exists rcs_guarantees (
+  id uuid primary key default gen_random_uuid(),
+  beneficiary_id uuid not null references rcs_profiles(id) on delete cascade,
+  opportunity_id uuid references rcs_opportunities(id) on delete set null,
+  kind text not null check (kind in ('endorsement','resource','verification_support')),
+  purpose text not null,
+  scope text not null,                 -- what the guarantors answer for, and what they do not
+  starts_at timestamptz not null default now(),
+  expires_at timestamptz not null,
+  status text not null default 'open' check (status in ('open','revoked','closed')),
+  params_snapshot jsonb not null,
+  created_by uuid references rcs_profiles(id) on delete set null,
+  created_at timestamptz not null default now(),
+  check (expires_at > starts_at)
+);
+
+create table if not exists rcs_guarantee_pledges (
+  id uuid primary key default gen_random_uuid(),
+  guarantee_id uuid not null references rcs_guarantees(id) on delete cascade,
+  guarantor_id uuid not null references rcs_profiles(id) on delete cascade,
+  commitment text not null,
+  hours_per_month int check (hours_per_month between 0 and 160),
+  status text not null default 'active' check (status in ('active','withdrawing','withdrawn')),
+  replaces_id uuid references rcs_guarantee_pledges(id) on delete set null,
+  independence_issues text[] not null default '{}',
+  withdraw_reason text,
+  withdraw_effective_at timestamptz,   -- withdrawal takes effect after notice, so a beneficiary is not dropped at once
+  created_at timestamptz not null default now()
+);
+create unique index if not exists rcs_pledge_one_active on rcs_guarantee_pledges(guarantee_id, guarantor_id) where status <> 'withdrawn';
+
+-- Researcher Discard Threshold: three axes, recorded separately. Substitutability never establishes exclusion.
+create table if not exists rcs_rdt_observations (
+  id uuid primary key default gen_random_uuid(),
+  subject_id uuid not null references rcs_profiles(id) on delete cascade,
+  axis text not null check (axis in ('technical_substitutability','economic_incentive','actual_exclusion')),
+  context text not null,               -- the task, role or opportunity concerned
+  institution text,
+  status text not null check (status in ('supported','contradicted','unresolved','not_observed','not_applicable')),
+  evidence_level text not null check (evidence_level in ('A_documented','B_structural_inference','C_withheld')),
+  description text not null,
+  stated_reason text,                  -- for exclusion events: the reason the institution gave, if any
+  occurred_at timestamptz,
+  recorded_by uuid references rcs_profiles(id) on delete set null,
+  visibility text not null default 'private' check (visibility in ('private','members')),
+  created_at timestamptz not null default now(),
+  check (axis <> 'actual_exclusion' or status <> 'supported' or (evidence_level = 'A_documented' and occurred_at is not null))
+);
+
+-- Institutional comparison simulator: synthetic runs, stored with configuration and seeds.
+create table if not exists rcs_simulation_runs (
+  id uuid primary key default gen_random_uuid(),
+  created_by uuid references rcs_profiles(id) on delete set null,
+  model_version text not null,
+  config jsonb not null,
+  seeds int[] not null,
+  results jsonb not null,
+  created_at timestamptz not null default now()
+);
+
+-- Invitation-only registration. Codes are stored hashed.
+create table if not exists rcs_invitations (
+  id uuid primary key default gen_random_uuid(),
+  code_hash text not null unique,
+  inviter_id uuid references rcs_profiles(id) on delete set null,
+  note text,
+  expires_at timestamptz not null,
+  used_by uuid references rcs_profiles(id) on delete set null,
+  used_at timestamptz,
+  created_at timestamptz not null default now()
+);
+
+-- Fixed-window request counters (shared by every app instance using the database).
+create table if not exists rcs_rate_limits (
+  key text not null,
+  window_start timestamptz not null,
+  count int not null default 0,
+  primary key (key, window_start)
+);
+
+-- Any change of role or disabled state touching platform_admin or rcs_member is logged by the database itself.
+create table if not exists rcs_privilege_log (
+  id bigserial primary key,
+  user_id uuid,
+  old_role text,
+  new_role text,
+  old_disabled boolean,
+  new_disabled boolean,
+  db_user text not null default current_user,
+  at timestamptz not null default now()
+);
+create or replace function rcs_privilege_watch() returns trigger language plpgsql as $$
+begin
+  if tg_op = 'INSERT' then
+    if new.role in ('platform_admin','rcs_member') then
+      insert into rcs_privilege_log (user_id, old_role, new_role, old_disabled, new_disabled) values (new.id, null, new.role, null, new.disabled);
+    end if;
+  elsif (old.role is distinct from new.role or old.disabled is distinct from new.disabled)
+        and (old.role in ('platform_admin','rcs_member') or new.role in ('platform_admin','rcs_member')) then
+    insert into rcs_privilege_log (user_id, old_role, new_role, old_disabled, new_disabled) values (new.id, old.role, new.role, old.disabled, new.disabled);
+  end if;
+  return new;
+end $$;
+drop trigger if exists rcs_privilege_watch on users;
+create trigger rcs_privilege_watch after insert or update on users for each row execute function rcs_privilege_watch();
+create or replace function rcs_privilege_log_guard() returns trigger language plpgsql as $$
+begin raise exception 'rcs_privilege_log is append-only' using errcode = '23514'; end $$;
+drop trigger if exists rcs_privilege_log_guard on rcs_privilege_log;
+create trigger rcs_privilege_log_guard before update or delete on rcs_privilege_log for each row execute function rcs_privilege_log_guard();
+
+-- Audit items are append-only as well.
+create or replace function rcs_audit_items_guard() returns trigger language plpgsql as $$
+begin
+  if coalesce(current_setting('rcs.allow_erasure', true), '') <> 'on' then
+    raise exception 'rcs_audit_items is append-only' using errcode = '23514';
+  end if;
+  return coalesce(new, old);
+end $$;
+drop trigger if exists rcs_audit_items_guard on rcs_audit_items;
+create trigger rcs_audit_items_guard before update or delete on rcs_audit_items for each row execute function rcs_audit_items_guard();

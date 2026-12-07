@@ -39,6 +39,9 @@ Source of truth: [`db/schema.sql`](../db/schema.sql). Plain PostgreSQL; no ORM.
 - `rcs_evidence` is append-only (trigger `rcs_evidence_guard` allows only withdrawal fields to change); `rcs_ledger` cannot be updated or deleted (`rcs_ledger_guard`) and chains each entry's hash to the previous one.
 - No table has a score, rank or total column (checked by a unit test). Credit dimensions are computed as states at read time.
 - Versions store only a SHA-256 computed on the user's device (`hash_origin = 'client_local'`); no files.
+- Phase 2 tables: `rcs_attributions`, `rcs_relation_claims`, `rcs_possession_checks`, `rcs_measurements`, `rcs_audits`, `rcs_audit_reviewers`, `rcs_audit_items` (append-only), `rcs_opportunities`, `rcs_participations`, `rcs_participation_events`, `rcs_guarantees`, `rcs_guarantee_pledges` (no money columns), `rcs_rdt_observations`, `rcs_simulation_runs`, `rcs_invitations` (code hashes only), `rcs_rate_limits`, `rcs_privilege_log` (append-only, filled by a trigger on `users`).
+- `rcs_rule_versions.params` holds governed parameters; requests, guarantees, audits and opportunities store `params_snapshot`, so rule changes apply only to records opened afterwards.
+- Database checks: normative attributions need a rule reference; MSOI intervals are MS0–MS10; a supported actual exclusion needs a documented event with a date.
 - See [RCS.md](RCS.md).
 
 ## Extension

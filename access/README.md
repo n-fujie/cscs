@@ -22,7 +22,8 @@ This is **not** a live service. It does not issue guarantees, broker housing, gi
 | Partnership/demo request form | Working |
 | Privacy policy, terms (drafts), open problems page, link to the paper | Working |
 | **Research Credit Sharing (RCS) Phase 1**: research registry with local hashes, append-only evidence vault with hash-chain ledger, contribution graph, collective verification, credit dimensions as states (no scores), rule governance, privacy export/deletion — `/en/rcs` | Working (fictional demo data) |
-| RCS Phase 2/3: utilization audit, research opportunities, collective guarantees | Not implemented (labelled as such) |
+| **RCS Phase 2**: six attribution relations incl. non-human contributors, separate similarity/access/use claims, evidence facets, individual measurements, utilization audit, collective guarantee (no money), opportunity preservation, discard threshold (RDT), rules whose parameters take effect, institution simulator (synthetic), invitations, rate limits, privilege log | Working (fictional demo data, synthetic simulation) |
+| RCS not built: timestamp-token verification, external research infrastructure, automated similarity detection, any money | Not implemented |
 
 See [docs/OPEN_ISSUES.md](docs/OPEN_ISSUES.md) for what is not done.
 
@@ -62,7 +63,7 @@ Next.js 16 (App Router, Cache Components) · TypeScript · Tailwind CSS 4 · Pos
 
 ## Documents
 
-- [docs/RCS.md](docs/RCS.md) — Research Credit Sharing: decisions, API, setup, security results, audit verdict
+- [docs/RCS.md](docs/RCS.md) — Research Credit Sharing: sources, decisions, API, simulator results, security, audits and verdict
 - [docs/DATABASE.md](docs/DATABASE.md) — schema and design rules
 - [docs/API.md](docs/API.md) — API specification
 - [docs/DEPLOY.md](docs/DEPLOY.md) — deployment steps

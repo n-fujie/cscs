@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { AI_EXTENTS, COMMENT_KINDS, CONTRIBUTION_TYPES, DIMENSIONS, ENTITY_KINDS, EVIDENCE_CLASSES, EVIDENCE_KINDS, OUTCOMES, PROPOSAL_KINDS, RELATIONS, REQUEST_KINDS, VISIBILITIES, WORK_KINDS } from "./constants";
+import { ATTRIBUTION_RELATIONS, AUDIT_ASPECTS, AUDIT_CONCERNS, CLAIM_STATUSES, EVIDENCE_LEVELS, GHOST_CONDITIONS, GUARANTEE_KINDS, MSOI_INTERVALS, NORMATIVE_RELATIONS, OPPORTUNITY_KINDS, RDT_AXES, RELATION_ASPECTS, AI_EXTENTS, COMMENT_KINDS, CONTRIBUTION_TYPES, DIMENSIONS, ENTITY_KINDS, EVIDENCE_CLASSES, EVIDENCE_KINDS, OUTCOMES, PROPOSAL_KINDS, RELATIONS, REQUEST_KINDS, VISIBILITIES, WORK_KINDS } from "./constants";
 
 const text = (max: number) => z.string().trim().min(1).max(max);
 const optText = (max: number) => z.string().trim().max(max).nullish().transform((v) => (v ? v : null));
@@ -13,6 +13,7 @@ export const SignupSchema = z.object({
   displayName: text(80),
   handle: z.string().trim().toLowerCase().regex(/^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$/),
   affiliation: optText(160),
+  inviteCode: z.string().trim().max(100).nullish().transform((v) => (v ? v : null)),
 });
 
 export const ProfileUpdateSchema = z.object({
@@ -82,7 +83,7 @@ export const WithdrawSchema = z.object({ reason: text(1000) });
 
 export const RequestSchema = z.object({
   workId: z.string().uuid(),
-  targetType: z.enum(["work", "evidence", "contribution"]),
+  targetType: z.enum(["work", "evidence", "contribution", "attribution", "relation_claim"]),
   targetId: z.string().uuid(),
   kind: z.enum(REQUEST_KINDS),
   question: text(2000),
@@ -111,6 +112,7 @@ export const ProposalSchema = z.object({
   proposedBody: optText(8000),
   reason: text(4000),
   impactAssessment: text(4000),
+  proposedParams: z.record(z.string(), z.number()).optional(),
 }).refine((p) => p.kind === "retire" || p.proposedBody, { message: "proposed text is required", path: ["proposedBody"] });
 
 export const CommentSchema = z.object({ kind: z.enum(COMMENT_KINDS), body: text(4000), respondsTo: z.string().uuid().nullish().transform((v) => v ?? null) })
@@ -119,3 +121,97 @@ export const CommentSchema = z.object({ kind: z.enum(COMMENT_KINDS), body: text(
 export const VoteSchema = z.object({ choice: z.enum(["yes", "no", "abstain"]) });
 
 export const DeleteAccountSchema = z.object({ confirm: z.literal("DELETE") });
+
+// ---------- Phase 2 ----------
+
+const uuidOrNull = z.string().uuid().nullish().transform((v) => v ?? null);
+const isoDate = z.string().datetime({ offset: true });
+
+export const AttributionSchema = z.object({
+  relation: z.enum(ATTRIBUTION_RELATIONS),
+  holderHandle: z.string().trim().toLowerCase().max(40).nullish().transform((v) => (v ? v : null)),
+  holderEntityId: uuidOrNull,
+  holderLabel: optText(160),
+  description: text(2000),
+  basis: text(4000),
+  ruleReference: optText(1000),
+  msoiInterval: z.enum(MSOI_INTERVALS).nullish().transform((v) => v ?? null),
+}).refine((a) => [a.holderHandle, a.holderEntityId, a.holderLabel].filter(Boolean).length === 1, "exactly one holder")
+  .refine((a) => !(NORMATIVE_RELATIONS as readonly string[]).includes(a.relation) || a.ruleReference, { message: "this relation needs the law, contract or institutional rule it rests on", path: ["ruleReference"] });
+
+export const RelationClaimSchema = z.object({ toWorkId: z.string().uuid(), aspect: z.enum(RELATION_ASPECTS), basis: text(4000) });
+
+export const AuditSchema = z.object({
+  workId: uuidOrNull,
+  concern: z.enum(AUDIT_CONCERNS),
+  respondentHandle: z.string().trim().toLowerCase().max(40).nullish().transform((v) => (v ? v : null)),
+  respondentEntityId: uuidOrNull,
+  respondentLabel: optText(160),
+  summary: text(4000),
+  ghostConditions: z.array(z.enum(GHOST_CONDITIONS)).max(6).default([]),
+}).refine((a) => [a.respondentHandle, a.respondentEntityId, a.respondentLabel].filter(Boolean).length <= 1, "one respondent at most");
+
+export const AuditActionSchema = z.object({ action: z.enum(["start_review", "withdraw", "consent_publication", "publish", "close"]) });
+export const AuditReviewerSchema = z.object({ coiDeclared: z.boolean(), coiStatement: optText(1000) })
+  .refine((v) => !v.coiDeclared || v.coiStatement, { message: "describe the conflict of interest", path: ["coiStatement"] });
+export const AuditItemSchema = z.object({
+  kind: z.enum(["evidence", "counterevidence", "response", "correction", "finding", "objection", "objection_decision"]),
+  aspect: z.enum(AUDIT_ASPECTS).nullish().transform((v) => v ?? null),
+  findingStatus: z.enum(CLAIM_STATUSES).nullish().transform((v) => v ?? null),
+  evidenceLevel: z.enum(EVIDENCE_LEVELS).nullish().transform((v) => v ?? null),
+  body: text(8000),
+  respondsTo: uuidOrNull,
+}).refine((i) => i.kind !== "finding" || (i.aspect && i.findingStatus && i.evidenceLevel), { message: "a finding needs aspect, status and evidence level", path: ["aspect"] })
+  .refine((i) => !["objection_decision", "response"].includes(i.kind) || i.respondsTo, { message: "say which item this answers", path: ["respondsTo"] });
+
+export const OpportunitySchema = z.object({
+  kind: z.enum(OPPORTUNITY_KINDS),
+  title: text(200),
+  description: text(4000),
+  providerEntityId: uuidOrNull,
+  capacity: z.number().int().min(1).max(1000),
+  requiredStates: z.array(z.enum(DIMENSIONS)).max(7).default([]),
+  acceptsGuarantee: z.boolean().default(true),
+  acceptsAssistance: z.boolean().default(true),
+  accessConditions: optText(2000),
+  closesAt: isoDate,
+});
+export const OpportunityActionSchema = z.object({ action: z.enum(["pause", "reopen", "close"]) });
+export const JoinSchema = z.object({
+  path: z.enum(["eligibility", "guarantee", "assistance"]),
+  guaranteeId: uuidOrNull,
+  assistantHandle: z.string().trim().toLowerCase().max(40).nullish().transform((v) => (v ? v : null)),
+});
+export const ParticipationActionSchema = z.object({ action: z.enum(["activate", "pause", "resume", "leave", "rejoin", "decline"]), note: optText(1000) });
+
+export const GuaranteeSchema = z.object({
+  opportunityId: uuidOrNull,
+  kind: z.enum(GUARANTEE_KINDS),
+  purpose: text(2000),
+  scope: text(4000),
+  days: z.number().int().min(1).max(730),
+});
+export const PledgeSchema = z.object({ commitment: text(2000), hoursPerMonth: z.number().int().min(0).max(160).nullish().transform((v) => v ?? null), replacesId: uuidOrNull });
+export const PledgeWithdrawSchema = z.object({ reason: text(1000) });
+
+export const RdtSchema = z.object({
+  axis: z.enum(RDT_AXES),
+  context: text(500),
+  institution: optText(200),
+  status: z.enum(CLAIM_STATUSES),
+  evidenceLevel: z.enum(EVIDENCE_LEVELS),
+  description: text(4000),
+  statedReason: optText(2000),
+  occurredAt: isoDate.nullish().transform((v) => v ?? null),
+  visibility: z.enum(["private", "members"]).default("private"),
+}).refine((r) => r.axis !== "actual_exclusion" || r.status !== "supported" || (r.evidenceLevel === "A_documented" && r.occurredAt), {
+  message: "a supported exclusion needs a documented event with its date", path: ["evidenceLevel"],
+});
+
+export const InviteSchema = z.object({ note: optText(200) });
+export const SimulationSchema = z.object({
+  seeds: z.number().int().min(2).max(50).default(12),
+  researchers: z.number().int().min(50).max(2000).default(400),
+  periods: z.number().int().min(6).max(60).default(24),
+  sweep: z.enum(["none", "collusion", "substitutability", "record_noise", "guarantor_capacity", "allocation", "scarcity", "supermajority"]).default("none"),
+});

@@ -22,12 +22,14 @@
 
 Details in [RCS.md](RCS.md) §2 and §6.
 
-- Phase 2 (utilization audit, research opportunities) and Phase 3 (collective guarantees) are not implemented; the pages say so.
-- Independent timestamp proofs are stored but not verified.
-- Verifier-independence rules are heuristics; coordinated fake accounts can get past them.
-- No rate limiting, email verification or invitations; set `RCS_SIGNUP=closed` on any shared deployment.
-- Deletion cannot reach third-party copies or database backups.
-- The full texts of RDT, MSOI, ghost-workerization and data-immortality papers were not available; see RCS.md §1.
+- Independent timestamp proofs are stored but not verified (shown as "asserted, not verified").
+- Independence and collusion checks are heuristics; coordinated fake accounts with unrelated details can get past them.
+- No email verification. Signup is by invitation; rate limits slow abuse but do not identify people.
+- Deletion cannot reach third-party copies or operator backups; this build makes no backups itself.
+- noai headers are requests and do not stop collection by parties who ignore them.
+- Not found locally: a separate *Political Economy of Xenoscience*, a separate Responsible Operational-Shape Realism paper, an RDT paper, and a CSCS version newer than the 52-page monograph. These are not claimed as implemented; see RCS.md §1.1.
+- Simulator results are synthetic and its parameters are not fitted to data.
+- Not built: external research infrastructure, automated similarity detection, any money or financial guarantee.
 
 ## Not verified
 

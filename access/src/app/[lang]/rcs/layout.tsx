@@ -13,8 +13,9 @@ export default async function RcsLayout({ children, params }: LayoutProps<"/[lan
   const n = t.nav;
   const items = [
     { key: "dashboard", label: n.dashboard }, { key: "registry", label: n.registry }, { key: "evidence", label: n.evidence }, { key: "graph", label: n.graph },
-    { key: "audit", label: n.audit, phase2: true }, { key: "verification", label: n.verification }, { key: "opportunities", label: n.opportunities, phase2: true },
-    { key: "guarantees", label: n.guarantees, phase2: true }, { key: "governance", label: n.governance }, { key: "profile", label: n.profile }, { key: "privacy", label: n.privacy },
+    { key: "verification", label: n.verification }, { key: "audit", label: n.audit }, { key: "opportunities", label: n.opportunities },
+    { key: "guarantees", label: n.guarantees }, { key: "rdt", label: n.rdt }, { key: "governance", label: n.governance }, { key: "simulator", label: n.simulator },
+    { key: "profile", label: n.profile }, { key: "privacy", label: n.privacy }, { key: "transparency", label: n.transparency },
   ];
   return (
     <div className="rcs">

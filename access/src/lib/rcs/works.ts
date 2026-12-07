@@ -7,17 +7,21 @@ import { ApiError } from "@/lib/http";
 import { hashPassword } from "@/lib/auth/password";
 import { canSeeEvidence, canSeeWork } from "./auth";
 import { record } from "./ledger";
+import { claimInvitation } from "./security";
 import type { AiUsageSchema, ContributionActionSchema, ContributionSchema, EntitySchema, EvidenceSchema, ProfileUpdateSchema, RelationSchema, SignupSchema, VersionSchema, WorkSchema } from "./validation";
 
 type In<T extends z.ZodType> = z.infer<T>;
 
 // ---------- accounts ----------
 
-export async function signup(s: In<typeof SignupSchema>) {
+export async function signup(s: In<typeof SignupSchema>, mode: "invite" | "open" = "invite") {
   const hash = await hashPassword(s.password);
   return tx(async (c) => {
+    // Invitation-only by default: the code is claimed in the same transaction as the account.
+    const inv = mode === "invite" ? await claimInvitation(c, s.inviteCode) : null;
     const u = await c.query<{ id: string }>(`insert into users (email, password_hash, display_name, role) values ($1,$2,$3,'rcs_member') returning id`, [s.email, hash, s.displayName]);
-    const p = await c.query<{ id: string }>(`insert into rcs_profiles (user_id, handle, display_name, affiliation) values ($1,$2,$3,$4) returning id`, [u.rows[0].id, s.handle, s.displayName, s.affiliation]);
+    const p = await c.query<{ id: string }>(`insert into rcs_profiles (user_id, handle, display_name, affiliation, invited_by) values ($1,$2,$3,$4,$5) returning id`, [u.rows[0].id, s.handle, s.displayName, s.affiliation, inv?.inviter ?? null]);
+    if (inv) await c.query(`update rcs_invitations set used_by = $2, used_at = now() where id = $1`, [inv.id, p.rows[0].id]);
     await audit({ actorId: u.rows[0].id, orgId: null, action: "rcs.signup", targetType: "rcs_profile", targetId: p.rows[0].id }, c);
     return { profileId: p.rows[0].id };
   });
@@ -59,14 +63,14 @@ export async function listPublicWorks() {
               from rcs_works w join rcs_profiles p on p.id = w.owner_id where w.visibility = 'public' and w.withdrawn_at is null order by w.created_at desc limit 500`);
 }
 
-async function visibleWork(meId: string, workId: string): Promise<WorkRow> {
+export async function visibleWork(meId: string, workId: string): Promise<WorkRow> {
   const w = await q1<WorkRow>(`select ${WORK_COLS} from rcs_works w join rcs_profiles p on p.id = w.owner_id where w.id = $2 and ${canSeeWork("w", 1)}`, [meId, workId]);
   // Same answer for "does not exist" and "not yours to see", so private works cannot be probed.
   if (!w) throw new ApiError(404, "not_found");
   return w;
 }
 
-async function ownedWork(meId: string, workId: string) {
+export async function ownedWork(meId: string, workId: string) {
   const w = await visibleWork(meId, workId);
   if (w.owner_id !== meId) throw new ApiError(403, "owner_only");
   return w;

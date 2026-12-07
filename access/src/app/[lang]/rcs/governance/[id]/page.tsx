@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { memberOrNull } from "@/lib/rcs/auth";
 import { proposalDetail } from "@/lib/rcs/governance";
+import { p2Dict } from "@/lib/rcs/i18n-p2";
 import { label, labels, opts, rcsLang, when } from "@/lib/rcs/ui";
 import { ActionButton, ActionForm } from "@/components/rcs/action-form";
 
@@ -27,6 +28,12 @@ async function Proposal({ params }: { params: Promise<{ lang: string; id: string
         <div className="card"><h3 className="rcs-form-title">{d.current ? `${(d.current as Row).code} v${(d.current as Row).version}` : "—"}</h3><p className="small">{(d.current as Row | null)?.body ?? "—"}</p></div>
         <div className="card"><h3 className="rcs-form-title">{g.body}</h3><p className="small">{p.proposed_body ?? label(e.pkind, "retire")}</p></div>
       </div>
+      {d.changes.length > 0 && <>
+        <h3>{p2Dict(lang).gov.params}</h3>
+        <div className="table-wrap"><table className="table small"><thead><tr><th></th><th className="num">{p2Dict(lang).gov.changes}</th></tr></thead>
+          <tbody>{d.changes.map((c) => <tr key={c.key}><td className="mono">{c.key}</td><td className="num">{c.before ?? "—"} → {c.after}</td></tr>)}</tbody></table></div>
+        <p className="small muted"><strong>{p2Dict(lang).gov.appliesTo}:</strong> {p2Dict(lang).gov.appliesToText}</p>
+      </>}
       <h3>{g.reason}</h3><p>{p.reason}</p>
       <h3>{g.impact}</h3><p>{p.impact_assessment}</p>
 

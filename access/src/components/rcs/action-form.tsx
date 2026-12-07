@@ -7,6 +7,8 @@ export type Field =
   | { name: string; label: string; type: "text" | "textarea" | "email" | "password" | "datetime"; required?: boolean; placeholder?: string; maxLength?: number; defaultValue?: string }
   | { name: string; label: string; type: "select"; options: [string, string][]; required?: boolean; defaultValue?: string }
   | { name: string; label: string; type: "checkbox"; defaultValue?: boolean }
+  | { name: string; label: string; type: "number"; required?: boolean; min?: number; max?: number; step?: number; defaultValue?: string; placeholder?: string }
+  | { name: string; label: string; type: "multi"; options: [string, string][]; defaultValue?: string[] }
   | { name: string; label: string; type: "hash"; hint: string; hashing: string; pasteLabel: string; fileNameField?: string; sizeField?: string };
 
 export type FormLabels = { submit: string; busy: string; error: string; errors: Record<string, string> };
@@ -26,6 +28,8 @@ type Props = {
   fixed?: Record<string, unknown>;
   /** Moves flat fields into nested objects, e.g. { version: ["sha256", "fileName", "byteSize"] }. */
   nest?: Record<string, string[]>;
+  /** Collects the named fields into one object, leaving out blank ones; omitted entirely when all are blank. */
+  group?: Record<string, string[]>;
   title?: string;
   compact?: boolean;
   done?: string;
@@ -37,11 +41,11 @@ type Props = {
 
 function initial(fields: Field[]) {
   const v: Record<string, unknown> = {};
-  for (const f of fields) v[f.name] = f.type === "checkbox" ? f.defaultValue ?? false : "defaultValue" in f && f.defaultValue !== undefined ? f.defaultValue : f.type === "select" ? f.options[0]?.[0] ?? "" : "";
+  for (const f of fields) v[f.name] = f.type === "multi" ? f.defaultValue ?? [] : f.type === "checkbox" ? f.defaultValue ?? false : "defaultValue" in f && f.defaultValue !== undefined ? f.defaultValue : f.type === "select" ? f.options[0]?.[0] ?? "" : "";
   return v;
 }
 
-export function ActionForm({ endpoint, method = "POST", fields, labels, fixed, nest, title, compact, done, resetOnSuccess = true, onDone, render, danger }: Props) {
+export function ActionForm({ endpoint, method = "POST", fields, labels, fixed, nest, group, title, compact, done, resetOnSuccess = true, onDone, render, danger }: Props) {
   const router = useRouter();
   const [v, setV] = useState<Record<string, unknown>>(() => initial(fields));
   const [busy, setBusy] = useState(false);
@@ -59,6 +63,7 @@ export function ActionForm({ endpoint, method = "POST", fields, labels, fixed, n
       let x = v[f.name];
       if (f.type === "datetime" && typeof x === "string" && x) x = new Date(x).toISOString();
       if (x === "" && f.type !== "checkbox") x = null;
+      if (f.type === "number" && typeof x === "string") x = Number(x);
       body[f.name] = x;
     }
     if (typeof body.byteSize === "string") body.byteSize = Number(body.byteSize);
@@ -66,6 +71,11 @@ export function ActionForm({ endpoint, method = "POST", fields, labels, fixed, n
       const inner = Object.fromEntries(names.map((n) => [n, body[n]]));
       for (const n of names) delete body[n];
       body[key] = inner[names[0]] ? inner : null;
+    }
+    for (const [key, names] of Object.entries(group ?? {})) {
+      const inner = Object.fromEntries(names.filter((n) => body[n] !== null && body[n] !== undefined).map((n) => [n, body[n]]));
+      for (const n of names) delete body[n];
+      if (Object.keys(inner).length) body[key] = inner;
     }
     const r = await api(endpoint, { method, body });
     setBusy(false);
@@ -85,6 +95,17 @@ export function ActionForm({ endpoint, method = "POST", fields, labels, fixed, n
       {fields.map((f) => {
         if (f.type === "checkbox") {
           return <label key={f.name} className="check"><input type="checkbox" checked={!!v[f.name]} onChange={(e) => set(f.name, e.target.checked)} /> {f.label}</label>;
+        }
+        if (f.type === "multi") {
+          const cur = (v[f.name] as string[]) ?? [];
+          return (
+            <fieldset key={f.name} className="field rcs-multi"><legend>{f.label}</legend>
+              {f.options.map(([val, lab]) => <label key={val} className="check"><input type="checkbox" checked={cur.includes(val)} onChange={(e) => set(f.name, e.target.checked ? [...cur, val] : cur.filter((c) => c !== val))} /> {lab}</label>)}
+            </fieldset>
+          );
+        }
+        if (f.type === "number") {
+          return <label key={f.name} className="field"><span>{f.label}</span><input type="number" inputMode="numeric" value={String(v[f.name] ?? "")} required={f.required} min={f.min} max={f.max} step={f.step ?? 1} placeholder={f.placeholder} onChange={(e) => set(f.name, e.target.value)} /></label>;
         }
         if (f.type === "select") {
           return <label key={f.name} className="field"><span>{f.label}</span><select value={String(v[f.name] ?? "")} required={f.required} onChange={(e) => set(f.name, e.target.value)}>{f.options.map(([val, lab]) => <option key={val} value={val}>{lab}</option>)}</select></label>;
