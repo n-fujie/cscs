@@ -4,29 +4,35 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CSCS — Credit Score Communism System</title>
-<meta name="description" content="CSCS is a research project on infrastructure for collective guarantees and screening appeals: how people affected by AI credit scoring can intervene in it together. A corrected score does not necessarily restore a life.">
+<meta name="description" content="CSCS researches transhumanism, bodily extension and biosecurity in the age of AI credit scoring, and the collective governance of the means of life, production and reproduction across heterogeneous bodies.">
+<link rel="canonical" href="https://cscs.platodesignlab.com/">
 <link rel="icon" href="favicon.ico" sizes="48x48">
 <link rel="icon" type="image/png" sizes="32x32" href="assets/icon-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <meta name="theme-color" content="#f6f7f4">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://cscs.platodesignlab.com/">
 <meta property="og:title" content="CSCS — Credit Score Communism System">
-<meta property="og:description" content="A corrected score does not necessarily restore a life.">
+<meta property="og:description" content="The conditions of existence must not depend on individual creditworthiness.">
 <meta property="og:image" content="https://cscs.platodesignlab.com/assets/cscs-banner.webp">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
 <header class="top">
   <a class="mark" href="#"><img src="assets/icon-192.png" alt="" width="26" height="26">CSCS</a>
-  <nav>
-    <a href="#overview">Overview</a>
-    <a href="#architecture">Architecture</a>
-    <a href="#research">Research</a>
-    <a href="#pilot">Pilot</a>
-    <a href="#problems">Problems</a>
-    <a href="#publications">Publications</a>
+  <nav aria-label="Sections">
     <a href="#about">About</a>
+    <a href="#domains">Research</a>
+    <a href="#biosecurity">Biosecurity</a>
+    <a href="#method">Method</a>
+    <a href="#participation">Participation</a>
+    <a href="#publications">Publications</a>
+    <a href="#books">Books</a>
+    <a href="#development">Development</a>
+    <a href="#connections">Connections</a>
   </nav>
 </header>
 
@@ -51,159 +57,240 @@
     </h1>
     <div class="hero-text">
       <p class="fullname">Credit Score Communism System</p>
-      <p class="claim">A corrected score does not necessarily restore a life.</p>
-      <p class="lead">CSCS researches infrastructure for collective guarantees and screening appeals: the institutional and technical foundations through which the people screened by AI credit scores can intervene in that screening together.</p>
-      <p class="status">A research, institutional-design and pilot-development project. CSCS is not an operating financial service, lender or credit-guarantee company.</p>
+      <p class="tagline">Transhumanism, Bodily Extension, and Biosecurity in the Age of AI Credit Scoring.<br>Collective Governance of the Means of Life, Production, and Reproduction Across Heterogeneous Bodies.</p>
+      <p class="claim">The Conditions of Existence Must Not Depend on Individual Creditworthiness.</p>
+      <p class="lead">A body must not have to establish its usefulness to capital in order to exist, nor establish its loyalty to a commune in order to be protected.</p>
+      <p class="actions">
+        <a class="btn btn-solid" href="#about">Explore CSCS</a>
+        <a class="btn" href="#monograph">Read the Monograph</a>
+        <a class="btn" href="#development">Research and Development</a>
+        <a class="btn" href="#participation">Collective Participation</a>
+      </p>
+      <p class="status">An independent research and development project. CSCS is not an operating financial service, lender, credit-guarantee company, medical service or app-store product.</p>
     </div>
   </div>
 </section>
 
 <main>
 
-<section id="overview">
-  <h2 class="section-label"><span>01</span> Overview</h2>
+<section id="about">
+  <h2 class="section-label"><span>01</span> About CSCS</h2>
   <div class="prose">
-    <p>In more and more societies, AI credit scores decide who gets access to housing, employment, finance and social security. CSCS studies the institutional and technical foundations that would let the people affected intervene in those screening conditions together.</p>
-    <p>Existing credit-score systems ask individuals to adapt to the institution's criteria. CSCS asks whether institutions are feasible in which the criteria themselves, the authority to screen, the economic burden and the conditions of access to resources can be changed collectively.</p>
-    <p><strong>Communism</strong>, here, means collective control over the material conditions that make access to a life possible. It does not mean replacing individual credit with a single collective credit score.</p>
-  </div>
-
-  <h3 class="sub-label">The unsolved problem</h3>
-  <div class="prose">
-    <p>An AI can refuse someone housing in seconds; correcting that decision can take far longer. Even if an appeal succeeds, the home may already have been let to someone else. Then the correction does not restore the life.</p>
-    <p>CSCS works on three mismatched speeds:</p>
+    <p>CSCS is an independent research and development project investigating the material conditions of existence, bodily security, and collective power in societies governed by AI-mediated credit scoring.</p>
+    <p>Drawing on Marxian political economy, transhumanism, Operational-Shape Realism, and Operational Nihilism, CSCS explores institutional alternatives to the individualization of structural disadvantage.</p>
+    <p>Its primary concern is those whose access to housing, employment, healthcare, bodily maintenance, research infrastructure, and the means of production is restricted by economic and institutional conditions.</p>
+    <p>CSCS investigates how these conditions can be collectively transformed rather than merely how individuals can improve their scores.</p>
   </div>
   <div class="clocks">
     <div class="clock"><span class="clock-name">Credit Clock</span><p>How fast credit information is updated, evaluated and expires.</p></div>
     <div class="clock"><span class="clock-name">System Clock</span><p>How fast an institution decides, enforces and corrects.</p></div>
-    <div class="clock"><span class="clock-name">Bodily Clock</span><p>How long a human body and a life can go without the resources it needs.</p></div>
+    <div class="clock"><span class="clock-name">Bodily Clock</span><p>How long a body and a life can go without the resources it needs.</p></div>
   </div>
-  <p class="emph">The main object of research: institutional correction that arrives too late for the deadlines of bodies and lives.</p>
+  <p class="emph">A corrected score does not necessarily restore a life.</p>
 </section>
 
-<section id="architecture">
-  <h2 class="section-label"><span>02</span> System architecture</h2>
-  <p class="intro">Four core functions.</p>
-  <div class="cards">
-    <div class="card">
-      <span class="card-n">01</span>
-      <h3>Collective Guarantees</h3>
-      <p>When an individual's credit rating alone does not open access to a resource, a guarantor with legal and financial capacity provides a collective guarantee, with a set cap and a set term.</p>
-    </div>
-    <div class="card">
-      <span class="card-n">02</span>
-      <h3>Executable Appeals</h3>
-      <p>Appeals are separated by type: errors in credit information, the screening procedure, acceptance of alternative conditions, and the screening rules themselves. Each is routed to a body with the authority to change the decision.</p>
-    </div>
-    <div class="card">
-      <span class="card-n">03</span>
-      <h3>Opportunity Preservation</h3>
-      <p>Contract-based temporary holds, alternative resources and living support, so that a home or other opportunity does not disappear while screening or an appeal is under way.</p>
-    </div>
-    <div class="card">
-      <span class="card-n">04</span>
-      <h3>Collective Rule Revision</h3>
-      <p>Going beyond relief in single cases: the authority and procedures for the people affected to jointly examine and change institutional rules that keep producing exclusion.</p>
-    </div>
+<section id="domains">
+  <h2 class="section-label"><span>02</span> Research domains</h2>
+  <div class="cards cards-3">
+    <div class="card"><span class="card-n">01</span><h3>Transhumanism and Bodily Extension</h3><p>The ownership, maintenance, repair, extension, and transformation of heterogeneous bodies.</p></div>
+    <div class="card"><span class="card-n">02</span><h3>Biosecurity in the Age of AI Credit Scoring</h3><p>The protection of bodily existence, maintenance, and reproductive conditions against exclusion mediated by economic and algorithmic systems.</p></div>
+    <div class="card"><span class="card-n">03</span><h3>AI Credit Score Communities</h3><p>Collective intervention in algorithmic evaluation, admission rules, financial guarantees, and institutional exclusion.</p></div>
+    <div class="card"><span class="card-n">04</span><h3>Marxian Political Economy</h3><p>Capital accumulation, structural disadvantage, class formation, labour displacement, and the collective governance of productive assets.</p></div>
+    <div class="card"><span class="card-n">05</span><h3>Autonomous Production and Robotic Factories</h3><p>The future of labour, autonomous manufacturing, recursive machine production, and class relations beyond human wage labour.</p></div>
+    <div class="card"><span class="card-n">06</span><h3>Pre-Offence Operational Shapes</h3><p>Multiscale extraction and transformation of the material conditions of harmful operations, without assigning predictive criminal identities to individuals.</p></div>
+    <div class="card"><span class="card-n">07</span><h3>Heterogeneous Bodies and Collective Governance</h3><p>Political participation, responsibility, refusal, reproduction, and institutional transformation across biological, artificial, and hybrid bodies.</p></div>
+    <div class="card"><span class="card-n">08</span><h3>Operational Nihilism</h3><p>The subtraction, transformation, and possible expiration of credit-scoring institutions, including CSCS itself.</p></div>
   </div>
 </section>
 
-<section id="research">
-  <h2 class="section-label"><span>03</span> Foundational research</h2>
-  <p class="intro">CSCS draws on six theoretical and methodological foundations. Three of them have their own sections below.</p>
-  <div class="foundations">
-    <a class="found" href="#marx"><h3>The Marx Machine</h3><p>Tracks capital, ownership, loss, labour, dependency and decision authority.</p></a>
-    <a class="found" href="#arendt"><h3>The Arendt Machine</h3><p>Tracks the operational intervals of action among many actors.</p></a>
-    <a class="found" href="#law"><h3>AI Law Logic</h3><p>Separates giving reasons from restoring a life.</p></a>
-    <div class="found">
-      <h3>Operational Shape Realism</h3>
-      <p>Identifies the operational shapes that carry a credit rating all the way to institutional exclusion: data records, decision thresholds, contracts, software permissions, money flows and resource allocation. It then tests the conditions under which each is kept, subtracted, transformed or lapses.</p>
-    </div>
-    <div class="found">
-      <h3>Operational Nihilism</h3>
-      <p>Explores how excessive collection of personal data, unnecessary credit scoring, continuous monitoring and forced dependence on institutions can be subtracted while the necessary social functions are kept.</p>
-    </div>
-    <div class="found">
-      <h3>The Production of the “We”</h3>
-      <p>Studies who makes up the collective: its membership, representation, decision authority, action taken on its behalf by AI agents, and the conditions for joining and leaving.</p>
-    </div>
+<section id="biosecurity">
+  <h2 class="section-label"><span>03</span> Bodily biosecurity</h2>
+  <p class="thesis">The Ownership of a Body Means Little If Another Institution Owns the Conditions of Its Repair.</p>
+  <div class="prose">
+    <p>CSCS uses <strong>biosecurity</strong> as an extended research concept. Beyond its usual meaning, defence against biological threats, it covers the material conditions that make the existence, maintenance, repair and extension of a body possible, and the protection of those conditions against economic and algorithmic exclusion.</p>
   </div>
+  <ul class="grid-list grid-list-3">
+    <li>Biological Maintenance</li>
+    <li>Bodily Autonomy</li>
+    <li>Neurobiophysical Access</li>
+    <li>Healthcare and Life Support</li>
+    <li>Assistive Technology</li>
+    <li>Artificial Body Maintenance</li>
+    <li>Repair and Replacement Rights</li>
+    <li>Bodily Extension</li>
+    <li>Energy and Material Access</li>
+    <li>Protection Against Algorithmic Exclusion</li>
+  </ul>
+  <p class="fine">These are objects of research. CSCS provides no medical, healthcare or life-support service.</p>
 </section>
 
-<section id="marx" class="machine">
-  <h2 class="section-label"><span>04</span> The Marx Machine</h2>
-  <div class="machine-body">
-    <p class="machine-lead">A method for tracking how capital, ownership, loss, labour, dependency and decision authority move within a credit system.</p>
-    <div>
-      <p>When an intervention succeeds, it asks:</p>
-      <ul class="qs">
-        <li>Who gains?</li>
-        <li>Who bears the loss?</li>
-        <li>Under what conditions does the result last, and how is it reproduced?</li>
-      </ul>
-    </div>
-  </div>
-</section>
-
-<section id="arendt" class="machine">
-  <h2 class="section-label"><span>05</span> The Arendt Machine</h2>
-  <div class="machine-body">
-    <p class="machine-lead">A method for tracking the operational intervals of action among many actors.</p>
-    <div>
-      <div class="tags">
-        <span>Proposal</span><span>Objection</span><span>Approval</span><span>Promise</span><span>Granting authority</span><span>Institutional change</span><span>Enforcement</span><span>Repair</span>
-      </div>
-      <p>It studies the conditions under which the people affected can hold the authority to change an institution's rules, instead of remaining its passive users.</p>
-    </div>
-  </div>
-</section>
-
-<section id="law">
-  <h2 class="section-label"><span>06</span> AI Law Logic</h2>
-  <p class="intro">AI Law Logic (AI Legal Logic) keeps five stages apart. Each one can happen without the next.</p>
-  <ol class="chain">
-    <li><span>01</span>Reasons are given</li>
-    <li><span>02</span>Reasons are accepted</li>
-    <li><span>03</span>The decision is changed by an authority</li>
-    <li><span>04</span>The change is actually enforced</li>
-    <li><span>05</span>The person is materially restored</li>
+<section id="method">
+  <h2 class="section-label"><span>04</span> Collective intervention methodology</h2>
+  <p class="intro">The aim is not only to improve individual credit scores but to change, together, the credit evaluations, resource allocation and conditions of participation themselves.</p>
+  <ol class="flow">
+    <li><span>01</span>Accessible Participation</li>
+    <li><span>02</span>Collective Evidence Preservation</li>
+    <li><span>03</span>Independent Verification</li>
+    <li><span>04</span>Collective Guarantees</li>
+    <li><span>05</span>Opportunity Preservation</li>
+    <li><span>06</span>Collective Resource Access</li>
+    <li><span>07</span>Material Repair and Restoration</li>
+    <li><span>08</span>Collective Rule Revision</li>
+    <li><span>09</span>Institutional Self-Subtraction</li>
   </ol>
-  <div class="prose">
-    <p>To test whether a high-impact AI assessment is legitimate, CSCS applies the twelve minimum conditions of the <strong>Minimum Human-Ethical Guarantee (MHEG)</strong>. MHEG is a proposed normative standard. It is distinct from obligations under current law or under contract.</p>
-  </div>
+  <p class="fine">The last step applies to CSCS itself: stopping, scaling down or dismantling parts of the system is a legitimate outcome.</p>
 </section>
 
-<section id="pilot">
-  <h2 class="section-label"><span>07</span> Implementation and pilot design</h2>
+<section id="participation">
+  <h2 class="section-label"><span>05</span> Minimum conditions of participation</h2>
   <div class="prose">
-    <p>The first pilot setting is the rental housing market. Housing support organisations, guarantors, property managers and independent reviewers work together under contract to test four things: holding a property during screening, collective guarantees, appeals, and securing alternative housing.</p>
+    <p>Owning a smartphone, downloading an app, a reliable connection, identity verification, a fixed address and a bank account can each be a barrier to taking part. Those who most need collective support are often the ones these requirements exclude.</p>
   </div>
-  <h3 class="sub-label">Planned technical functions</h3>
+  <h3 class="sub-label">Alternative routes under study</h3>
   <ul class="grid-list">
-    <li>Appeal and evidence-management interface</li>
-    <li>Records of screening, enforcement and recovery</li>
-    <li>Management of guarantee funds and guarantee obligations</li>
-    <li>Identification of who holds authority and responsibility</li>
-    <li>Management of contract terms and deadlines</li>
-    <li>Procedures for revising institutional rules</li>
-    <li>Minimisation of personal data and access control</li>
-    <li>Limited action by AI agents on a person's behalf</li>
+    <li>Web-Based Participation</li>
+    <li>Shared Devices</li>
+    <li>Assisted Participation</li>
+    <li>Offline Access</li>
+    <li>Authorized Representation</li>
+    <li>Accessible Interfaces</li>
+    <li>Alternative Verification Routes</li>
   </ul>
   <div class="note">
-    <h3>Illustrative funding scenario</h3>
-    <p>The pilot plan works with an example scenario: 20 rental contracts, a total guarantee cap of ¥4.2 million, and ¥37.2 million in total for the first year, covering operations, guarantees and interim support.</p>
-    <p class="note-strong">These are not actual results, secured funding or a confirmed budget.</p>
+    <h3>Kept separate</h3>
+    <p>Basic support, individual transactions, the management of funds and eligibility for political participation are not converted automatically into a single credit score.</p>
   </div>
-  <h3 class="sub-label">Long-term outlook</h3>
+  <p class="emph">The First Task of CSCS Is to Collectivize the Material Conditions of Participation in CSCS Itself.</p>
+</section>
+
+<section id="responsibility">
+  <h2 class="section-label"><span>06</span> Adversarial membership and responsibility</h2>
   <div class="prose">
-    <p>Starting from the rental housing pilot, CSCS will study possible applications to employment, social security, finance, transactions between AI agents and continuous eligibility screening. As AI screening by institutions speeds up, the long-term aim is infrastructure that lets the people affected intervene together, appeal, keep hold of resources and change institutional rules.</p>
-    <p>Each extension would need its own legal authority, contracts, funding and pilot.</p>
+    <p>CSCS also studies harm inside a collective: deception, collusion, misappropriation of resources, concentration of power, abuse, and the exclusion of minorities.</p>
+    <p>Structural disadvantage is not treated as moral innocence. Preventing harm and keeping basic support in place are handled as separate questions, so that a restriction in one area never removes the conditions of existence.</p>
   </div>
+  <div class="tags">
+    <span>Scoped Restrictions</span><span>Independent Appeals</span><span>Victim Protection</span><span>Historical Accountability</span><span>Operational Restoration</span><span>Material Remedies</span><span>Collective Governance Audits</span>
+  </div>
+  <p class="emph">Unconditional Dignity Does Not Entail Unconditional Authority.</p>
+  <p class="fine">CSCS does not estimate the probability that any individual will offend and does not impose sanctions automatically.</p>
+</section>
+
+<section id="publications">
+  <h2 class="section-label"><span>07</span> Publications</h2>
+
+  <article id="monograph" class="mono-book">
+    <img class="mono-cover" src="assets/books/cscs.jpg" alt="Cover of CSCS: Credit Score Communism System by Naoto Fujie" loading="lazy">
+    <div>
+      <p class="pub-meta">Representative integrated work · Naoto Fujie · P/A Institute · 2026</p>
+      <h3 class="mono-title">CSCS<br>Credit Score Communism System</h3>
+      <p class="mono-sub">The Political Economy of Credit, Artificial Intelligence, Autonomous Production, and Collective Power Across Heterogeneous Bodies</p>
+      <p class="pub-meta">180 pages · Four interconnected books · Research supplement</p>
+      <ol class="contents">
+        <li><span>Book I</span>Credit Score Communism System</li>
+        <li><span>Book II</span>Credit Score Communism in the Age of AI</li>
+        <li><span>Book III</span>Credit Score Communism in the Age of Autonomous Production</li>
+        <li><span>Book IV</span>Pre-Offence Operational Shapes</li>
+        <li><span>Supplement</span>Recourse After Approval</li>
+      </ol>
+      <p class="fine">The monograph's store listing is not yet linked here. Its research supplement, <a href="papers/recourse-after-approval.pdf">Recourse After Approval</a>, is available below as a PDF.</p>
+    </div>
+  </article>
+
+  <h3 class="sub-label">Papers</h3>
+  <a class="pub" href="papers/recourse-after-approval.pdf" target="_blank" rel="noopener">
+    <span class="pub-meta">Naoto Fujie · P/A Institute · 3 December 2026 · Synthetic mechanism study · Research supplement to the monograph</span>
+    <span class="pub-title">Recourse After Approval: Individual and Collective Algorithmic Recourse, Opportunity Preservation, Guarantee Capacity, Rule Amendment, and the Political Economy of Delivered Access</span>
+    <span class="pub-abs">A favorable score is neither a lease nor a means of sustaining access to housing. Two paired synthetic panels compare algorithmic recourse with CSCS across approval, timely allocation, funded commitment, possession and continuity. Guarantees alone increase approvals while reducing move-ins; scarce stock and sponsor exit can turn the full package negative; identical staffed contracts give identical outcomes by construction. These are conditional mechanisms, not field effects. Negative and zero outcomes are retained.</span>
+    <span class="pub-go">Read the paper (PDF, 20 pages) →</span>
+  </a>
+  <div class="pub">
+    <span class="pub-meta">Naoto Fujie · 4 December 2026 · PhilArchive</span>
+    <span class="pub-title">Credit Score Communism System (CSCS): Collective Intervention in AI Scoring and the Operational Intervals of the Marx and Arendt Machines</span>
+    <span class="pub-links"><a href="https://philarchive.org/rec/FUJCSC" rel="noopener">Full text on PhilArchive (PDF) ↗</a> <a href="https://www.painstitute.io/publications/pp-FUJCSC" rel="noopener">Record at P/A Institute ↗</a></span>
+  </div>
+  <div class="pub">
+    <span class="pub-meta">Naoto Fujie · 2 December 2026 · Zenodo · DOI 10.5281/zenodo.24743167</span>
+    <span class="pub-title">When Does Living Without Contention Cease to Be a Choice? Institutional Thresholds of Laozian Operational Shapes, Bodily Autonomy in AI Credit-Scoring Societies, and the Practice and Simulation of Non-Teleological Institutional Design</span>
+    <span class="pub-links"><a href="https://doi.org/10.5281/zenodo.24743167" rel="noopener">DOI ↗</a> <a href="https://www.painstitute.io/publications/zenodo-24743167" rel="noopener">Record at P/A Institute ↗</a></span>
+  </div>
+  <div class="pub">
+    <span class="pub-meta">Naoto Fujie · 1 December 2026 · Zenodo · DOI 10.5281/zenodo.24709462</span>
+    <span class="pub-title">If the Young Marx Lived in Contemporary AI Credit-Scoring Society IV: The Political Economy of Bodies in Space — Transhumanism, the Ownership of Life Support, and the Transformation of Species-Being</span>
+    <span class="pub-links"><a href="https://doi.org/10.5281/zenodo.24709462" rel="noopener">DOI ↗</a> <a href="https://www.painstitute.io/publications/zenodo-24709462" rel="noopener">Record at P/A Institute ↗</a></span>
+  </div>
+  <div class="pub">
+    <span class="pub-meta">Naoto Fujie · 1 December 2026 · Zenodo · DOI 10.5281/zenodo.24706506</span>
+    <span class="pub-title">If the Young Marx Lived in Contemporary AI Credit-Scoring Society III: Who Can Change the AI Research Agenda? Extinction Risk, the Allocation of Capital, and the Right to Investigate</span>
+    <span class="pub-links"><a href="https://doi.org/10.5281/zenodo.24706506" rel="noopener">DOI ↗</a> <a href="https://www.painstitute.io/publications/zenodo-24706506" rel="noopener">Record at P/A Institute ↗</a></span>
+  </div>
+  <div class="pub">
+    <span class="pub-meta">Naoto Fujie · 30 November 2026 · Zenodo · DOI 10.5281/zenodo.24672400</span>
+    <span class="pub-title">If the Young Marx Lived in Contemporary AI Credit-Scoring Society II: The Industrial Anatomy of the Future Body, the Material Limits and Traps of Neorationalist Emancipation, and the Connection to Operational Nihilism</span>
+    <span class="pub-links"><a href="https://doi.org/10.5281/zenodo.24672400" rel="noopener">DOI ↗</a> <a href="https://www.painstitute.io/publications/zenodo-24672400" rel="noopener">Record at P/A Institute ↗</a></span>
+  </div>
+  <p class="fine"><a href="https://www.painstitute.io/publications">All publications at P/A Institute ↗</a></p>
+
+  <p class="fine">Numerical results in these works come from synthetic experiments unless stated otherwise. They are not field results.</p>
+</section>
+
+<section id="books">
+  <h2 class="section-label"><span>08</span> Books</h2>
+  <ul class="books">
+    <li><a href="https://www.amazon.co.uk/dp/B0HRVBKGK5" rel="noopener"><img src="assets/books/amazon/B0HRVBKGK5.jpg" alt="Cover of Operational-Shape Realism" width="333" height="500" loading="lazy"><span class="bt">Operational-Shape Realism</span><span class="bm">Reality as a Whole, Heterogeneous Embodiment, Xenoscience, and the Political Economy of Intervention</span><span class="bm">Naoto Fujie · Amazon ↗</span></a></li>
+    <li><a href="https://www.amazon.co.uk/dp/B0HV15CFKR" rel="noopener"><img src="assets/books/amazon/B0HV15CFKR.jpg" alt="Cover of The Dissolution of the Political Cogito and Body-Extensional Transcendental Dissolution" width="333" height="500" loading="lazy"><span class="bt">The Dissolution of the Political Cogito and Body-Extensional Transcendental Dissolution</span><span class="bm">The Collapse of Conventional Political Positions, Multiscale Observation of Political Operational Shapes, and ON10 Practices Toward Heterogeneous Embodiment</span><span class="bm">Naoto Fujie · Amazon ↗</span></a></li>
+    <li><a href="https://www.amazon.co.uk/dp/B0HTYV26WZ" rel="noopener"><img src="assets/books/amazon/B0HTYV26WZ.jpg" alt="Cover of V7: Who Can Stop the Machine Before It Is Too Late?" width="333" height="500" loading="lazy"><span class="bt">V7: Who Can Stop the Machine Before It Is Too Late?</span><span class="bm">Comparing the Intervention Strategies of Musk, Marx, Hegel, Karp, Thiel, Levin, and Negarestani in a Simulated Martian Oxygen Crisis</span><span class="bm">Naoto Fujie · Amazon ↗</span></a></li>
+    <li><a href="https://www.amazon.co.uk/dp/B0HTBKLP1C" rel="noopener"><img src="assets/books/amazon/B0HTBKLP1C.jpg" alt="Cover of If the Young Marx Lived in Contemporary AI Credit-Scoring Society II" width="333" height="500" loading="lazy"><span class="bt">If the Young Marx Lived in Contemporary AI Credit-Scoring Society II</span><span class="bm">The Industrial Anatomy of the Future Body, the Material Limits and Traps of Neorationalist Emancipation</span><span class="bm">Naoto Fujie · Amazon ↗</span></a></li>
+    <li><a href="https://www.amazon.co.uk/dp/B0HRRS5NFG" rel="noopener"><img src="assets/books/amazon/B0HRRS5NFG.jpg" alt="Cover of Marx Against Brassier" width="333" height="500" loading="lazy"><span class="bt">Marx Against Brassier</span><span class="bm">The Conditions of the Practitioner in an AI Credit-Scoring Society</span><span class="bm">Naoto Fujie · Amazon ↗</span></a></li>
+    <li><a href="https://www.amazon.co.uk/dp/B0HSM11PKV" rel="noopener"><img src="assets/books/amazon/B0HSM11PKV.jpg" alt="Cover of Marx Returns to Neo-China in Nickland" width="333" height="500" loading="lazy"><span class="bt">Marx Returns to Neo-China in Nickland</span><span class="bm">The Resurrection of Marx, the Critique of Nick Land, and the Reconstitution of Political Economy</span><span class="bm">Naoto Fujie · Amazon ↗</span></a></li>
+    <li><a href="https://www.amazon.co.uk/dp/B0HPZ4SVWT" rel="noopener"><img src="assets/books/amazon/B0HPZ4SVWT.jpg" alt="Cover of Operational Nihilism" width="333" height="500" loading="lazy"><span class="bt">Operational Nihilism</span><span class="bm">The Non-Guaranteed Life: Mechanical Neo-Rationalist Body Engineering and Posthuman Enlightenment</span><span class="bm">Naoto Fujie · Amazon ↗</span></a></li>
+  </ul>
+  <p class="fine">Books by Naoto Fujie related to CSCS. <a href="https://www.painstitute.io/books">All books at P/A Institute ↗</a></p>
+</section>
+
+<section id="development">
+  <h2 class="section-label"><span>09</span> Application development</h2>
+  <div class="prose">
+    <p>CSCS Access is a research web application (Next.js and PostgreSQL) built to test the institutional designs above, together with iOS source code. It runs with fictional demonstration data and synthetic simulations. It is not deployed as a public service, it is not on the App Store, and it handles no money, no confidential evidence and no medical information.</p>
+  </div>
+  <p class="legend">
+    <span class="st st-impl">Implemented Prototype</span> works in the research build with fictional data ·
+    <span class="st st-exp">Experimental</span> partly built, or simulation only ·
+    <span class="st st-plan">Planned</span> not built
+  </p>
+  <ul class="features">
+    <li><span class="st st-impl">Implemented Prototype</span><h3>Collective Evidence Commons</h3><p>Research registry, append-only evidence vault and contribution graph.</p></li>
+    <li><span class="st st-impl">Implemented Prototype</span><h3>AI Utilization Verification</h3><p>Audit of claimed similarity, access and use, kept as separate claims. No automated similarity detection.</p></li>
+    <li><span class="st st-exp">Experimental</span><h3>Cryptographic Evidence Preservation</h3><p>Local hashes and a hash-chain ledger work. Trusted timestamp-token verification is not built.</p></li>
+    <li><span class="st st-exp">Experimental</span><h3>Collective Credit Infrastructure</h3><p>Collective guarantees with caps and terms, in simulation only. No money is held or moved.</p></li>
+    <li><span class="st st-plan">Planned</span><h3>Unified Reserve Management</h3><p>Shared reserves for guarantees and repair.</p></li>
+    <li><span class="st st-plan">Planned</span><h3>Research Resource Commons</h3><p>Shared access to research infrastructure and equipment.</p></li>
+    <li><span class="st st-plan">Planned</span><h3>Federated Obligations</h3><p>Obligations held across several collectives rather than one.</p></li>
+    <li><span class="st st-exp">Experimental</span><h3>Independent Appeals</h3><p>Appeal drafting by type and appeal records in the demo. No independent reviewers are engaged.</p></li>
+    <li><span class="st st-impl">Implemented Prototype</span><h3>Collective Governance</h3><p>Rules whose parameters take effect, proposal and approval procedures, audit log.</p></li>
+    <li><span class="st st-plan">Planned</span><h3>Bodily Biosecurity Research</h3><p>Records and tools for the conditions of bodily maintenance and repair.</p></li>
+  </ul>
+  <p class="fine">Simulator outputs are synthetic numerical experiments. No result on this site is an empirical finding from real participants.</p>
+</section>
+
+<section id="scenarios">
+  <h2 class="section-label"><span>10</span> Future scenarios</h2>
+  <p class="intro">Semi-theoretical fiction in future political economy: conditional scenarios used to test institutions, not forecasts of what will happen.</p>
+  <ul class="grid-list">
+    <li>Autonomous Robotic Factories</li>
+    <li>Post-Wage Class Society</li>
+    <li>AI-Mediated Credit Society</li>
+    <li>Bodily Extension Capitalism</li>
+    <li>Corporate Control of Body Repair</li>
+    <li>Energy Credit Society</li>
+    <li>Heterogeneous Political Communities</li>
+    <li>Interplanetary Production and Resource Governance</li>
+  </ul>
 </section>
 
 <section id="problems">
-  <h2 class="section-label"><span>08</span> Open research problems</h2>
-  <p class="intro">CSCS is not a finished social institution. These problems still have to be tested empirically:</p>
+  <h2 class="section-label"><span>11</span> Open research problems</h2>
+  <p class="intro">CSCS is not a finished social institution. These problems still have to be tested:</p>
   <ol class="problems">
     <li>Whether collective guarantees are financially sustainable</li>
     <li>How losses, debts and legal liability are distributed</li>
@@ -212,91 +299,34 @@
     <li>Whether the people who most need support are unable to take part</li>
     <li>Whether human re-review produces new discrimination</li>
     <li>Whether collective guarantees turn into mutual surveillance or pressure to repay</li>
-    <li>Whether appeal records turn into surveillance infrastructure</li>
+    <li>Whether evidence and appeal records turn into surveillance infrastructure</li>
     <li>Whether CSCS itself becomes a new credit-scoring power</li>
     <li>Whether software is any more effective than existing contracts and human support</li>
     <li>Whether institutional intervention can be fast enough to counter the speed of AI decisions</li>
     <li>Whether CSCS can survive the loss of research funding or key partners</li>
   </ol>
-  <p class="emph">Depending on the pilot results, stopping, scaling down or dismantling parts of the system counts as a legitimate research outcome.</p>
 </section>
 
-<section id="governance">
-  <h2 class="section-label"><span>09</span> Governance and risk</h2>
-  <div class="two-col">
-    <div>
-      <h3 class="sub-label">Not measured by</h3>
-      <ul class="plain muted">
-        <li>Number of registrations</li>
-        <li>Number of guarantees issued</li>
-        <li>Number of appeals filed</li>
-        <li>Improvement in credit scores</li>
-      </ul>
-    </div>
-    <div>
-      <h3 class="sub-label">Measured by</h3>
-      <ul class="plain">
-        <li>People actually moving into housing</li>
-        <li>Recovery of living conditions</li>
-        <li>Continuity after 30 and 90 days</li>
-        <li>How losses are distributed</li>
-        <li>Less unnecessary collection of information</li>
-        <li>Whether institutional changes last</li>
-      </ul>
-    </div>
-  </div>
-  <div class="prose">
-    <p>If contracts and human support alone achieve the same results, CSCS adopts the simpler method.</p>
-  </div>
-</section>
-
-<section id="publications">
-  <h2 class="section-label"><span>10</span> Publications</h2>
-  <a class="pub" href="papers/recourse-after-approval.pdf" target="_blank" rel="noopener">
-    <span class="pub-meta">Naoto Fujie · P/A Institute · 3 December 2026 · Synthetic mechanism study</span>
-    <span class="pub-title">Recourse After Approval: Individual and Collective Algorithmic Recourse, Opportunity Preservation, Guarantee Capacity, Rule Amendment, and the Political Economy of Delivered Access</span>
-    <span class="pub-abs">A favorable score is neither a lease nor a means of sustaining access to housing. Two paired synthetic panels compare algorithmic recourse with CSCS across approval, timely allocation, funded commitment, possession and continuity. Guarantees alone increase approvals while reducing move-ins; scarce stock and sponsor exit can turn the full package negative; identical staffed contracts give identical outcomes by construction. These are conditional mechanisms, not field effects. Negative and zero outcomes are retained.</span>
-    <span class="pub-go">Read the paper (PDF, 20 pages) →</span>
-  </a>
-  <a class="pub" href="https://philpapers.org/rec/FUJCSC" target="_blank" rel="noopener">
-    <span class="pub-meta">Naoto Fujie · 2026 · PhilPapers</span>
-    <span class="pub-title">Credit Score Communism System (CSCS): Collective Intervention in AI Scoring and the Operational Intervals of the Marx and Arendt Machines</span>
-    <span class="pub-go">Read on PhilPapers →</span>
-  </a>
-</section>
-
-<section id="collaboration">
-  <h2 class="section-label"><span>11</span> Collaboration</h2>
-  <div class="prose">
-    <p>The rental housing pilot depends on partners bound by contract. CSCS is looking for:</p>
-  </div>
-  <ul class="grid-list">
-    <li>Housing support organisations</li>
-    <li>Guarantors with legal and financial capacity</li>
-    <li>Property managers</li>
-    <li>Independent reviewers</li>
+<section id="connections">
+  <h2 class="section-label"><span>12</span> Institutional connections</h2>
+  <ul class="links3">
+    <li><a href="https://www.painstitute.io" rel="noopener">P/A Institute ↗</a><p>Philosophy, Ethics, Xenoscience, and Political Economy.</p></li>
+    <li><a href="https://fujiedenko.platodesignlab.com" rel="noopener">Fujie Denko ↗</a><p>Engineering, Neuromorphic Systems, and Heterogeneous Body Technologies.</p></li>
+    <li><strong>CSCS</strong><p>Collective Credit, Material Access, Bodily Biosecurity, and Institutional Governance.</p></li>
   </ul>
+  <p class="fine">All three are led by Naoto Fujie. CSCS has no partnership with any external institution.</p>
 </section>
 
-<section id="about" class="about">
-  <h2 class="section-label"><span>12</span> About Naoto Fujie</h2>
-  <div class="about-grid">
-    <div>
-      <h3>Author and principal investigator</h3>
-      <p>Naoto Fujie</p>
-    </div>
-    <div>
-      <h3>Sister organisation</h3>
-      <p><strong>P/A Institute</strong>: philosophy and science research, operational-shape realism, Operational Nihilism and the legal logic of AI.</p>
-    </div>
-  </div>
+<section id="statement" class="final">
+  <p class="final-head">Transhumanism. Bodily Extension. Biosecurity. Collective Power.</p>
+  <p class="final-body">CSCS investigates the collective transformation of the conditions under which heterogeneous bodies can exist, produce, reproduce, refuse, and transform themselves in the age of AI credit scoring.</p>
 </section>
 
 </main>
 
 <footer>
   <span>© 2026 CSCS — Credit Score Communism System</span>
-  <span>A research and pilot-development project · Not a financial service</span>
+  <span>An independent research and development project · Not a financial, medical or credit service</span>
 </footer>
 
 </body>
