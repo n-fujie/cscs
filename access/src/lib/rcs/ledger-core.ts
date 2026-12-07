@@ -1,0 +1,66 @@
+import { createHash } from "node:crypto";
+import type { PoolClient } from "pg";
+
+/** Pure ledger functions and the append step. No server-only import, so scripts (seed) can use it. */
+
+export type RecordType = "evidence" | "version" | "verification" | "vote" | "proposal" | "rule_version";
+export const GENESIS = "0".repeat(64);
+const LOCK_KEY = 7_202_612;
+
+export function sha256hex(s: string): string {
+  return createHash("sha256").update(s, "utf8").digest("hex");
+}
+
+function norm(v: unknown): unknown {
+  if (v instanceof Date) return v.toISOString();
+  if (Array.isArray(v)) return v.map(norm);
+  if (v && typeof v === "object") {
+    return Object.fromEntries(Object.keys(v as object).sort().map((k) => [k, norm((v as Record<string, unknown>)[k])]));
+  }
+  return v === undefined ? null : v;
+}
+
+/** Deterministic JSON: sorted keys, Dates as ISO strings. */
+export function canonical(v: unknown): string {
+  return JSON.stringify(norm(v));
+}
+
+export function contentHash(type: RecordType, fields: Record<string, unknown>): string {
+  return sha256hex(`${type}\n${canonical(fields)}`);
+}
+
+export function entryHash(prev: string, type: RecordType, id: string, content: string, at: string, deleted: boolean): string {
+  return sha256hex([prev, type, id, content, at, deleted ? "1" : "0"].join("|"));
+}
+
+/** The fields of each record type that the ledger commits to. Withdrawal and status fields are excluded on purpose. */
+export const LEDGER_SQL: Record<RecordType, string> = {
+  evidence: `select id::text, work_id, contribution_id, owner_id, evidence_class, kind, description, sha256, reference, acquisition_path, ts_authority, ts_value, ts_token, visibility, supersedes_id, salt, recorded_at from rcs_evidence`,
+  version: `select id::text, work_id, sha256, byte_size, file_name, hash_origin, note, registered_by, registered_at from rcs_work_versions`,
+  verification: `select id::text, request_id, verifier_id, outcome, method, coi_declared, coi_statement, corrects_id, created_at from rcs_verifications`,
+  vote: `select proposal_id || ':' || round || ':' || voter_id as id, proposal_id, round, voter_id, choice, created_at from rcs_votes`,
+  proposal: `select id::text, kind, target_code, title, proposed_body, reason, impact_assessment, proposer_id, created_at from rcs_proposals`,
+  rule_version: `select id::text, code, version, title, body, proposal_id, founding, effective_from, created_at from rcs_rule_versions`,
+};
+
+export function fieldsOf(row: Record<string, unknown>): Record<string, unknown> {
+  const { id: _id, ...rest } = row;
+  return rest;
+}
+
+/** Re-reads the record and appends its current content to the chain. Call inside the writing transaction. */
+export async function record(c: PoolClient, type: RecordType, id: string): Promise<void> {
+  const idCol = type === "vote" ? `proposal_id || ':' || round || ':' || voter_id` : "id::text";
+  const { rows } = await c.query(`${LEDGER_SQL[type]} where ${idCol} = $1`, [id]);
+  const deleted = rows.length === 0;
+  const content = deleted ? "erased" : contentHash(type, fieldsOf(rows[0]));
+  await c.query(`select pg_advisory_xact_lock($1)`, [LOCK_KEY]);
+  const last = await c.query<{ entry_hash: string }>(`select entry_hash from rcs_ledger order by seq desc limit 1`);
+  const prev = last.rows[0]?.entry_hash ?? GENESIS;
+  const at = new Date().toISOString();
+  await c.query(
+    `insert into rcs_ledger (record_type, record_id, content_hash, prev_hash, entry_hash, at, record_deleted) values ($1,$2,$3,$4,$5,$6,$7)`,
+    [type, id, content, prev, entryHash(prev, type, id, content, at, deleted), at, deleted],
+  );
+}
+

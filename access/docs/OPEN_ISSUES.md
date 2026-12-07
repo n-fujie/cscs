@@ -18,6 +18,17 @@
 - Real-time reminders/notifications for deadlines (push notifications not built).
 - Rate limiting at the edge for public POST endpoints (duplicates are blocked per device token; login has account lockout).
 
+## Research Credit Sharing (RCS)
+
+Details in [RCS.md](RCS.md) §2 and §6.
+
+- Phase 2 (utilization audit, research opportunities) and Phase 3 (collective guarantees) are not implemented; the pages say so.
+- Independent timestamp proofs are stored but not verified.
+- Verifier-independence rules are heuristics; coordinated fake accounts can get past them.
+- No rate limiting, email verification or invitations; set `RCS_SIGNUP=closed` on any shared deployment.
+- Deletion cannot reach third-party copies or database backups.
+- The full texts of RDT, MSOI, ghost-workerization and data-immortality papers were not available; see RCS.md §1.
+
 ## Not verified
 
 - Operator details and contact address for the privacy policy (not supplied).

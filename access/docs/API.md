@@ -54,3 +54,5 @@ Roles: `org_admin` (everything in the org), `caseworker` (cases, deadlines, hold
 ## Native apps
 
 The API is JSON over HTTPS with cookie sessions, so iOS/Android clients can use it as-is. Before release, add a token-based session (Authorization header) alongside cookies; the session table already stores only token hashes.
+
+Research Credit Sharing endpoints (`/api/v1/rcs/**`) are specified in [RCS.md](RCS.md#4-api-apiv1rcs).

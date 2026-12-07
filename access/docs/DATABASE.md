@@ -32,6 +32,15 @@ Source of truth: [`db/schema.sql`](../db/schema.sql). Plain PostgreSQL; no ORM.
 | `issue_reports` | Anonymous institutional-problem reports | only counts are public |
 | `demo_requests` | Partnership/demo requests | consent timestamp; deleted after 1 year |
 
+## Research Credit Sharing tables
+
+`rcs_profiles`, `rcs_entities`, `rcs_works`, `rcs_work_versions`, `rcs_work_relations`, `rcs_contributions`, `rcs_ai_usage`, `rcs_evidence`, `rcs_ledger`, `rcs_verification_requests`, `rcs_verifications`, `rcs_verification_objections`, `rcs_credit_disputes`, `rcs_rule_versions`, `rcs_proposals`, `rcs_proposal_comments`, `rcs_votes`, `rcs_rule_appeals`.
+
+- `rcs_evidence` is append-only (trigger `rcs_evidence_guard` allows only withdrawal fields to change); `rcs_ledger` cannot be updated or deleted (`rcs_ledger_guard`) and chains each entry's hash to the previous one.
+- No table has a score, rank or total column (checked by a unit test). Credit dimensions are computed as states at read time.
+- Versions store only a SHA-256 computed on the user's device (`hash_origin = 'client_local'`); no files.
+- See [RCS.md](RCS.md).
+
 ## Extension
 
 The case model is housing-specific only in its deadline kinds and wording. Employment, social security and finance can be added as new `kind` values and new deadline kinds without changing tenancy, audit, guarantees or governance.

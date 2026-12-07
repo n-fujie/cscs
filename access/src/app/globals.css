@@ -189,3 +189,40 @@ input:focus, select:focus, textarea:focus { border-color: var(--strong-line); }
 }
 
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+/* Research Credit Sharing */
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.rcs-head { margin-bottom: 4px; }
+.rcs-kicker { font-size: .78rem; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+.rcs-nav { margin: 12px 0 24px; }
+.rcs-nav .rcs-p2 { border-style: dashed; color: var(--muted); }
+.rcs-form-title { margin-top: 0; }
+.rcs-inline { display: inline-flex; flex-wrap: wrap; align-items: end; gap: 8px; margin: 4px 0; }
+.rcs-inline label.field { margin: 0; }
+.rcs-hash input[type="file"] { display: block; margin: 6px 0; }
+.mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .82rem; word-break: break-all; }
+input.mono { width: 100%; }
+.rcs-question { font-family: var(--serif); font-size: clamp(1.3rem, 3vw, 1.8rem); line-height: 1.4; max-width: 34em; }
+.state { display: inline-block; font-size: .75rem; padding: 1px 8px; border: 1px solid var(--strong-line); border-radius: 999px; white-space: nowrap; }
+.state.dim { border-color: var(--line); color: var(--muted); }
+.state.solid { background: var(--ink); color: var(--bg); }
+.state.warn { border-color: var(--warn); color: var(--warn); background: var(--warn-bg); }
+.dims { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; }
+.dims .card + .card { margin-top: 0; }
+.details-list { list-style: none; padding: 0; margin: 0; }
+.details-list > li { border-top: 1px solid var(--line); padding: 12px 0; }
+.rcs-graph { width: 100%; height: auto; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+.rcs-graph text { fill: var(--ink); font-family: var(--sans); }
+.rcs-graph .edge { stroke: var(--muted); fill: none; }
+.rcs-graph .node { fill: var(--surface); stroke: var(--strong-line); }
+.rcs-graph .node.work { fill: var(--ink); }
+.rcs-graph .node.work + text { fill: var(--bg); }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: .8rem; color: var(--muted); margin: 8px 0; }
+.legend svg { vertical-align: middle; margin-right: 4px; }
+details.rcs-more > summary { cursor: pointer; font-size: .9rem; margin: 8px 0; }
+@media (max-width: 699px) {
+  .rcs-nav { position: relative; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-left: -20px; margin-right: -20px; padding: 0 20px 4px; }
+  .rcs-nav::-webkit-scrollbar { display: none; }
+  .rcs-nav .chip { white-space: nowrap; flex: 0 0 auto; }
+  .rcs .table { display: block; overflow-x: auto; max-width: 100%; }
+}

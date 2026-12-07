@@ -8,7 +8,7 @@ function current(pathname: string, href: string, exact = false) {
   return exact ? pathname === href : pathname === href || pathname.startsWith(href + "/");
 }
 
-type TopLabels = Record<"housing" | "appeal" | "cases" | "research" | "institutional" | "settings", string>;
+type TopLabels = Record<"housing" | "appeal" | "cases" | "research" | "institutional" | "settings" | "rcs", string>;
 
 export function TopNav(props: { lang: Lang; labels: TopLabels }) {
   return <Suspense fallback={<TopNavView {...props} p="" />}><TopNavLive {...props} /></Suspense>;
@@ -25,6 +25,7 @@ function TopNavView({ lang, labels, p }: { lang: Lang; labels: TopLabels; p: str
     [`/${lang}/cases`, labels.cases],
     [`/${lang}/research`, labels.research],
     [`/${lang}/institutional`, labels.institutional],
+    [`/${lang}/rcs`, labels.rcs],
     [`/${lang}/settings`, labels.settings],
   ];
   return (

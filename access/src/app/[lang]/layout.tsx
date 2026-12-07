@@ -5,6 +5,7 @@ import "../globals.css";
 import { dict, isLang, LANGS, otherLang } from "@/lib/i18n";
 import { TopNav, BottomNav, LangSwitch } from "@/components/nav";
 import { PwaRegister } from "@/components/pwa";
+import { rcsDict } from "@/lib/rcs/i18n";
 
 export function generateStaticParams() {
   return LANGS.map((lang) => ({ lang }));
@@ -53,7 +54,7 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[la
               <img src="/icons/cscs-mark.png" alt="" width={26} height={26} className="mark-img" />
               <span>CSCS Access <small>{d.common.brand}</small></span>
             </Link>
-            <TopNav lang={lang} labels={{ housing: nav.housing, appeal: nav.appeal, cases: nav.cases, research: nav.research, institutional: nav.institutional, settings: nav.settings }} />
+            <TopNav lang={lang} labels={{ housing: nav.housing, appeal: nav.appeal, cases: nav.cases, research: nav.research, institutional: nav.institutional, settings: nav.settings, rcs: rcsDict(lang).short }} />
             <LangSwitch lang={lang} other={otherLang(lang)} label={d.common.switchTo} />
           </div>
         </header>
@@ -66,6 +67,7 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[la
             <Link href={`/${lang}/terms`}>{d.legal.terms}</Link>
             <Link href={`/${lang}/problems`}>{d.home.moreLinks.problems}</Link>
             <Link href={`/${lang}/institutional`}>{nav.institutional}</Link>
+            <Link href={`/${lang}/rcs`}>{rcsDict(lang).name}</Link>
             <a href="https://cscs.platodesignlab.com" rel="noopener">{d.home.moreLinks.site}</a>
           </div>
         </footer>

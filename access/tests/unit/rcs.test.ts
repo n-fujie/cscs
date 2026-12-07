@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { legitimacyChecks } from "@/lib/rcs/governance";
+import { legitimacyChecks, type TallyInput } from "@/lib/rcs/governance";
 import { independenceIssues, summarise } from "@/lib/rcs/verification";
 import { timeState } from "@/lib/rcs/credit";
 import { canonical, contentHash, entryHash, GENESIS } from "@/lib/rcs/ledger";
@@ -47,7 +47,7 @@ describe("rule-change legitimacy", () => {
   const now = new Date("2026-12-10T00:00:00Z");
   const past = new Date("2026-12-01T00:00:00Z");
   const yes = (voter: string, affiliation: string | null = null) => ({ voter, choice: "yes", affiliation });
-  const ok = { now, windowEndsAt: past, members: 10, votes: [yes("a"), yes("b"), yes("c")], proposer: "a", objections: [], openAppeals: 0 };
+  const ok: TallyInput = { now, windowEndsAt: past, members: 10, votes: [yes("a"), yes("b"), yes("c")], proposer: "a", objections: [], openAppeals: 0 };
   const failed = (t: typeof ok) => legitimacyChecks(t).filter((c) => !c.passed).map((c) => c.check);
 
   it("passes when every condition holds", () => expect(failed(ok)).toEqual([]));
