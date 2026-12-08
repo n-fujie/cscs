@@ -2114,5 +2114,33 @@ do $$ begin
      'rs_operation','rs_capability_test','rs_assignment','rs_event','rs_contract','rs_round',
      'pr_wdt_run','pr_observation','pr_line_action','pr_time_account',
      'po_evidence','po_restriction','po_review','po_finding','po_delivery','po_obligation',
-     'qa_investigation','qa_claim','qa_dependency'));
+     'qa_investigation','qa_claim','qa_dependency')) not valid;
+end $$;
+
+-- ===================================================================================================
+-- Phase 9: integrated institutional comparison (spec §10). A stored run keeps the parameters, seeds and
+-- the result's hash so anyone can replay it; results are synthetic and say nothing about real effects.
+-- ===================================================================================================
+create table if not exists ix_runs (
+  id uuid primary key default gen_random_uuid(),
+  model_version text not null,
+  label text not null,
+  params jsonb not null,
+  seeds int[] not null check (cardinality(seeds) between 2 and 32),
+  result_hash text not null,
+  results jsonb not null,
+  synthetic boolean not null default true check (synthetic),
+  created_by uuid references rcs_profiles(id) on delete set null,
+  created_at timestamptz not null default now()
+);
+
+do $$ begin
+  alter table rcs_ledger drop constraint if exists rcs_ledger_record_type_check;
+  alter table rcs_ledger add constraint rcs_ledger_record_type_check check (record_type in
+    ('evidence','version','verification','vote','proposal','rule_version','attribution','relation_claim','audit_item','pledge','rdt_observation','participation',
+     'cx_attestation','cx_reference','cx_threshold_finding','cx_expiry_case','cx_gate_report','cx_commitment',
+     'rs_operation','rs_capability_test','rs_assignment','rs_event','rs_contract','rs_round',
+     'pr_wdt_run','pr_observation','pr_line_action','pr_time_account',
+     'po_evidence','po_restriction','po_review','po_finding','po_delivery','po_obligation',
+     'qa_investigation','qa_claim','qa_dependency','ix_run'));
 end $$;
