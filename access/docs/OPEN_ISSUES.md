@@ -6,6 +6,16 @@
 - Payments. Institutional prices (Basic ¥29,800 / Pro ¥98,000 / Enterprise) are shown as business hypotheses; there is no checkout.
 - Brokerage, legal services, use of credit information, rent-guarantee business — need confirmation of Japanese law, licences and contract terms with experts.
 
+## Phase 11: theoretical fidelity and computational reproduction (2026-12-08)
+
+- **Missing sources** (classified Not Reproducible; nothing guessed): CDT paper; RDT / Xenoscience Political Economy paper; *When Bodies Design Their Successors*; Book II, III, IV code archives (collective_model.py, continuity.py, renewal.py); Book VI model.py / extension.py; Recourse reproducibility package (second-panel records, day-order sensitivity, native allocation algorithms). Supplying any of them lets the registry row move up.
+- **Recourse second panel is an independent reimplementation.** Same structure and printed probabilities; random streams, applicant margins, delayed-release pass and the sponsor-exit reading are this build's. Joint stress net +19.78 (book +19.47) but sponsor exit −2.38 (book +3.40); the split of runs without an effective amendment is 64 / 32 where the book has 32 / 64. Not tuned.
+- **Federation runs on loopback only.** Exposing a node beyond 127.0.0.1 needs approval; node succession is recorded in IROS by members, not written automatically from the node.
+- **No real local model has been run.** Installing Ollama or another runtime and downloading a model needs the user's approval; until then only the mock server in tests exercises the path.
+- **Per-feature MS addresses** in the twenty-feature register are this build's hypotheses (the original assigns none) and are labelled so.
+- **Schedule A** produces drafts only; nothing is signed or binding. Real contracts stay Legally Disabled.
+- `backup:check` needs `PG_BIN` pointing at PostgreSQL 17 tools on this Mac (the default `pg_dump` on PATH is 16).
+
 ## Final audit (2026-12-08)
 
 Spec §13. Results are kept here and in the README map; no separate audit files.
@@ -70,7 +80,7 @@ Remaining, operator decisions:
 
 - AI agents acting for people in institutions.
 - Extension to employment, social security, finance (architecture allows it).
-- Long-term measurement of whether rule changes last (only recording exists).
+- Long-term measurement of whether rule changes last (only recording exists; Phase 11 threshold series follow RSRS rounds over time but no real rule has been followed).
 - Token-based auth for native iOS/Android clients.
 - Moderation workflow for anonymous reports (texts are visible only to platform operators).
 - Real-time reminders/notifications for deadlines (push notifications not built).

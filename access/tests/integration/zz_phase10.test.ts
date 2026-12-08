@@ -10,6 +10,7 @@ import * as Invite from "@/app/api/v1/org/members/invitations/route";
 import * as Signup from "@/app/api/v1/rcs/signup/route";
 import * as Assist from "@/app/api/v1/rcs/ai-assist/route";
 import * as AssistOne from "@/app/api/v1/rcs/ai-assist/[id]/route";
+import * as Models from "@/app/api/v1/rcs/ai-assist/models/route";
 import * as Health from "@/app/api/v1/health/route";
 import { modeAllows, modeState } from "@/lib/mode";
 import { signupMode } from "@/lib/rcs/security";
@@ -227,6 +228,9 @@ describe("local AI (§4)", () => {
     vi.stubEnv("LOCAL_AI_MODEL", "test-model");
     vi.stubEnv("LOCAL_AI_URL", `http://127.0.0.1:${port}/v1`);
     reply = { candidates: [{ quote: "Limitations: only one instrument was used.", supports: "scope limit", kind: "method" }, { quote: "fabricated", supports: "x", kind: "other" }] };
+    // Phase 11 §8: only a registered (IROS ai_model) model's output is kept.
+    expect((await call(Assist.POST, { cookie: ck, body: { task: "evidence_candidates", text: MATERIAL } })).json.error).toBe("ai_model_not_registered");
+    expect((await call(Models.POST, { cookie: ck, body: { name: "test-model" } })).status).toBe(201);
     const evBefore = await q1<{ n: number }>(`select count(*)::int n from rcs_evidence`);
     const r = await call(Assist.POST, { cookie: ck, body: { task: "evidence_candidates", text: MATERIAL } });
     expect(r.status).toBe(201);

@@ -309,6 +309,14 @@ async function scheduleInput(problemId: string) {
   return { ops: sops, bearers: sb };
 }
 
+/** The exact input and policy a round would use now (Phase 11: threshold dynamics run counterfactuals on it). */
+export async function roundInput(problemId: string, policyOverride?: Policy) {
+  const p = await problemRow(problemId);
+  const { policy } = policyOverride ? { policy: policyOverride } : await policyFor(p);
+  const base = await scheduleInput(problemId);
+  return { problem: { id: p.id as string, code: p.code as string, status: p.status as string }, policy, input: { ...base, budget: Math.max(0, Number(p.budget) - await budgetUsed(problemId)) } };
+}
+
 export async function runRound(meId: string, userId: string, problemId: string, policyOverride?: Policy) {
   await institutionOperating();
   const p = await problemRow(problemId);

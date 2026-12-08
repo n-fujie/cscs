@@ -6,6 +6,8 @@ import { orgFunnel } from "@/lib/recourse/store";
 import { rcDict } from "@/lib/recourse/i18n";
 import { CHAIN, panel, sixCase, type Scenario } from "@/lib/recourse/core";
 import { yen } from "@/lib/format";
+import { Panel2Section } from "@/components/recourse/panel2-section";
+import { PROFILES, type Profile } from "@/lib/recourse/panel2";
 
 const SUBSETS: Record<string, ((s: Scenario) => boolean) | undefined> = {
   all: undefined, scarce: (s) => s.scarce, ample: (s) => !s.scarce, capture: (s) => s.capture, drift: (s) => s.drift, small_facility: (s) => s.smallFacility, shock: (s) => s.shock,
@@ -64,6 +66,11 @@ async function Recourse({ params, searchParams }: { params: PageProps<"/[lang]/o
         <li>{d.staffedSame}: {sim.staffedIdentical ? d.yes : d.no} · {d.platformCost}: {yen(Math.round(sim.platformCostPerRun), lang)}</li>
       </ul>
       <p className="small muted">{d.simNote}</p>
+      {sp.panel === "2" ? (
+        <Panel2Section lang={lang} base={base} seedsN={seedsN} profile={typeof sp.profile === "string" && (PROFILES as readonly string[]).includes(sp.profile) ? (sp.profile as Profile) : "joint_stress"} />
+      ) : (
+        <p className="small"><Link href={`${base}?panel=2&profile=joint_stress&seeds=2`}>{lang === "ja" ? "第二パネル（制度的ストレステスト）を表示" : "Show the second panel (institutional stress tests)"}</Link></p>
+      )}
 
       <section className="card">
         <h2>{d.sixCase}</h2>

@@ -52,7 +52,9 @@ Roles: `org_admin` (everything in the org), `caseworker` (cases, deadlines, hold
 | POST | `/org/members/invitations` | admin | `{email, displayName, role}`; the member gets an emailed link (7 days) and sets their own password; existing address → `409 email_taken` |
 | POST | `/auth/password-reset` | public | `{email}` → always `202` (no account enumeration); per-client limit |
 | POST | `/auth/password-reset/confirm` | public | `{token, password(12+)}` → `{kind: password_reset\|member_invite}`; every session of the account ends; used or expired → `422 token_invalid` |
-| GET/POST | `/rcs/ai-assist` | member | local AI only (loopback endpoint); `{task: structure\|evidence_candidates\|contribution_candidates\|institution_compare, text, textB?, items?}` → unverified suggestion; not configured → `503 ai_unavailable` |
+| GET/POST | `/rcs/ai-assist` | member | local AI only (loopback endpoint); `{task: structure\|evidence_candidates\|contribution_candidates\|institution_compare\|shape_candidates, text, textB?, items?}` → unverified suggestion; not configured → `503 ai_unavailable`; model not registered → `409 ai_model_not_registered`; expired → `409 ai_model_expired` |
+| GET/POST | `/rcs/ai-assist/models` | member | register a local model `{name, digest?}` as an IROS `ai_model` agent |
+| POST | `/rcs/ai-assist/models/{id}` | member | `{action: expire, reason}` |
 | PATCH | `/rcs/ai-assist/{id}` | member (own) | `{status: dismissed\|adopted, adoptedRef}`; adoption needs the reference of the real record |
 | GET | `/org/audit` | admin | `?download=1` → attachment |
 | GET | `/org/stats` | read | aggregates only |
@@ -64,3 +66,24 @@ Roles: `org_admin` (everything in the org), `caseworker` (cases, deadlines, hold
 The API is JSON over HTTPS with cookie sessions, so iOS/Android clients can use it as-is. Before release, add a token-based session (Authorization header) alongside cookies; the session table already stores only token hashes.
 
 Research Credit Sharing endpoints (`/api/v1/rcs/**`) are specified in [RCS.md](RCS.md#4-api-apiv1rcs).
+
+## Phase 11 (members; strict bodies — unknown fields such as a person score are refused with 400)
+
+| Method | Path | Body / notes |
+|---|---|---|
+| GET/POST | `/iros/agents` | `{code, label, kind, description?, substrate?, dataKind?}` |
+| GET/POST | `/iros/successions` | `{code, kind: agent\|evaluator\|ai_model\|node\|institution, predecessor, successor, predecessorEvaluator?, successorEvaluator?, scope, ruleVersion}` |
+| GET | `/iros/successions/{id}` | succession with migration gate, continuity and responsibility readings |
+| POST | `/iros/successions/{id}/{part}` | part = shapes \| criteria \| responsibility \| capacities \| challenges \| equivalence \| declines \| individuation \| close-individuation \| advance; closed succession → 409 |
+| GET/POST | `/iros/protections` | protections with their findings |
+| POST | `/iros/protections/{id}` | records the current bearer and regime; a change expires the prior finding (kept) |
+| GET/POST | `/thresholds/series` | `{code, problemId, contributorBearers[], providerOwner, essentialOps?, floor?, relative?, windowSteps?, dependenceTolerance?, rdtStudyId?, cdtStudyId?}` |
+| GET | `/thresholds/series/{id}` | steps and series reading |
+| POST | `/thresholds/series/{id}/steps` | declared observations `{E?, I?, X?, basicProvisionFunded?, reserveAboveFloor?, repairRoute?, appealCompleted?, bindingAmendment?, consequentialChange?, privateReturnVeto?, upstreamDisplaced?, runRound?}` — any other key (person, employment, exclusion, score) refused |
+| POST | `/thresholds/series/{id}/publish` | writes the latest RDT and CDT findings to the linked studies |
+| POST | `/atlas/investigations/{id}/relations` | `{fromShape, fromMs[], toShape, toMs[], kind, status, coupling?, changeTest?, rival?, addressDomain?, s_scale…s_sensitivity?, clock_*?, losses[], documented?}` |
+| POST | `/atlas/investigations/{id}/substrates` | `{feature, task, substrate, execution, outcome, interval, disturbances, evidence?, deviceEvidence?, ethicsReference?, previousPositive?, rivalsExcluded[]}` |
+| GET/POST | `/schedules` | own documents; create `{code, kind: A\|B, title, dataKind, content: {"section.field": text}}` |
+| GET/POST | `/schedules/{id}` | owner only; POST = correction `{content, reason}` → new version |
+
+Federation nodes are separate processes (`npm run federation:node`), not part of this API: `GET /identity`, `POST /inbox` (signed envelopes), `POST /admin/{op}` with `x-fed-admin` (this node's token only), bound to 127.0.0.1.

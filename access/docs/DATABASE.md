@@ -44,6 +44,15 @@ Source of truth: [`db/schema.sql`](../db/schema.sql). Plain PostgreSQL; no ORM.
 - Database checks: normative attributions need a rule reference; MSOI intervals are MS0–MS10; a supported actual exclusion needs a documented event with a date.
 - See [RCS.md](RCS.md).
 
+## Phase 11 tables
+
+- `ir_agents`, `ir_successions`, `ir_shapes`, `ir_criteria_changes`, `ir_responsibility`, `ir_capacity_checks`, `ir_challenge_tests`, `ir_equivalence`, `ir_declines`, `ir_individuation`, `ir_protections` — IROS (Book VII §5). Checks: an old pass never transfers; an expired responsibility keeps its record, gives a reason and has no present capacity; evaluator and model successions name both evaluators.
+- `th_series`, `th_steps` — RDT / CDT / RSRS state transitions. No column refers to a person.
+- `qa_relations`, `qa_substrate_runs` — MSOI relations and cross-substrate runs (append-only). Supported or contradicted relations need coupling, change test, rival, address domain and Sensitivity; MS9–MS10 hypothetical unless documented; quantum software runs are refused (they are classical simulations); biological runs need an ethics reference and are never executed here.
+- `sch_documents`, `sch_versions` — Book I Schedules A and B; versions append-only, corrections need a reason; no signature or binding column.
+- `ai_models` (+ `ai_suggestions.model_id`) — local models as IROS `ai_model` agents.
+- Ledger record types added: `ir_*`, `qa_relation`, `qa_substrate_run`, `sch_version`.
+
 ## Extension
 
 The case model is housing-specific only in its deadline kinds and wording. Employment, social security and finance can be added as new `kind` values and new deadline kinds without changing tenancy, audit, guarantees or governance.

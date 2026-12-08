@@ -1,6 +1,7 @@
 import "server-only";
 import { z } from "zod";
 import { RELATIONS } from "@/lib/rcs/constants";
+import { MS_LEVELS } from "@/lib/atlas/core";
 
 /**
  * Local AI (Phase 10 §4). A model running on this machine behind an OpenAI-compatible endpoint (Ollama,
@@ -29,7 +30,7 @@ export function localAiConfig(env: NodeJS.ProcessEnv = process.env): { url: stri
   return { url: raw, model };
 }
 
-export const TASKS = ["structure", "evidence_candidates", "contribution_candidates", "institution_compare"] as const;
+export const TASKS = ["structure", "evidence_candidates", "contribution_candidates", "institution_compare", "shape_candidates"] as const;
 export type Task = (typeof TASKS)[number];
 
 const quote = z.string().max(600);
@@ -51,6 +52,14 @@ export const OUTPUT = {
     dimensions: z.array(z.object({ dimension: z.string().max(200), a: z.string().max(600), b: z.string().max(600), quoteA: quote.default(""), quoteB: quote.default("") })).max(20).default([]),
     open_questions: z.array(z.string().max(400)).max(10).default([]),
   }),
+  // Phase 11 §8: operational-shape candidates with candidate MSOI addresses. Candidates only: an address
+  // outside MS0–MS10 is dropped, and nothing here is an annotation until a member records one.
+  shape_candidates: z.object({
+    shapes: z.array(z.object({
+      shape: z.string().max(300), ms: z.array(z.string()).max(11).default([]).transform((xs) => xs.filter((x): x is (typeof MS_LEVELS)[number] => (MS_LEVELS as readonly string[]).includes(x))),
+      dependency: z.string().max(400).default(""), quote,
+    })).max(30).default([]),
+  }),
 } as const;
 
 const RULES = `You assist research record-keeping. Answer with one JSON object only, in the shape requested, in the language of the material.
@@ -61,6 +70,7 @@ const SHAPES: Record<Task, string> = {
   structure: `{"question": string, "claims": [{"claim": string, "quote": exact passage}], "methods": [string], "data": [string], "limitations": [string]}`,
   evidence_candidates: `{"candidates": [{"quote": exact passage that could serve as evidence, "supports": what it could support, "kind": "observation"|"measurement"|"citation"|"method"|"other"}]}`,
   contribution_candidates: `{"relations": [{"from": one of the listed items, "to": one of the listed items, "relation": ${RELATIONS.map((r) => `"${r}"`).join("|")}, "quote": exact passage that suggests it}]}`,
+  shape_candidates: `{"shapes": [{"shape": a materially sustained operation or dependency described in the material, "ms": candidate addresses among "MS0".."MS10" (may be empty), "dependency": what it depends on, "quote": exact passage}]}`,
   institution_compare: `{"dimensions": [{"dimension": string, "a": how institution A handles it, "b": how institution B handles it, "quoteA": exact passage from A, "quoteB": exact passage from B}], "open_questions": [string]}`,
 };
 
@@ -95,6 +105,11 @@ export function groundOutput(task: Task, out: unknown, i: AssistInput): { output
     const o = OUTPUT.contribution_candidates.parse(out);
     const listed = new Set(i.items ?? []);
     o.relations = keep(o.relations, (r) => listed.has(r.from) && listed.has(r.to) && r.from !== r.to && r.quote !== "" && occurs(r.quote, i.text));
+    return { output: o, dropped };
+  }
+  if (task === "shape_candidates") {
+    const o = OUTPUT.shape_candidates.parse(out);
+    o.shapes = keep(o.shapes, (x) => x.shape.trim() !== "" && x.quote !== "" && occurs(x.quote, i.text));
     return { output: o, dropped };
   }
   const o = OUTPUT.institution_compare.parse(out);

@@ -16,7 +16,7 @@ export async function generateMetadata({ params }: LayoutProps<"/[lang]/rcs">): 
 export default async function RcsLayout({ children, params }: LayoutProps<"/[lang]/rcs">) {
   const { lang, t } = await rcsLang(params);
   const r = rolesDict(lang);
-  const label: Record<string, string> = { ...t.nav, technician: r.technicianHome, operator: r.operatorHome, "research-mode": r.researchHome, integration: r.integration, account: r.account, "ai-assist": lang === "ja" ? "ローカルAI補助" : "Local AI assistance" };
+  const label: Record<string, string> = { ...t.nav, technician: r.technicianHome, operator: r.operatorHome, "research-mode": r.researchHome, integration: r.integration, account: r.account, "ai-assist": lang === "ja" ? "ローカルAI補助" : "Local AI assistance", iros: "IROS", reproduction: lang === "ja" ? "数値再現" : "Reproduction", schedules: lang === "ja" ? "別表A・B" : "Schedules A–B" };
   const groups: NavGroup[] = AUDIENCES.map((a) => ({ key: a, label: r.aud_[a], items: AUDIENCE_ITEMS[a].map((key) => ({ key, label: label[key] ?? key })) }));
   return (
     <div className="rcs">

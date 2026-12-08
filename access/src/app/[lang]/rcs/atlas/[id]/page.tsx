@@ -9,6 +9,7 @@ import { qaDict, qaLabels } from "@/lib/atlas/i18n";
 import { investigationDetail } from "@/lib/atlas/store";
 import { CLAIM_KINDS, EXPIRY_RIVALS, FEATURES, FEATURE_STATUS, MS_LEVELS } from "@/lib/atlas/core";
 import { ApiError } from "@/lib/http";
+import { MultiscaleSections } from "@/components/atlas/multiscale-sections";
 
 const yn = (v: unknown, d: { yes: string; no: string }, u: string) => (v === true ? d.yes : v === false ? d.no : u);
 
@@ -108,6 +109,8 @@ async function Detail({ params }: { params: Promise<{ lang: string; id: string }
           { name: "evidence", label: d.evidence, type: "textarea" },
         ]} />
       </section>
+
+      <MultiscaleSections lang={lang} id={id} L={L} relations={x.relations} chain={x.chain} runs={x.substrateRuns} substrates={x.substrates} />
     </>
   );
 }

@@ -2260,6 +2260,315 @@ create table if not exists ai_suggestions (
 );
 create index if not exists ai_suggestions_profile on ai_suggestions(profile_id, created_at desc);
 
+-- ===================================================================================================
+-- Phase 11 · Book VII §5: Intervention-Resistant Operational Shapes, responsibility and succession.
+-- Predecessor and successor agents, inherited and non-inherited shapes, predecessor and successor
+-- evaluators, criteria changes, responsibility relations (record, present capacity and authority kept
+-- apart), capacities before/during/after the handoff, challenge tests, MHEG equivalence and declines are
+-- separate records. Nothing here attributes consciousness, personhood or legitimate authority.
+-- ===================================================================================================
+create table if not exists ir_agents (
+  id uuid primary key default gen_random_uuid(),
+  code text not null unique,
+  label text not null,
+  kind text not null check (kind in ('human','machine','composite','ai_model','institution','evaluator_procedure','node')),
+  description text,
+  substrate text,
+  active_from timestamptz not null default now(),
+  expired_at timestamptz,
+  expiry_reason text,
+  data_kind text not null default 'constructed' check (data_kind in ('constructed','fictional','observational')),
+  created_by uuid references rcs_profiles(id) on delete set null,
+  created_at timestamptz not null default now(),
+  check (expired_at is null or coalesce(trim(expiry_reason),'') <> '')
+);
+create table if not exists ir_successions (
+  id uuid primary key default gen_random_uuid(),
+  code text not null unique,
+  kind text not null check (kind in ('agent','evaluator','ai_model','node','institution')),
+  predecessor_id uuid not null references ir_agents(id),
+  successor_id uuid not null references ir_agents(id),
+  predecessor_evaluator_id uuid references ir_agents(id),
+  successor_evaluator_id uuid references ir_agents(id),
+  scope text not null,
+  rule_version text not null,
+  status text not null default 'proposed' check (status in ('proposed','handoff','completed','withdrawn')),
+  handoff_at timestamptz,
+  completed_at timestamptz,
+  data_kind text not null default 'constructed' check (data_kind in ('constructed','fictional','observational')),
+  created_by uuid references rcs_profiles(id) on delete set null,
+  created_at timestamptz not null default now(),
+  check (predecessor_id <> successor_id),
+  check (predecessor_evaluator_id is null or successor_evaluator_id is null or predecessor_evaluator_id <> successor_evaluator_id),
+  check (kind not in ('evaluator','ai_model') or (predecessor_evaluator_id is not null and successor_evaluator_id is not null))
+);
+create table if not exists ir_shapes (
+  id uuid primary key default gen_random_uuid(),
+  succession_id uuid not null references ir_successions(id) on delete cascade,
+  shape text not null,
+  ms text check (ms is null or ms ~ '^MS([0-9]|10)$'),
+  disposition text not null check (disposition in ('inherited','not_inherited','transformed','unresolved')),
+  evidence text,
+  reason text,
+  created_by uuid references rcs_profiles(id) on delete set null,
+  created_at timestamptz not null default now(),
+  check (disposition not in ('inherited','transformed') or coalesce(trim(evidence),'') <> ''),
+  check (disposition <> 'not_inherited' or coalesce(trim(reason),'') <> '')
+);
+create table if not exists ir_criteria_changes (
+  id uuid primary key default gen_random_uuid(),
+  succession_id uuid not null references ir_successions(id) on delete cascade,
+  old_criterion text not null,
+  new_criterion text not null,
+  reason text not null,
+  coverage_gaps text not null,
+  -- §5: "compare old and new criteria without pretending that an old pass automatically transfers"
+  old_pass_transfers boolean not null default false check (not old_pass_transfers),
+  evidence text,
+  created_by uuid references rcs_profiles(id) on delete set null,
+  created_at timestamptz not null default now()
+);
+create table if not exists ir_responsibility (
+  id uuid primary key default gen_random_uuid(),
+  succession_id uuid not null references ir_successions(id) on delete cascade,
+  relation text not null check (relation in ('causal_contribution','warranted_attribution','normative_answerability','legal_liability','benefit','effective_control','remedy')),
+  holder text not null,
+  phase text not null check (phase in ('before','during','after')),
+  disposition text not null check (disposition in ('inherited','expired','not_inherited','new')),
+  record_preserved boolean not null default true,
+  current_capacity text not null check (current_capacity in ('present','absent','unresolved')),
+  authority text not null check (authority in ('present','absent','unresolved')),
+  evidence text,
+  reason text,
+  created_by uuid references rcs_profiles(id) on delete set null,
+  created_at timestamptz not null default now(),
+  check (disposition <> 'expired' or (record_preserved and coalesce(trim(reason),'') <> '' and current_capacity <> 'present')),
+  check (disposition not in ('inherited','new') or coalesce(trim(evidence),'') <> ''),
+  check (disposition <> 'not_inherited' or coalesce(trim(reason),'') <> '')
+);
+create table if not exists ir_capacity_checks (
+  id uuid primary key default gen_random_uuid(),
+  succession_id uuid not null references ir_successions(id) on delete cascade,
+  phase text not null check (phase in ('before','during','after')),
+  capacity text not null check (capacity in ('receive_claim','adjudicate','fund_remedy','enact')),
+  holder text not null,
+  status text not null check (status in ('available','unavailable','unresolved','not_observed')),
+  evidence text,
+  created_by uuid references rcs_profiles(id) on delete set null,
+  created_at timestamptz not null default now(),
+  check (status not in ('available','unavailable') or coalesce(trim(evidence),'') <> '')
+);
+create table if not exists ir_challenge_tests (
+  id uuid primary key default gen_random_uuid(),
+  succession_id uuid not null references ir_successions(id) on delete cascade,
+  phase text not null check (phase in ('before','during','after')),
+  kind text not null check (kind in ('held_out_challenge','claim_route','intervention')),
+  outcome text not null check (outcome in ('pass','fail','not_tested')),
+  description text not null,
+  evidence text,
+  created_by uuid references rcs_profiles(id) on delete set null,
+  created_at timestamptz not null default now(),
+  check (outcome = 'not_tested' or coalesce(trim(evidence),'') <> '')
+);
+create table if not exists ir_equivalence (
+  id uuid primary key default gen_random_uuid(),
+  succession_id uuid not null references ir_successions(id) on delete cascade,
+  condition text not null check (condition in ('normative_authority','effective_contestation','competence_evidence','timely_material_remedy')),
+  status text not null check (status in ('met','not_met','unresolved')),
+  ground text,
+  created_by uuid references rcs_profiles(id) on delete set null,
+  created_at timestamptz not null default now(),
+  check (status = 'unresolved' or coalesce(trim(ground),'') <> '')
+);
+create table if not exists ir_declines (
+  id uuid primary key default gen_random_uuid(),
+  succession_id uuid not null references ir_successions(id) on delete cascade,
+  body text not null,
+  alternative_route text not null,
+  created_by uuid references rcs_profiles(id) on delete set null,
+  created_at timestamptz not null default now()
+);
+create table if not exists ir_individuation (
+  id uuid primary key default gen_random_uuid(),
+  succession_id uuid not null references ir_successions(id) on delete cascade,
+  signal text not null,
+  joint_operation text not null,
+  status text not null default 'open' check (status in ('open','closed')),
+  finding text,
+  created_by uuid references rcs_profiles(id) on delete set null,
+  created_at timestamptz not null default now(),
+  check (status = 'open' or coalesce(trim(finding),'') <> '')
+);
+create table if not exists ir_protections (
+  id uuid primary key default gen_random_uuid(),
+  code text not null unique,
+  mechanism text not null check (mechanism in ('interlock','compensating_feedback','reserve_alternative_provider','protected_rule')),
+  resistance_mode text not null check (resistance_mode in ('passive_protection','active_compensation','adaptation','criterion_revision')),
+  target_operation text not null, actor_capability text not null, permitted_intervention text not null, reference_challenge text not null,
+  time_support text not null, resource_cost text not null, outcome text not null, fallback text not null, restoration_test text not null,
+  correction_path text not null,
+  comparison_contract text,
+  bearer text not null,
+  regime text not null,
+  intervention_failed boolean not null default false,
+  intervener_had_route boolean,
+  contribution text not null default 'unresolved' check (contribution in ('supported','contradicted','unresolved')),
+  contribution_evidence text,
+  expired_at timestamptz,
+  expiry_reason text,
+  data_kind text not null default 'constructed' check (data_kind in ('constructed','fictional','observational')),
+  created_by uuid references rcs_profiles(id) on delete set null,
+  created_at timestamptz not null default now(),
+  check (contribution = 'unresolved' or coalesce(trim(contribution_evidence),'') <> ''),
+  check (expired_at is null or coalesce(trim(expiry_reason),'') <> '')
+);
+
+-- Phase 11 §4: MS0–MS10 relations between operational shapes (Book VI §4, Book IV §5.1–5.2) and
+-- cross-substrate runs (Book VI §3, §9). Append-only; nothing here is a person-level measure.
+create table if not exists qa_relations (
+  id uuid primary key default gen_random_uuid(),
+  investigation_id uuid not null references qa_investigations(id) on delete cascade,
+  from_shape text not null check (trim(from_shape) <> ''),
+  from_ms text[] not null check (cardinality(from_ms) > 0 and from_ms <@ array['MS0','MS1','MS2','MS3','MS4','MS5','MS6','MS7','MS8','MS9','MS10']),
+  to_shape text not null check (trim(to_shape) <> ''),
+  to_ms text[] not null check (cardinality(to_ms) > 0 and to_ms <@ array['MS0','MS1','MS2','MS3','MS4','MS5','MS6','MS7','MS8','MS9','MS10']),
+  kind text not null check (kind in ('constitution','signal_transmission','causal_contribution','representation','normative_qualification','institutional_execution')),
+  status text not null default 'unresolved' check (status in ('supported','contradicted','unresolved','not_observed','not_applicable')),
+  coupling text, change_test text, rival text,
+  five_s jsonb not null default '{}'::jsonb,
+  address_domain text,
+  clocks jsonb not null default '{}'::jsonb,
+  losses text[] not null default '{}' check (losses <@ array['acquisition','representational','temporal','resolution','relational_omission','access_restriction','replay_deficit']),
+  documented boolean not null default false,
+  hypothetical boolean not null,
+  created_by uuid references rcs_profiles(id) on delete set null,
+  created_at timestamptz not null default now(),
+  check (status not in ('supported','contradicted') or (coalesce(trim(coupling),'') <> '' and coalesce(trim(change_test),'') <> ''
+         and coalesce(trim(rival),'') <> '' and coalesce(trim(address_domain),'') <> '' and coalesce(trim(five_s->>'sensitivity'),'') <> '')),
+  check (hypothetical or not (from_ms && array['MS9','MS10'] or to_ms && array['MS9','MS10']) or documented)
+);
+create index if not exists qa_relations_inv on qa_relations(investigation_id, created_at);
+
+create table if not exists qa_substrate_runs (
+  id uuid primary key default gen_random_uuid(),
+  investigation_id uuid not null references qa_investigations(id) on delete cascade,
+  feature text not null check (feature ~ '^C(0[1-9]|1[0-9]|20)$'),
+  task text not null check (trim(task) <> ''),
+  substrate text not null check (substrate in ('quantum','classical','neuromorphic','biological')),
+  execution text not null check (execution in ('hardware_reported','classical_simulation','software_circuit','not_executed')),
+  outcome text not null check (outcome in ('retained','transformed','expired','unresolved')),
+  interval_label text not null check (trim(interval_label) <> ''),
+  disturbances text not null check (trim(disturbances) <> ''),
+  evidence text, device_evidence text, ethics_reference text, previous_positive text,
+  rivals_excluded text[] not null default '{}' check (rivals_excluded <@ array['invisibility','inactivity','displacement']),
+  created_by uuid references rcs_profiles(id) on delete set null,
+  created_at timestamptz not null default now(),
+  check (outcome = 'unresolved' or coalesce(trim(evidence),'') <> ''),
+  check (execution <> 'not_executed' or outcome = 'unresolved'),
+  check (execution <> 'hardware_reported' or coalesce(trim(device_evidence),'') <> ''),
+  check (substrate <> 'biological' or execution = 'not_executed' or (execution = 'hardware_reported' and coalesce(trim(ethics_reference),'') <> '')),
+  check (not (substrate = 'quantum' and execution = 'software_circuit')),
+  check (outcome <> 'expired' or (coalesce(trim(previous_positive),'') <> '' and rivals_excluded @> array['invisibility','inactivity','displacement']))
+);
+create index if not exists qa_substrate_runs_inv on qa_substrate_runs(investigation_id, feature, created_at);
+
+do $$ declare t text; begin
+  foreach t in array array['qa_relations','qa_substrate_runs'] loop
+    execute format('drop trigger if exists %1$s_append_only on %1$s', t);
+    execute format('create trigger %1$s_append_only before update or delete on %1$s for each row execute function rcs_msoi_guard()', t);
+  end loop;
+end $$;
+
+-- Phase 11 §6: Book I Appendix, Schedules A and B. Drafts and case audits only: there is no column for a
+-- signature, an execution date or a binding status, and nothing here is a contract. Versions are
+-- append-only; a correction is a new version with its reason, and earlier versions stay readable.
+create table if not exists sch_documents (
+  id uuid primary key default gen_random_uuid(),
+  code text not null unique check (code ~ '^[A-Z][A-Z0-9-]{1,40}$'),
+  kind text not null check (kind in ('A','B')),
+  title text not null check (trim(title) <> ''),
+  data_kind text not null default 'constructed' check (data_kind in ('constructed','fictional','real')),
+  owner_id uuid not null references rcs_profiles(id) on delete cascade,
+  created_at timestamptz not null default now()
+);
+create table if not exists sch_versions (
+  id uuid primary key default gen_random_uuid(),
+  document_id uuid not null references sch_documents(id) on delete cascade,
+  version int not null check (version >= 1),
+  content jsonb not null,
+  reason text,
+  created_by uuid references rcs_profiles(id) on delete set null,
+  created_at timestamptz not null default now(),
+  unique (document_id, version),
+  check (version = 1 or coalesce(trim(reason),'') <> '')
+);
+drop trigger if exists sch_versions_append_only on sch_versions;
+create trigger sch_versions_append_only before update or delete on sch_versions for each row execute function rcs_msoi_guard();
+
+-- Phase 11 §8: local AI models as IROS agents. A model must be registered (an ai_model agent) before its
+-- output is kept; once its agent expires (directly, or by a completed ai_model succession) it is refused.
+-- Suggestions name the model record they came from. No model is downloaded or contacted by this schema.
+create table if not exists ai_models (
+  id uuid primary key default gen_random_uuid(),
+  name text not null check (trim(name) <> ''),
+  digest text,
+  agent_id uuid not null unique references ir_agents(id) on delete restrict,
+  registered_by uuid references rcs_profiles(id) on delete set null,
+  created_at timestamptz not null default now()
+);
+create unique index if not exists ai_models_name_digest on ai_models(name, coalesce(digest, ''));
+alter table ai_suggestions add column if not exists model_id uuid references ai_models(id) on delete set null;
+do $$ begin
+  alter table ai_suggestions drop constraint if exists ai_suggestions_task_check;
+  alter table ai_suggestions add constraint ai_suggestions_task_check check (task in ('structure','evidence_candidates','contribution_candidates','institution_compare','shape_candidates'));
+end $$;
+
+-- Phase 11: ledger record types (end of the Phase 11 section).
+do $$ begin
+  alter table rcs_ledger drop constraint if exists rcs_ledger_record_type_check;
+  alter table rcs_ledger add constraint rcs_ledger_record_type_check check (record_type in
+    ('evidence','version','verification','vote','proposal','rule_version','attribution','relation_claim','audit_item','pledge','rdt_observation','participation',
+     'cx_attestation','cx_reference','cx_threshold_finding','cx_expiry_case','cx_gate_report','cx_commitment',
+     'rs_operation','rs_capability_test','rs_assignment','rs_event','rs_contract','rs_round',
+     'pr_wdt_run','pr_observation','pr_line_action','pr_time_account',
+     'po_evidence','po_restriction','po_review','po_finding','po_delivery','po_obligation',
+     'qa_investigation','qa_claim','qa_dependency','ix_run',
+     'ir_succession','ir_shape','ir_criteria_change','ir_responsibility','ir_capacity_check','ir_challenge_test','ir_protection',
+     'qa_relation','qa_substrate_run','sch_version'));
+end $$;
+
+-- Phase 11 §2: RDT / CDT / RSRS dynamics. A series re-runs the scheduler on each round's input with the
+-- contributor group and with the provider withdrawn. States are per operation and register; nothing
+-- refers to a person, and there is deliberately no column through which a finding could act on one.
+create table if not exists th_series (
+  id uuid primary key default gen_random_uuid(),
+  code text not null unique check (code ~ '^[A-Z][A-Z0-9-]{1,40}$'),
+  problem_id uuid not null references rs_problems(id) on delete cascade,
+  contributor_bearers text[] not null check (cardinality(contributor_bearers) > 0),
+  provider_owner text not null,
+  essential_ops text[] not null default '{}',
+  floor int not null default 1 check (floor >= 0),
+  relative numeric not null default 0.95 check (relative > 0 and relative <= 1),
+  window_steps int not null default 3 check (window_steps between 1 and 24),
+  dependence_tolerance numeric not null default 0.05 check (dependence_tolerance >= 0),
+  rdt_study_id uuid references cx_threshold_studies(id) on delete set null,
+  cdt_study_id uuid references cx_threshold_studies(id) on delete set null,
+  created_by uuid references rcs_profiles(id) on delete set null,
+  created_at timestamptz not null default now()
+);
+create table if not exists th_steps (
+  id uuid primary key default gen_random_uuid(),
+  series_id uuid not null references th_series(id) on delete cascade,
+  t int not null check (t >= 0),
+  round_id uuid references rs_rounds(id) on delete set null,
+  policy text not null,
+  declared jsonb not null,
+  state jsonb not null,
+  created_by uuid references rcs_profiles(id) on delete set null,
+  created_at timestamptz not null default now(),
+  unique (series_id, t)
+);
+
 -- Phase 10 §8: Public Synthetic Demo. The application passes its service mode to every database session
 -- (cscs.mode). In synthetic_demo nothing can be stored as real or observational: the label is forced to
 -- synthetic (or constructed) on every table that carries data_kind, whatever the request said.

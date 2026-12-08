@@ -8,7 +8,7 @@ type Suggestion = { id: string; task: string; model: string; output: Record<stri
 const T = {
   ja: {
     task: "作業", text: "資料（未公開でも可。この端末上のモデルにだけ送られます）", textB: "比較する制度B", items: "候補を探す対象（1行に1つ：成果・資料の名前）",
-    run: "候補を作る", busy: "ローカルモデルで処理中…", tasks: { structure: "研究資料の構造化", evidence_candidates: "証拠候補の抽出", contribution_candidates: "研究貢献関係の候補", institution_compare: "制度比較の補助" },
+    run: "候補を作る", busy: "ローカルモデルで処理中…", tasks: { structure: "研究資料の構造化", evidence_candidates: "証拠候補の抽出", contribution_candidates: "研究貢献関係の候補", institution_compare: "制度比較の補助", shape_candidates: "作動形状候補（MSOIアドレス候補）の抽出" },
     label: "AIによる推論（未検証）", note: "これは証拠ではありません。採用するときは、通常のフォームで記録を作り、その記録を参照として入力してください。",
     dropped: (n: number) => `資料に一字一句見つからない引用など ${n} 件を破棄しました。`, dismiss: "破棄", adopt: "採用済みにする", ref: "作成した記録の参照（ID等）",
     list: "これまでの提案（本人のみ閲覧）", none: "まだありません。", unavailable: "ローカルAIは設定されていません（LOCAL_AI_MODEL）。外部のAIサービスには送信しません。", failed: "モデルの応答を使えませんでした。",
@@ -16,7 +16,7 @@ const T = {
   },
   en: {
     task: "Task", text: "Material (may be unpublished; it is sent only to the model on this machine)", textB: "Institution B to compare", items: "Items to relate (one per line: names of works or materials)",
-    run: "Make suggestions", busy: "Running on the local model…", tasks: { structure: "Structure research material", evidence_candidates: "Extract evidence candidates", contribution_candidates: "Suggest contribution relations", institution_compare: "Help compare institutions" },
+    run: "Make suggestions", busy: "Running on the local model…", tasks: { structure: "Structure research material", evidence_candidates: "Extract evidence candidates", contribution_candidates: "Suggest contribution relations", institution_compare: "Help compare institutions", shape_candidates: "Extract operational-shape candidates (candidate MSOI addresses)" },
     label: "AI inference (unverified)", note: "This is not evidence. To use it, create the record through the ordinary form and enter that record as the reference.",
     dropped: (n: number) => `${n} item(s) discarded (quotes not found word for word in the material, and the like).`, dismiss: "Dismiss", adopt: "Mark adopted", ref: "Reference of the record you created",
     list: "Earlier suggestions (visible only to you)", none: "None yet.", unavailable: "No local AI is configured (LOCAL_AI_MODEL). Nothing is sent to outside AI services.", failed: "The model's answer could not be used.",

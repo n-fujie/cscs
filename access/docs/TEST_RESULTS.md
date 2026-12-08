@@ -1,5 +1,18 @@
 # Test results
 
+## Phase 11 (2026-12-08)
+
+| Check | Command | Result |
+|---|---|---|
+| Type check | `npx tsc --noEmit` (after `npx next typegen`) | pass |
+| Unit + integration + federation + reproduction | `npm test` | **549 / 549 passed** (37 files) |
+| New integration tests | `npx vitest run tests/integration/zz_phase11.test.ts` | IROS, threshold dynamics on real RSRS rounds, MSOI relations and substrates, Schedules A–B, AI model registry / IROS |
+| Inter-node communication | `npx vitest run tests/federation` | 12 passed: four separate node processes on 127.0.0.1 (provision, reallocation, consent sharing and purge, forged / tampered / replayed envelopes, communication failure and recovery, duplicate physical slot, rule mismatch, successor node, exit, expiry, no central administrator) |
+| Numerical reproduction | `npx vitest run tests/reproduction` (runs `python3 -I research/reproduce.py`) | supplement CSV hashes identical; every Book V §12 value 0 mismatches; Grover TS = NumPy within 1e-12; keyed benchmark = `rsrs_exact_results.csv` |
+| Recourse second panel | `npx vitest run tests/unit/recourse-panel2.test.ts` | ideal profile = first panel for 1,536 / 1,536 records; staffed = full CSCS; run-off and cash identity hold |
+| Production build | `npm run build` | pass |
+| Backup restore check | `PG_BIN=/opt/homebrew/opt/postgresql@17/bin npm run backup:check` | pass (141 tables, ledger 43, chain intact, 0 mismatches) — the local dev database had to be brought to the current schema with `npm run db:migrate` first |
+
 ## v1.0.0-rc.1 (2026-12-08)
 
 | Check | Command | Result |

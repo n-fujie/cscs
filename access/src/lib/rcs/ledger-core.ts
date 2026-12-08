@@ -9,7 +9,9 @@ export type RecordType = "evidence" | "version" | "verification" | "vote" | "pro
   | "rs_operation" | "rs_capability_test" | "rs_assignment" | "rs_event" | "rs_contract" | "rs_round"
   | "pr_wdt_run" | "pr_observation" | "pr_line_action" | "pr_time_account"
   | "po_evidence" | "po_restriction" | "po_review" | "po_finding" | "po_delivery" | "po_obligation"
-  | "qa_investigation" | "qa_claim" | "qa_dependency" | "ix_run";
+  | "qa_investigation" | "qa_claim" | "qa_dependency" | "ix_run"
+  | "ir_succession" | "ir_shape" | "ir_criteria_change" | "ir_responsibility" | "ir_capacity_check" | "ir_challenge_test" | "ir_protection"
+  | "qa_relation" | "qa_substrate_run" | "sch_version";
 export const GENESIS = "0".repeat(64);
 const LOCK_KEY = 7_202_612;
 
@@ -81,6 +83,17 @@ export const LEDGER_SQL: Record<RecordType, string> = {
   qa_claim: `select id::text, investigation_id, feature, kind, status, ms, evidence, baseline, perturbation, renewed_observation, previous_positive, withdrawal, rivals_excluded, created_by, created_at from qa_claims`,
   qa_dependency: `select id::text, investigation_id, ms, description, accessible, contractual, physical_necessity, replaceable, shared_root, valid_until, evidence_quality, evidence, created_by, created_at from qa_dependencies`,
   ix_run: `select id::text, model_version, label, params, seeds, result_hash, created_by, created_at from ix_runs`,
+  // Book VII §5 (Phase 11): lifecycle (status, handoff_at, completed_at, expired_at) is audited, not hashed.
+  ir_succession: `select id::text, code, kind, predecessor_id, successor_id, predecessor_evaluator_id, successor_evaluator_id, scope, rule_version, data_kind, created_by, created_at from ir_successions`,
+  ir_shape: `select id::text, succession_id, shape, ms, disposition, evidence, reason, created_by, created_at from ir_shapes`,
+  ir_criteria_change: `select id::text, succession_id, old_criterion, new_criterion, reason, coverage_gaps, old_pass_transfers, evidence, created_by, created_at from ir_criteria_changes`,
+  ir_responsibility: `select id::text, succession_id, relation, holder, phase, disposition, record_preserved, current_capacity, authority, evidence, reason, created_by, created_at from ir_responsibility`,
+  ir_capacity_check: `select id::text, succession_id, phase, capacity, holder, status, evidence, created_by, created_at from ir_capacity_checks`,
+  ir_challenge_test: `select id::text, succession_id, phase, kind, outcome, description, evidence, created_by, created_at from ir_challenge_tests`,
+  qa_relation: `select id::text, investigation_id, from_shape, from_ms, to_shape, to_ms, kind, status, coupling, change_test, rival, five_s, address_domain, clocks, losses, documented, hypothetical, created_by, created_at from qa_relations`,
+  qa_substrate_run: `select id::text, investigation_id, feature, task, substrate, execution, outcome, interval_label, disturbances, evidence, device_evidence, ethics_reference, previous_positive, rivals_excluded, created_by, created_at from qa_substrate_runs`,
+  sch_version: `select * from (select v.id::text id, v.document_id, d.code, d.kind, v.version, v.content, v.reason, v.created_by, v.created_at from sch_versions v join sch_documents d on d.id = v.document_id) sv`,
+  ir_protection: `select id::text, code, mechanism, resistance_mode, target_operation, actor_capability, permitted_intervention, reference_challenge, time_support, resource_cost, outcome, fallback, restoration_test, correction_path, comparison_contract, bearer, regime, intervention_failed, intervener_had_route, contribution, contribution_evidence, data_kind, created_by, created_at from ir_protections`,
 };
 
 /** Columns added after records were first ledgered. Left out of the hash while empty, so older entries still verify. */

@@ -19,7 +19,8 @@
     "outbox": "tsx --env-file=.env.local scripts/outbox.mts",
     "backup:check": "tsx --env-file=.env.local scripts/backup-check.mts",
     "backup": "tsx --env-file=.env.local scripts/backup.mts",
-    "mail:sink": "tsx scripts/mail-sink.mts"
+    "mail:sink": "tsx scripts/mail-sink.mts",
+    "federation:node": "tsx scripts/federation-node.mts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.16.0",

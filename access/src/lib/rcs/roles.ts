@@ -12,8 +12,8 @@ export type Audience = (typeof AUDIENCES)[number];
 export const AUDIENCE_ITEMS: Record<Audience, string[]> = {
   researcher: ["dashboard", "registry", "evidence", "graph", "verification", "audit", "opportunities", "profile", "account", "privacy"],
   technician: ["technician", "rsrs", "production"],
-  operator: ["operator", "guarantees", "governance", "constitution", "protection", "transparency"],
-  research: ["research-mode", "rdt", "atlas", "simulator", "integration", "ai-assist"],
+  operator: ["operator", "guarantees", "governance", "constitution", "protection", "schedules", "transparency"],
+  research: ["research-mode", "rdt", "atlas", "iros", "reproduction", "simulator", "integration", "ai-assist"],
 };
 
 export function audienceOf(path: string, lang: Lang): Audience {
@@ -54,9 +54,10 @@ const en = {
     title: "Research mode",
     intro: "The full apparatus of the monograph for those who study it: MSOI addresses, thresholds, mathematical models, institutional comparisons and evidence states. Nothing here is needed to use the housing or research services.",
     groups: [
-      ["Thresholds", [["constitution/thresholds", "RDT / WDT / CDT studies (Book VII)"], ["rdt", "Researcher discard threshold (Book II)"]]],
-      ["MSOI and operational shapes", [["protection", "MSOI evidence and the nine candidates (Book IV)"], ["atlas", "MS0–MS10 atlas and the twenty-feature register (Book VI)"]]],
-      ["Models and labs", [["production/lab", "Book III §11 lab"], ["rsrs/lab", "Book V §12 lab"], ["protection/lab", "Book IV Studies A and B"], ["atlas/lab", "Book VI Experiments Q–T, E, B, S"]]],
+      ["Thresholds", [["constitution/thresholds", "RDT / WDT / CDT studies (Book VII)"], ["rdt", "Researcher discard threshold (Book II)"], ["constitution/dynamics", "RDT · CDT · RSRS rounds as state transitions"]]],
+      ["Succession", [["iros", "IROS, responsibility and succession (Book VII §5)"]]],
+      ["MSOI and operational shapes", [["protection", "MSOI evidence and the nine candidates (Book IV)"], ["atlas", "MS0–MS10 relations, Five-S, substrates and the twenty-feature register (Book VI)"]]],
+      ["Models and labs", [["production/lab", "Book III §11 lab"], ["rsrs/lab", "Book V §12 lab"], ["protection/lab", "Book IV Studies A and B"], ["atlas/lab", "Book VI Experiments Q–T, E, B, S"], ["reproduction", "Numerical reproduction of every experiment"]]],
       ["Institutional comparison", [["simulator", "RCS institution simulator (Book II mechanisms)"], ["integration", "Integrated comparison (Books I–VII)"]]],
     ] as [string, [string, string][]][],
     evidence: "Evidence states used throughout: supported, contradicted, unresolved. Unknown is never entered as a negative finding.",
@@ -95,9 +96,10 @@ const ja: RolesDict = {
     title: "研究モード",
     intro: "原本の装置一式を、それを研究する人のために示します：MSOIの番地、臨界点、数理モデル、制度比較、証拠の状態。住まいや研究のサービスを使うためにここを理解する必要はありません。",
     groups: [
-      ["臨界点", [["constitution/thresholds", "RDT・WDT・CDTの調査（第VII巻）"], ["rdt", "研究者廃棄閾値（第II巻）"]]],
-      ["MSOIと作動形状", [["protection", "MSOIの証拠と9つの候補（第IV巻）"], ["atlas", "MS0〜MS10のアトラスと20特徴の登録簿（第VI巻）"]]],
-      ["モデルと実験", [["production/lab", "第III巻§11の実験"], ["rsrs/lab", "第V巻§12の実験"], ["protection/lab", "第IV巻の研究AとB"], ["atlas/lab", "第VI巻の実験Q〜T、E、B、S"]]],
+      ["臨界点", [["constitution/thresholds", "RDT・WDT・CDTの調査（第VII巻）"], ["rdt", "研究者廃棄閾値（第II巻）"], ["constitution/dynamics", "RDT・CDT・RSRSラウンドの状態遷移"]]],
+      ["継承", [["iros", "IROS・責任・継承（第VII巻§5）"]]],
+      ["MSOIと作動形状", [["protection", "MSOIの証拠と9つの候補（第IV巻）"], ["atlas", "MS0〜MS10の関係・Five-S・基盤比較・20特徴の登録簿（第VI巻）"]]],
+      ["モデルと実験", [["production/lab", "第III巻§11の実験"], ["rsrs/lab", "第V巻§12の実験"], ["protection/lab", "第IV巻の研究AとB"], ["atlas/lab", "第VI巻の実験Q〜T、E、B、S"], ["reproduction", "全実験の数値再現"]]],
       ["制度比較", [["simulator", "RCS制度比較シミュレーター（第II巻の機構）"], ["integration", "統合制度比較（第I〜VII巻）"]]],
     ],
     evidence: "全体で使う証拠の状態：裏づけあり、反証あり、未決。不明を否定的な所見として記録することはありません。",

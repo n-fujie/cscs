@@ -5,7 +5,8 @@ import { audit } from "@/lib/audit";
 import { ApiError } from "@/lib/http";
 import { record } from "@/lib/rcs/ledger";
 import { claimProblems, dependencyReading, registerReading, type DependencyRow } from "./core";
-import type { ClaimSchema, DependencySchema, InvestigationSchema } from "./validation";
+import type { ClaimSchema, DependencySchema, InvestigationSchema, RelationSchema, SubstrateRunSchema } from "./validation";
+import { CLOCKS, FIVE_S_KEYS, chainReading, relationIsHypothetical, relationProblems, substrateComparison, substrateRunProblems, type ShapeRelation, type SubstrateRun } from "./multiscale";
 
 type In<T extends z.ZodType> = z.infer<T>;
 type Row = Record<string, any>;
@@ -47,12 +48,16 @@ export async function createInvestigation(meId: string, userId: string, p: In<ty
 
 export async function investigationDetail(id: string) {
   const inv = await investigationRow(id);
-  const [claims, deps] = await Promise.all([
+  const [claims, deps, relations, runs] = await Promise.all([
     q<Row>(`select * from qa_claims where investigation_id = $1 order by created_at`, [id]),
     q<Row>(`select * from qa_dependencies where investigation_id = $1 order by ms, created_at`, [id]),
+    q<Row>(`select * from qa_relations where investigation_id = $1 order by created_at`, [id]),
+    q<Row>(`select * from qa_substrate_runs where investigation_id = $1 order by feature, created_at`, [id]),
   ]);
   return {
-    investigation: inv, claims, dependencies: deps,
+    investigation: inv, claims, dependencies: deps, relations, substrateRuns: runs,
+    chain: chainReading(relations as { status: ShapeRelation["status"] }[]),
+    substrates: substrateComparison(runs.map(runOf)),
     register: registerReading(claims.map((c) => ({ feature: c.feature, kind: c.kind, status: c.status, created_at: c.created_at }))),
     atlas: dependencyReading(deps as unknown as DependencyRow[]),
   };
@@ -85,6 +90,46 @@ export async function addDependency(meId: string, userId: string, id: string, d:
       [id, d.ms, d.description, d.accessible, d.contractual, d.physicalNecessity, d.replaceable, d.sharedRoot, d.validUntil, d.evidenceQuality, d.evidence, meId]);
     await record(c, "qa_dependency", rows[0].id);
     await audit({ actorId: userId, orgId: null, action: "qa.dependency", targetType: "qa_investigation", targetId: id, detail: { ms: d.ms } }, c);
+    return rows[0];
+  });
+}
+
+const runOf = (r: Row): SubstrateRun => ({ feature: r.feature, task: r.task, substrate: r.substrate, execution: r.execution, outcome: r.outcome, interval: r.interval_label, disturbances: r.disturbances, evidence: r.evidence, deviceEvidence: r.device_evidence, ethicsReference: r.ethics_reference, previousPositive: r.previous_positive, rivalsExcluded: r.rivals_excluded });
+
+/** Phase 11 §4: a relation between operational shapes at MS addresses, with its own bridge warrant. */
+export async function addRelation(meId: string, userId: string, id: string, r: In<typeof RelationSchema>) {
+  await institutionOperating();
+  await investigationRow(id);
+  const fiveS = Object.fromEntries(FIVE_S_KEYS.map((k) => [k, r[`s_${k}`]]).filter(([, v]) => v));
+  const clocks = Object.fromEntries(CLOCKS.map((k) => [k, r[`clock_${k}`]]).filter(([, v]) => v));
+  const rel: ShapeRelation = { ...r, fiveS, clocks };
+  const problems = relationProblems(rel);
+  if (problems.length) throw new ApiError(422, problems[0], undefined, { problems });
+  const hypothetical = relationIsHypothetical(rel);
+  return tx(async (c) => {
+    const { rows } = await c.query<{ id: string }>(
+      `insert into qa_relations (investigation_id, from_shape, from_ms, to_shape, to_ms, kind, status, coupling, change_test, rival, five_s, address_domain, clocks, losses, documented, hypothetical, created_by)
+       values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17) returning id, hypothetical`,
+      [id, r.fromShape, r.fromMs, r.toShape, r.toMs, r.kind, r.status, r.coupling, r.changeTest, r.rival, fiveS, r.addressDomain, clocks, r.losses, r.documented, hypothetical, meId]);
+    await record(c, "qa_relation", rows[0].id);
+    await audit({ actorId: userId, orgId: null, action: "qa.relation", targetType: "qa_investigation", targetId: id, detail: { kind: r.kind, status: r.status, hypothetical } }, c);
+    return rows[0];
+  });
+}
+
+/** Phase 11 §4: one substrate run of one feature on one task. This build executes no hardware run. */
+export async function addSubstrateRun(meId: string, userId: string, id: string, r: In<typeof SubstrateRunSchema>) {
+  await institutionOperating();
+  await investigationRow(id);
+  const problems = substrateRunProblems(r);
+  if (problems.length) throw new ApiError(422, problems[0], undefined, { problems });
+  return tx(async (c) => {
+    const { rows } = await c.query<{ id: string }>(
+      `insert into qa_substrate_runs (investigation_id, feature, task, substrate, execution, outcome, interval_label, disturbances, evidence, device_evidence, ethics_reference, previous_positive, rivals_excluded, created_by)
+       values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14) returning id`,
+      [id, r.feature, r.task, r.substrate, r.execution, r.outcome, r.interval, r.disturbances, r.evidence, r.deviceEvidence, r.ethicsReference, r.previousPositive, r.rivalsExcluded, meId]);
+    await record(c, "qa_substrate_run", rows[0].id);
+    await audit({ actorId: userId, orgId: null, action: "qa.substrate_run", targetType: "qa_investigation", targetId: id, detail: { feature: r.feature, substrate: r.substrate, execution: r.execution, outcome: r.outcome } }, c);
     return rows[0];
   });
 }

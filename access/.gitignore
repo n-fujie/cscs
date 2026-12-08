@@ -48,3 +48,5 @@ sim-out/
 
 # local mail capture (scripts/mail-sink.mts)
 /.mail/
+/research/out/
+/.federation/
