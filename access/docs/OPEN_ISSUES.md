@@ -34,13 +34,45 @@ Spec §13. Results are kept here and in the README map; no separate audit files.
 
 An invitation-only closed beta with fictional or synthetic data is technically possible after blockers 1, 3 and 4 are resolved, and only with the owner's approval.
 
+## Release candidate v1.0.0-rc.1 (2026-12-08)
+
+Phase 10 (stabilisation). Kept here and in the README map; no separate audit files.
+
+**Dependencies.** `npm audit`: 2 moderate advisories, `@stablelib/ed25519` ≤ 2.0.2 (signature malleability, GHSA-x3ff-w252-2g7j) via `@anthropic-ai/sdk` → `standardwebhooks` 1.4.1. Reachability: `standardwebhooks` is used only by the SDK's webhook signature verification (`beta.webhooks`); this app never calls it (only `beta.messages.create` for appeal polishing), so the flaw is not reachable here. The fix is a patch update to `standardwebhooks` 1.4.2 within the SDK's range. Not applied: `npm audit fix --dry-run`, `npm audit fix` and `npm update` were refused by this session's permission settings. `--force` was not used. A `package-lock.json` changed today in the home folder (`/Users/user`), not in this project, which is probably where an earlier `npm audit fix` ran; it was left untouched.
+
+**Regression.** 29 → 31 test files, 470 → 491 tests; all 470 earlier tests pass, and none was deleted or weakened (one helper filters outbox messages by kind, and the test helper accepts extra headers). Typecheck and production build pass; the backup restore check passes on the test database (122 tables, 197 ledger entries, chain intact, 0 mismatches).
+
+**Browser checks (in-app browser, desktop and Android-phone emulation; not physical devices).** Sign-up; password reset end to end (request → message delivered over SMTP to the local capture server → link opened → new password → sign-in; the token is removed from the address bar); RCS dashboard, constitution, expiry, thresholds, time dividend, production, RSRS and protection screens; a WDT finding added through the form (T unobserved → supported, viability still not established); Book I case created, approval recorded (Book VII 8-stage reading moved to "description and decision"), move-in without a contract refused; sign-out, then Back shows no signed-in page; idle-session expiry redirects; security headers, `no-store` on signed-in pages, the simulator use-restriction header, health with mode; phone layout (no horizontal overflow, bottom navigation, safe areas). Found and fixed: a reset link opened while the reset page was already showing kept the request form (now reads the fragment on `hashchange`). Not checked in the browser: the service worker (the in-app browser refuses to register one, so its rules are covered by `sw.test.ts`), the AI assistance screen (covered by `zz_phase10`), and real iPhone Safari / Android Chrome.
+
+**Connections (§2).** Shown on screen with states produced through the API by the integration suite plus the steps above: CSCS Access × Recourse (approval ≠ access; contract before move-in); RCS × RSRS (RSRS runs on RCS member accounts; a review stops new rounds); WDT · RDT · CDT (separate definitions, X apart, RDT × CDT pair reading); autonomous production × time dividend (cohort aggregates; private dividend); collective guarantee × research resources (reservation confirmations through scoped references only; research rating refused as credit; Book IV restriction blocks a pool draw — integration tests); MSOI × responsible operational shape (address intervals, windows, nine candidates, scoped restrictions with review); non-conversion constitution × governance (one member one vote, mandate separation, creditor-class watch); expiry and run-off: after CSCS Access was superseded, its cases, history and recourse remain usable, the successor keeps the six protections, open guarantees were replaced with equivalents, records are retained to 2027-11 and recourse was tested before, during and after.
+
+**Theory consistency.** New tables (`ai_suggestions`, `known_devices`, `erasure_log`) hold no score, rank or rating; the AI output schemas have no field for one and extra fields are dropped; no mode enables a Legally Disabled feature; nothing claims a quantum run or a real AI run; the simulators say on every response that they are not assessments of people.
+
+**Security.** All new routes go through `route()` (same-origin check). Reset and invitation tokens are random, hashed, single-use and short-lived, travel in the URL fragment, and asking for a reset gives the same answer for any address. Setting a password ends every session. Mail links use `APP_BASE_URL`, never the Host header. Mail header injection and plain SMTP to other hosts are refused. Local AI accepts only loopback endpoints and stores no material. Backups are never written unencrypted; tampered or wrong-key files do not restore; a restore ends every restored session and deletes old codes. The service worker no longer caches signed-in pages (v1 cached every visited page; v2 deletes that cache on activation).
+
+**Decision: release candidate for a local or invitation-only beta with fictional or synthetic data; not ready for Public Service.** Not merged, not deployed, no contract made.
+
+Remaining, developer-solvable:
+1. Apply the `standardwebhooks` 1.4.2 patch (needs package changes allowed in this environment), then re-run tests and `npm audit`.
+2. Run the AI assistance against a real local model (needs a local runtime such as Ollama and a model to be installed; a download, so it needs approval).
+3. Operator screen for two-person admin actions (API only).
+4. RDT/CDT studies are not linked automatically to RSRS rounds, exclusion records or Book VI readings; Appendix A–B schedules not implemented; other restriction scopes outside Book IV.
+5. Moderation workflow for anonymous reports; push reminders; token auth for native apps.
+
+Remaining, operator decisions:
+1. Operator details (`OPERATOR_*`) and a legal review of the privacy policy and terms (checklist in docs/DEPLOY.md §8); then `CSCS_LEGAL_REVIEW_REF`.
+2. Finance, payments, real guarantees, brokerage and legal services: stay Legally Disabled until licences and contracts are confirmed with experts.
+3. A mail provider (free-tier candidates in docs/DEPLOY.md §6) and SPF/DKIM/DMARC on the sending domain.
+4. Installing the backup schedule (`npm run backup -- schedule` prints it), keeping the key safely, and choosing an off-site store (a contract).
+5. Testing on physical iPhone Safari and Android Chrome, and inviting real beta users.
+6. Hosting (Vercel/Supabase/Neon are contracts) and production deployment; merge to main.
+
 ## Not implemented
 
 - AI agents acting for people in institutions.
 - Extension to employment, social security, finance (architecture allows it).
 - Long-term measurement of whether rule changes last (only recording exists).
 - Token-based auth for native iOS/Android clients.
-- Password reset and email invitations for institutional members (admins set an initial password).
 - Moderation workflow for anonymous reports (texts are visible only to platform operators).
 - Real-time reminders/notifications for deadlines (push notifications not built).
 - Rate limiting for the anonymous survey, reports and demo requests: they rely on the per-device dedupe token only, because the survey promises that no IP address is recorded. Login (per client, across accounts) and AI polishing of appeal letters are now limited by a salted client hash (final audit).
@@ -52,7 +84,7 @@ Details in [RCS.md](RCS.md) §2 and §6.
 - Independent timestamp proofs are stored but not verified (shown as "asserted, not verified").
 - Independence and collusion checks are heuristics; coordinated fake accounts with unrelated details can get past them.
 - Email is confirmed by a code (Phase 9), but no mail provider sends it; see Closed-beta security. Signup is by invitation; rate limits slow abuse but do not identify people.
-- Deletion cannot reach third-party copies or operator backups; this build makes no backups itself.
+- Deletion cannot reach third-party copies. Backups (Phase 10) keep a deleted account for at most the retention period, and a restore re-applies the erasure log.
 - noai headers are requests and do not stop collection by parties who ignore them.
 - Not found locally: a separate *Political Economy of Xenoscience*, a separate Responsible Operational-Shape Realism paper, an RDT paper, and a CSCS version newer than the 52-page monograph. These are not claimed as implemented; see RCS.md §1.1.
 - Simulator results are synthetic and its parameters are not fitted to data.
@@ -62,9 +94,9 @@ Details in [RCS.md](RCS.md) §2 and §6.
 
 Working: email confirmation and consent (`/rcs/account`), beta gates (on by default in production, `RCS_BETA_GATES=on|off` overrides), session list and revocation, invitation withdrawal, ledger checkpoints with a verify route, two-person operator actions (API), security headers, idle-session expiry and ending sessions on role or password change.
 
-- No mail provider is connected (a paid contract; needs approval). Codes wait in `rcs_outbox`; an operator passes them on by hand (`npm run outbox`).
+- No production mail provider is contracted (needs approval). Since Phase 10 the outbox is delivered over SMTP (`npm run outbox -- --send`), tested against the local capture server; without SMTP an operator still passes codes on by hand.
 - Two-person operator actions have an API (`/api/v1/platform/admin-actions`) but no screen.
-- `npm run backup:check` proves a dump restores; nothing schedules it and no dump leaves the machine. Off-site storage would be a contract.
+- Since Phase 10 `npm run backup` makes encrypted, restore-verified backups with retention; the schedule is written but not installed, and off-site storage would be a contract.
 - The Content-Security-Policy keeps `'unsafe-inline'` for scripts because Next.js emits inline bootstrap scripts; nonce-based CSP would make every page dynamic.
 - Fixed in passing: a ledger checkpoint recorded the wrong head once the ledger passed 99 entries (ordering by a text column).
 - The beta has not been run with real invitees. Rate limits are per account or per salted client hash (the salt changes daily and is deleted after two days); they do not identify people.

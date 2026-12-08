@@ -49,9 +49,15 @@ Roles: `org_admin` (everything in the org), `caseworker` (cases, deadlines, hold
 | PATCH | `/org/mheg/{id}` | write | `{conditionNo, basis, status: established\|contradicted\|unestablished, criterion?, responsible?, evidence?, evidenceChallenge?, nextReview?, note?}`; before a determination → `409 determine_high_impact_first`; not high-impact → `409 not_high_impact`; every finding is appended to the history |
 | POST | `/org/mheg/{id}/closing` | write | `{question: access\|rule\|next, answer, answeredOn}`; an answered question → `409 already_answered` |
 | GET/POST | `/org/members` | admin | add member with initial password (12+) |
+| POST | `/org/members/invitations` | admin | `{email, displayName, role}`; the member gets an emailed link (7 days) and sets their own password; existing address → `409 email_taken` |
+| POST | `/auth/password-reset` | public | `{email}` → always `202` (no account enumeration); per-client limit |
+| POST | `/auth/password-reset/confirm` | public | `{token, password(12+)}` → `{kind: password_reset\|member_invite}`; every session of the account ends; used or expired → `422 token_invalid` |
+| GET/POST | `/rcs/ai-assist` | member | local AI only (loopback endpoint); `{task: structure\|evidence_candidates\|contribution_candidates\|institution_compare, text, textB?, items?}` → unverified suggestion; not configured → `503 ai_unavailable` |
+| PATCH | `/rcs/ai-assist/{id}` | member (own) | `{status: dismissed\|adopted, adoptedRef}`; adoption needs the reference of the real record |
 | GET | `/org/audit` | admin | `?download=1` → attachment |
 | GET | `/org/stats` | read | aggregates only |
 | GET | `/platform/inbox` | platform_admin | demo requests and report texts |
+| GET | `/health` | public | `{status, db, ai, mode, modeRequested, modeBlockers}` (Phase 10 service mode) |
 
 ## Native apps
 

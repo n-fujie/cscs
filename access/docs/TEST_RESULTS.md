@@ -1,5 +1,19 @@
 # Test results
 
+## v1.0.0-rc.1 (2026-12-08)
+
+| Check | Command | Result |
+|---|---|---|
+| Type check | `npm run typecheck` | pass |
+| Unit + integration tests | `npm test` | **491 / 491 passed** (31 files; the 470 earlier tests unchanged) |
+| Production build | `npm run build` | pass |
+| Backup restore check | `npm run backup:check` | pass (122 tables, ledger 197, 0 mismatches) |
+| Encrypted backup | `npm run backup -- run / restore / prune` | pass; tampered file and wrong key refused; erased account not restored; restored sessions ended |
+| Dependency audit | `npm audit` | 2 moderate (unreachable here; fix not applied, see OPEN_ISSUES) |
+| Browser | in-app browser, desktop and Android emulation | see OPEN_ISSUES "Release candidate"; not physical devices |
+
+## Phase 1 (2026-12-03)
+
 Run on 2026-12-03 against PostgreSQL 17 (local), Node 24.14.1, Next.js 16.5.0.
 
 | Check | Command | Result |
