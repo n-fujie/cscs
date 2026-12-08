@@ -873,3 +873,248 @@ begin
 end $$;
 drop trigger if exists rcs_audit_items_guard on rcs_audit_items;
 create trigger rcs_audit_items_guard before update or delete on rcs_audit_items for each row execute function rcs_audit_items_guard();
+
+-- ===========================================================================
+-- Research Credit Sharing — Phase 2.1: institutional self-revision and closed-beta readiness
+-- ===========================================================================
+
+-- MSOI annotations (Fujie, Multiscale Operational-Shape Index, 27 Nov 2026, §§3–5): an annotation is a
+-- relation between a source record, an inquiry question, a reference target with its boundary and zero or
+-- more interval identifiers. It is distinct from the source and never changes it. "No useful label",
+-- "unresolved" and "not applicable" are separate statuses; a missing annotation is simply no row.
+create table if not exists rcs_msoi_annotations (
+  id uuid primary key default gen_random_uuid(),
+  source_kind text not null check (source_kind in ('work','evidence','attribution','relation_claim')),
+  source_id uuid not null,
+  question text not null,
+  target text not null,
+  target_boundary text not null,       -- included and excluded elements; selection rationale
+  vocabulary text not null default 'MSOI-2026-11-27',
+  labels text[] not null default '{}' check (labels <@ array['MS0','MS1','MS2','MS3','MS4','MS5','MS6','MS7','MS8','MS9','MS10']),
+  primary_label text,
+  status text not null check (status in ('assigned','no_useful_label','unresolved','not_applicable')),
+  basis text,
+  alternatives text[] not null default '{}',
+  confidence text check (confidence in ('low','medium','high')),   -- suitability of the label, not truth of the target claim
+  blind boolean not null default false, -- made without having viewed others' labels for this source
+  annotator_id uuid references rcs_profiles(id) on delete set null,
+  supersedes_id uuid references rcs_msoi_annotations(id) on delete set null,
+  created_at timestamptz not null default now(),
+  check ((status = 'assigned') = (cardinality(labels) > 0)),
+  check (primary_label is null or primary_label = any(labels)),
+  check (status <> 'assigned' or basis is not null)
+);
+create index if not exists rcs_msoi_source on rcs_msoi_annotations(source_kind, source_id);
+
+-- Who has looked at other annotators' labels on a source (an annotation made afterwards is not blind).
+create table if not exists rcs_msoi_views (
+  profile_id uuid not null references rcs_profiles(id) on delete cascade,
+  source_kind text not null,
+  source_id uuid not null,
+  at timestamptz not null default now(),
+  primary key (profile_id, source_kind, source_id)
+);
+
+-- Typed links between annotations (MSOI §5). A link is itself a claim; adjacent indices establish nothing.
+-- An untested link is unresolved; a supported or contradicted link needs the test and its detection limit.
+create table if not exists rcs_msoi_links (
+  id uuid primary key default gen_random_uuid(),
+  from_id uuid not null references rcs_msoi_annotations(id) on delete cascade,
+  to_id uuid not null references rcs_msoi_annotations(id) on delete cascade,
+  relation text not null check (relation in ('constitution','signal_transmission','causal_contribution','representation','normative_qualification','institutional_execution')),
+  temporal_order text not null default 'unknown' check (temporal_order in ('from_first','to_first','overlapping','unknown')),
+  inference_direction text not null default 'unknown' check (inference_direction in ('from_to','to_from','both','none','unknown')),
+  material_influence text not null default 'unknown' check (material_influence in ('from_to','to_from','both','none','unknown')),
+  authorization_direction text not null default 'unknown' check (authorization_direction in ('from_to','to_from','both','none','unknown')),
+  status text not null default 'unresolved' check (status in ('supported','contradicted','unresolved','not_observed','not_applicable')),
+  test_description text,
+  detection_limit text,
+  evidence text,
+  created_by uuid references rcs_profiles(id) on delete set null,
+  created_at timestamptz not null default now(),
+  check (from_id <> to_id),
+  check (status not in ('supported','contradicted') or (test_description is not null and detection_limit is not null))
+);
+
+create or replace function rcs_msoi_guard() returns trigger language plpgsql as $$
+begin
+  if coalesce(current_setting('rcs.allow_erasure', true), '') <> 'on' then
+    raise exception '% is append-only: add a superseding record instead', tg_table_name using errcode = '23514';
+  end if;
+  return coalesce(new, old);
+end $$;
+drop trigger if exists rcs_msoi_annotations_guard on rcs_msoi_annotations;
+create trigger rcs_msoi_annotations_guard before update or delete on rcs_msoi_annotations for each row execute function rcs_msoi_guard();
+
+-- Guarantor protection: what the guarantor actually gives, recorded separately and by the guarantor.
+create table if not exists rcs_guarantor_activity (
+  id uuid primary key default gen_random_uuid(),
+  pledge_id uuid not null references rcs_guarantee_pledges(id) on delete cascade,
+  guarantor_id uuid not null references rcs_profiles(id) on delete cascade,
+  period_start date not null,
+  period_end date not null,
+  hours numeric(6,1) not null default 0 check (hours between 0 and 744),
+  resources text,                      -- non-monetary: instrument time, data, equipment, space
+  resource_units numeric(8,1) check (resource_units >= 0),
+  verification_tasks int not null default 0 check (verification_tasks between 0 and 1000),
+  note text,
+  acknowledged_at timestamptz,         -- the beneficiary acknowledges the work (recognition)
+  acknowledged_note text,
+  created_at timestamptz not null default now(),
+  check (period_end >= period_start)
+);
+create index if not exists rcs_gact_guarantor on rcs_guarantor_activity(guarantor_id, period_start);
+alter table rcs_profiles add column if not exists guarantor_resting_until timestamptz;
+
+-- Opportunity allocation: time-limited holding, reserved newcomer places, a cap on guarantee places,
+-- first-come or lottery allocation, and recorded capacity changes.
+alter table rcs_opportunities add column if not exists term_days int check (term_days between 1 and 3650);
+alter table rcs_opportunities add column if not exists newcomer_places int not null default 0 check (newcomer_places >= 0);
+alter table rcs_opportunities add column if not exists guarantee_places int check (guarantee_places >= 0);
+alter table rcs_opportunities add column if not exists allocation text not null default 'first_come' check (allocation in ('first_come','lottery'));
+alter table rcs_participations add column if not exists active_until timestamptz;
+alter table rcs_participations add column if not exists newcomer boolean not null default false;
+do $$ begin
+  alter table rcs_participations drop constraint if exists rcs_participations_status_check;
+  alter table rcs_participations add constraint rcs_participations_status_check check (status in ('applied','reserved','active','paused','left','declined','not_drawn'));
+end $$;
+create table if not exists rcs_opportunity_draws (
+  id uuid primary key default gen_random_uuid(),
+  opportunity_id uuid not null references rcs_opportunities(id) on delete cascade,
+  seed text not null,                  -- published with the result, so anyone can recompute the order
+  places int not null,
+  order_ids uuid[] not null,
+  drawn_ids uuid[] not null,
+  drawn_by uuid references rcs_profiles(id) on delete set null,
+  at timestamptz not null default now()
+);
+create table if not exists rcs_capacity_changes (
+  id bigserial primary key,
+  opportunity_id uuid not null references rcs_opportunities(id) on delete cascade,
+  from_capacity int not null,
+  to_capacity int not null,
+  reason text not null,
+  changed_by uuid references rcs_profiles(id) on delete set null,
+  at timestamptz not null default now()
+);
+
+-- Dependencies of research production (kept separate from RDT). Lower dependence on an owner's decision is
+-- recorded apart from whether the material resource is still needed: one never implies the other.
+create table if not exists rcs_dependencies (
+  id uuid primary key default gen_random_uuid(),
+  subject_id uuid not null references rcs_profiles(id) on delete cascade,
+  work_id uuid references rcs_works(id) on delete set null,
+  resource_kind text not null check (resource_kind in ('material','compute','equipment','facility','data','energy','institution','funding_owner','platform_owner')),
+  provider text,
+  description text not null,
+  material_need text not null check (material_need in ('needed','reduced','not_needed','unknown')),
+  owner_dependence text not null check (owner_dependence in ('owner_decides','negotiated','shared_governance','self_governed','not_applicable','unknown')),
+  substitutes text,
+  evidence_level text not null check (evidence_level in ('A_documented','B_structural_inference','C_withheld')),
+  visibility text not null default 'private' check (visibility in ('private','members')),
+  observed_at date,
+  created_at timestamptz not null default now()
+);
+
+-- Independent timestamp tokens: what was checked, separately from what was asserted.
+alter table rcs_evidence add column if not exists ts_check_status text not null default 'not_checked'
+  check (ts_check_status in ('not_checked','imprint_matches','imprint_mismatch','unparseable','signature_verified','signature_failed'));
+alter table rcs_evidence add column if not exists ts_check_detail jsonb;
+alter table rcs_evidence add column if not exists ts_checked_at timestamptz;
+
+-- Governance: a voter may declare being directly affected; adoption then also needs the affected voters' consent.
+alter table rcs_votes add column if not exists affected boolean not null default false;
+
+-- Closed beta: email verification, consent, sessions.
+alter table users add column if not exists email_verified_at timestamptz;
+create table if not exists rcs_email_tokens (
+  token_hash text primary key,
+  user_id uuid not null references users(id) on delete cascade,
+  purpose text not null check (purpose in ('verify_email')),
+  expires_at timestamptz not null,
+  used_at timestamptz,
+  created_at timestamptz not null default now()
+);
+-- No mail provider is connected. Messages wait here; the operator delivers them by hand (npm run outbox).
+create table if not exists rcs_outbox (
+  id bigserial primary key,
+  to_address text not null,
+  subject text not null,
+  body text not null,
+  created_at timestamptz not null default now(),
+  delivered_at timestamptz
+);
+create table if not exists rcs_consents (
+  id uuid primary key default gen_random_uuid(),
+  profile_id uuid not null references rcs_profiles(id) on delete cascade,
+  version text not null,
+  scopes jsonb not null,
+  given_at timestamptz not null default now(),
+  withdrawn_at timestamptz
+);
+create index if not exists rcs_consents_profile on rcs_consents(profile_id, given_at desc);
+alter table sessions add column if not exists last_seen_at timestamptz not null default now();
+alter table sessions add column if not exists user_agent text;
+-- A change of role, account status or password ends every session of that account.
+create or replace function rcs_session_revoke() returns trigger language plpgsql as $$
+begin
+  if old.role is distinct from new.role or old.disabled is distinct from new.disabled or old.password_hash is distinct from new.password_hash then
+    delete from sessions where user_id = new.id;
+  end if;
+  return new;
+end $$;
+drop trigger if exists rcs_session_revoke on users;
+create trigger rcs_session_revoke after update on users for each row execute function rcs_session_revoke();
+alter table rcs_invitations add column if not exists revoked_at timestamptz;
+
+-- Ledger checkpoints: the head of the chain, exported for members to keep outside this database.
+create table if not exists rcs_ledger_checkpoints (
+  id uuid primary key default gen_random_uuid(),
+  seq bigint not null,
+  head_hash text not null,
+  entries bigint not null,
+  created_by uuid references rcs_profiles(id) on delete set null,
+  created_at timestamptz not null default now()
+);
+
+-- Two-person rule for operator actions on accounts (role changes, disabling). The database records which
+-- approved action, if any, a change belongs to; changes without one are shown as unapproved.
+create table if not exists rcs_admin_actions (
+  id uuid primary key default gen_random_uuid(),
+  action text not null check (action in ('grant_platform_admin','revoke_platform_admin','disable_account','enable_account')),
+  target_email text not null,
+  reason text not null,
+  proposed_by text not null,
+  approved_by text,
+  approved_at timestamptz,
+  executed_at timestamptz,
+  created_at timestamptz not null default now(),
+  check (approved_by is null or approved_by <> proposed_by)
+);
+create or replace function rcs_admin_actions_guard() returns trigger language plpgsql as $$
+begin
+  if tg_op = 'DELETE' then raise exception 'rcs_admin_actions is append-only' using errcode = '23514'; end if;
+  if old.action is distinct from new.action or old.target_email is distinct from new.target_email or old.reason is distinct from new.reason
+     or old.proposed_by is distinct from new.proposed_by or (old.approved_by is not null and old.approved_by is distinct from new.approved_by)
+     or (old.executed_at is not null and old.executed_at is distinct from new.executed_at) then
+    raise exception 'rcs_admin_actions: only approval and execution may be added' using errcode = '23514';
+  end if;
+  return new;
+end $$;
+drop trigger if exists rcs_admin_actions_guard on rcs_admin_actions;
+create trigger rcs_admin_actions_guard before update or delete on rcs_admin_actions for each row execute function rcs_admin_actions_guard();
+alter table rcs_privilege_log add column if not exists admin_action_id uuid;
+create or replace function rcs_privilege_watch() returns trigger language plpgsql as $$
+declare act uuid;
+begin
+  begin act := nullif(current_setting('rcs.admin_action', true), '')::uuid; exception when others then act := null; end;
+  if tg_op = 'INSERT' then
+    if new.role in ('platform_admin','rcs_member') then
+      insert into rcs_privilege_log (user_id, old_role, new_role, old_disabled, new_disabled, admin_action_id) values (new.id, null, new.role, null, new.disabled, act);
+    end if;
+  elsif (old.role is distinct from new.role or old.disabled is distinct from new.disabled)
+        and (old.role in ('platform_admin','rcs_member') or new.role in ('platform_admin','rcs_member')) then
+    insert into rcs_privilege_log (user_id, old_role, new_role, old_disabled, new_disabled, admin_action_id) values (new.id, old.role, new.role, old.disabled, new.disabled, act);
+  end if;
+  return new;
+end $$;

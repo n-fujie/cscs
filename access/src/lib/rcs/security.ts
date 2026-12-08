@@ -38,14 +38,21 @@ export async function createInvitation(meId: string, userId: string, note: strin
 }
 
 export async function myInvitations(meId: string) {
-  return q(`select i.id, i.note, i.expires_at, i.used_at, p.handle used_by_handle, i.created_at from rcs_invitations i left join rcs_profiles p on p.id = i.used_by where i.inviter_id = $1 order by i.created_at desc`, [meId]);
+  return q(`select i.id, i.note, i.expires_at, i.used_at, i.revoked_at, p.handle used_by_handle, i.created_at from rcs_invitations i left join rcs_profiles p on p.id = i.used_by where i.inviter_id = $1 order by i.created_at desc`, [meId]);
 }
 
-/** Inside the signup transaction: claims the code (single use) and returns the inviter. */
+/** The inviter withdraws an unused invitation. A used or expired one cannot be revoked (nothing to revoke). */
+export async function revokeInvitation(meId: string, userId: string, id: string) {
+  const r = await q(`update rcs_invitations set revoked_at = now() where id = $1 and inviter_id = $2 and used_at is null and revoked_at is null returning id`, [id, meId]);
+  if (!r.length) throw new ApiError(404, "not_found");
+  await audit({ actorId: userId, orgId: null, action: "rcs.invite.revoke", targetType: "rcs_invitation", targetId: id });
+}
+
+/** Inside the signup transaction: claims the code (single use, row-locked) and returns the inviter. */
 export async function claimInvitation(c: PoolClient, code: string | null): Promise<{ id: string; inviter: string | null }> {
   if (!code) throw new ApiError(403, "invitation_required");
   const r = await c.query<{ id: string; inviter_id: string | null }>(
-    `select id, inviter_id from rcs_invitations where code_hash = $1 and used_at is null and expires_at > now() for update`, [hashCode(code)]);
+    `select id, inviter_id from rcs_invitations where code_hash = $1 and used_at is null and revoked_at is null and expires_at > now() for update`, [hashCode(code)]);
   if (!r.rows[0]) throw new ApiError(403, "invitation_invalid");
   return { id: r.rows[0].id, inviter: r.rows[0].inviter_id };
 }
@@ -92,15 +99,21 @@ export async function rateLimit(kind: keyof typeof LIMITS, who: string) {
 
 /** What members can check about administrative power and the integrity of the record. */
 export async function transparency() {
-  const [admins, log, ledger, mode] = await Promise.all([
+  const [admins, log, ledger, mode, actions, checkpoints, outbox] = await Promise.all([
     q1<{ n: number }>(`select count(*)::int n from users where role = 'platform_admin' and disabled = false`),
-    q<{ id: string; old_role: string | null; new_role: string | null; old_disabled: boolean | null; new_disabled: boolean | null; db_user: string; at: Date; handle: string | null }>(
-      `select l.id::text, l.old_role, l.new_role, l.old_disabled, l.new_disabled, l.db_user, l.at, p.handle
+    q<{ id: string; old_role: string | null; new_role: string | null; old_disabled: boolean | null; new_disabled: boolean | null; db_user: string; at: Date; handle: string | null; approved: boolean }>(
+      `select l.id::text, l.old_role, l.new_role, l.old_disabled, l.new_disabled, l.db_user, l.at, p.handle,
+              exists (select 1 from rcs_admin_actions a where a.id = l.admin_action_id and a.approved_by is not null) approved
          from rcs_privilege_log l left join rcs_profiles p on p.user_id = l.user_id
         where l.old_role = 'platform_admin' or l.new_role = 'platform_admin' or l.old_disabled is distinct from l.new_disabled or l.old_role is distinct from l.new_role
         order by l.id desc limit 100`),
     q1<{ n: number; head: string | null }>(`select count(*)::int n, (select entry_hash from rcs_ledger order by seq desc limit 1) head from rcs_ledger`),
     Promise.resolve(signupMode()),
+    q<{ id: string; action: string; proposed_by: string; approved_by: string | null; executed_at: Date | null; created_at: Date }>(
+      `select id, action, proposed_by, approved_by, executed_at, created_at from rcs_admin_actions order by created_at desc limit 50`),
+    q<{ seq: string; head_hash: string; entries: number; created_at: Date; handle: string | null }>(
+      `select c.seq::text, c.head_hash, c.entries, c.created_at, p.handle from rcs_ledger_checkpoints c left join rcs_profiles p on p.id = c.created_by order by c.created_at desc limit 20`),
+    q1<{ n: number }>(`select count(*)::int n from rcs_outbox where delivered_at is null`),
   ]);
   return {
     platformAdmins: admins?.n ?? 0,
@@ -108,12 +121,134 @@ export async function transparency() {
     privilegeChanges: log,
     ledger: { entries: ledger?.n ?? 0, head: ledger?.head ?? null },
     signupMode: mode,
+    betaGates: betaGatesOn(),
+    adminActions: actions,
+    unapprovedPrivilegeChanges: log.filter((l) => l.old_role !== null && !l.approved).length,
+    checkpoints,
+    outboxWaiting: outbox?.n ?? 0,
+    sessionPolicy: { hours: 8, idleMinutes: 120, endsOnRoleOrPasswordChange: true },
+    backups: { configured: false, note: "This research build makes no backups. A backup and restore-check procedure is planned for the invitation-only beta (Phase 9)." },
     rateLimits: LIMITS,
     limits: [
       "noindex / noai / noimageai headers and robots tags ask crawlers and AI developers not to index or train on these pages. They are requests that well-behaved parties honour; they do not technically prevent copying or collection by anyone who ignores them.",
       "A database administrator can read and change rows directly. Changes to ledgered records are detected by the ledger check; changes of role or account status are logged by a database trigger. Neither can stop a superuser who disables the triggers.",
-      "Deleting an account removes or anonymises records in this database. Copies already made by others, and backups kept by the operator until they roll over, are not recalled.",
+      "Deleting an account removes or anonymises records in this database. Copies already made by others are not recalled.",
+      "The database records whether a role or account-status change belonged to an approved two-person action. No tool for proposing and approving such actions exists yet, so every change shown here is currently unapproved; a database superuser can always make changes, and this only shows them.",
+      "No mail provider is connected and email confirmation is not yet available; codes that are created wait in a local outbox.",
       "Rate limits are per account or per client address. Addresses can be shared or changed; the limits slow abuse, they do not identify people.",
     ],
   };
+}
+
+// ---------- closed beta: email verification and consent ----------
+
+/**
+ * RCS_BETA_GATES: "on" requires a verified email address and current consent before a member can act on
+ * shared records (verify, vote, pledge, open audits, join opportunities, register works …). Reading,
+ * exporting, deleting the account, giving or withdrawing consent and managing sessions are never gated:
+ * leaving must always be possible.
+ *
+ * NOT FINISHED (deferred to Phase 9, invitation-only beta): no route or page yet lets a member confirm
+ * an email address or give consent, so the gates are off unless explicitly switched on. Switching them
+ * on now would block every write.
+ */
+export function betaGatesOn() {
+  return process.env.RCS_BETA_GATES === "on";
+}
+
+export const CONSENT_VERSION = "rcs-closed-beta-2026-12";
+export const CONSENT_SCOPES = {
+  records: "My contributions, evidence descriptions and hashes, verifications and votes are stored in this research build and shown to other members as each record's visibility allows.",
+  verification: "Other members may verify, contest or answer my records; disagreements are recorded, never settled automatically.",
+  research: "Optional: aggregate, de-identified counts may be used to evaluate this closed beta. Never individual records, never outside the project.",
+};
+
+const tokenHash = (t: string) => createHash("sha256").update(`rcs-email:${t}`).digest("hex");
+
+/**
+ * Creates an email verification token. No mail provider is connected to this build: the message is
+ * placed in rcs_outbox. No delivery tool exists yet (Phase 9). The token is stored hashed.
+ */
+export async function issueEmailVerification(c: PoolClient | null, userId: string, email: string) {
+  const token = randomBytes(24).toString("base64url");
+  const run = (sql: string, p: unknown[]) => (c ? c.query(sql, p) : q(sql, p));
+  await run(`insert into rcs_email_tokens (token_hash, user_id, purpose, expires_at) values ($1,$2,'verify_email', now() + interval '3 days')`, [tokenHash(token), userId]);
+  await run(`insert into rcs_outbox (to_address, subject, body) values ($1,$2,$3)`, [email, "CSCS research build: confirm your email address",
+    `Enter this code on the onboarding page within 3 days:\n\n${token}\n\nIf you did not sign up, ignore this message.`]);
+  return token;
+}
+
+export async function verifyEmail(userId: string, token: string) {
+  const r = await q(`update rcs_email_tokens set used_at = now() where token_hash = $1 and user_id = $2 and purpose = 'verify_email' and used_at is null and expires_at > now() returning user_id`, [tokenHash(token), userId]);
+  if (!r.length) throw new ApiError(422, "token_invalid");
+  await q(`update users set email_verified_at = coalesce(email_verified_at, now()) where id = $1`, [userId]);
+  await audit({ actorId: userId, orgId: null, action: "rcs.email.verified", targetType: "user", targetId: userId });
+}
+
+export async function resendVerification(userId: string) {
+  const u = await q1<{ email: string; verified: boolean }>(`select email, email_verified_at is not null verified from users where id = $1`, [userId]);
+  if (!u || u.verified) throw new ApiError(409, "already_verified");
+  const recent = await q1<{ n: number }>(`select count(*)::int n from rcs_email_tokens where user_id = $1 and created_at > now() - interval '1 hour'`, [userId]);
+  if ((recent?.n ?? 0) >= 3) throw new ApiError(429, "rate_limited", undefined, { retryAfterSeconds: 3600 });
+  await issueEmailVerification(null, userId, u.email);
+}
+
+export async function giveConsent(meId: string, userId: string, version: string, scopes: Record<string, boolean>) {
+  if (version !== CONSENT_VERSION) throw new ApiError(409, "consent_version_changed", undefined, { current: CONSENT_VERSION });
+  await q(`update rcs_consents set withdrawn_at = now() where profile_id = $1 and withdrawn_at is null`, [meId]);
+  await q(`insert into rcs_consents (profile_id, version, scopes) values ($1,$2,$3)`, [meId, version, JSON.stringify(scopes)]);
+  await audit({ actorId: userId, orgId: null, action: "rcs.consent.give", targetType: "rcs_profile", targetId: meId, detail: { version } });
+}
+
+/** Withdrawing consent stops further participation. Records stay until the member deletes the account. */
+export async function withdrawConsent(meId: string, userId: string) {
+  await q(`update rcs_consents set withdrawn_at = now() where profile_id = $1 and withdrawn_at is null`, [meId]);
+  await audit({ actorId: userId, orgId: null, action: "rcs.consent.withdraw", targetType: "rcs_profile", targetId: meId });
+}
+
+export async function onboardingState(meId: string, userId: string) {
+  const r = await q1<{ verified: Date | null; consent: { version: string; scopes: Record<string, boolean>; given_at: Date } | null; works: number; verifications: number }>(
+    `select u.email_verified_at verified,
+            (select json_build_object('version', c.version, 'scopes', c.scopes, 'given_at', c.given_at) from rcs_consents c where c.profile_id = $1 and c.withdrawn_at is null order by c.given_at desc limit 1) consent,
+            (select count(*)::int from rcs_works w where w.owner_id = $1) works,
+            (select count(*)::int from rcs_verifications v where v.verifier_id = $1) verifications
+       from users u where u.id = $2`, [meId, userId]);
+  const consentCurrent = r?.consent?.version === CONSENT_VERSION;
+  return { gates: betaGatesOn(), emailVerified: !!r?.verified, consent: r?.consent ?? null, consentCurrent, consentVersion: CONSENT_VERSION, scopes: CONSENT_SCOPES, works: r?.works ?? 0, verifications: r?.verifications ?? 0, canParticipate: !betaGatesOn() || (!!r?.verified && consentCurrent) };
+}
+
+/** Throws unless the member may act on shared records (see betaGatesOn). */
+export async function assertParticipant(meId: string, userId: string) {
+  if (!betaGatesOn()) return;
+  const r = await q1<{ verified: boolean; consent: boolean }>(
+    `select u.email_verified_at is not null verified, exists (select 1 from rcs_consents c where c.profile_id = $1 and c.version = $3 and c.withdrawn_at is null) consent from users u where u.id = $2`,
+    [meId, userId, CONSENT_VERSION]);
+  if (!r?.verified) throw new ApiError(403, "email_not_verified");
+  if (!r.consent) throw new ApiError(403, "consent_required");
+}
+
+// ---------- ledger checkpoints ----------
+
+/**
+ * A checkpoint is the ledger head (sequence, hash, number of entries) at a moment. Members keep the
+ * exported checkpoint outside this database (their own files, a message, a printed note); later,
+ * anyone can check that the ledger still contains that exact entry, which detects history rewritten
+ * before the checkpoint. It does not prevent rewriting, and it says nothing about entries added later.
+ */
+export async function createCheckpoint(meId: string, userId: string) {
+  const h = await q1<{ seq: string; entry_hash: string; n: number }>(`select seq::text, entry_hash, (select count(*)::int from rcs_ledger) n from rcs_ledger order by seq desc limit 1`);
+  if (!h) throw new ApiError(409, "ledger_empty");
+  const r = await q<{ id: string; created_at: Date }>(`insert into rcs_ledger_checkpoints (seq, head_hash, entries, created_by) values ($1,$2,$3,$4) returning id, created_at`, [h.seq, h.entry_hash, h.n, meId]);
+  await audit({ actorId: userId, orgId: null, action: "rcs.ledger.checkpoint", targetType: "rcs_ledger_checkpoint", targetId: r[0].id });
+  return { kind: "rcs-ledger-checkpoint", seq: Number(h.seq), headHash: h.entry_hash, entries: h.n, createdAt: r[0].created_at,
+    howToCheck: "Compare with the entry of this sequence number in a later ledger export (verifyCheckpoint() does this; no public route yet)." };
+}
+
+/** Checks a checkpoint kept outside the database against the current ledger. */
+export async function verifyCheckpoint(cp: { seq: number; headHash: string; entries: number }) {
+  const e = await q1<{ entry_hash: string }>(`select entry_hash from rcs_ledger where seq = $1`, [cp.seq]);
+  const before = await q1<{ n: number }>(`select count(*)::int n from rcs_ledger where seq <= $1`, [cp.seq]);
+  const present = !!e, sameHash = e?.entry_hash === cp.headHash, sameCount = before?.n === cp.entries;
+  return { present, sameHash, sameCountUpToCheckpoint: sameCount, consistent: present && sameHash && sameCount,
+    note: present && sameHash && sameCount ? "The ledger still contains this checkpoint, with the same number of entries up to it." : "The ledger no longer matches this checkpoint: entries up to it were changed, removed or reordered." };
 }

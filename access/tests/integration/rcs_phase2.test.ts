@@ -437,6 +437,11 @@ describe("security", () => {
   it("logs privilege changes in the database and shows them to members; the log cannot be edited", async () => {
     await q(`update users set role = 'platform_admin' where email = 'p2-hy@p2.test'`);
     await q(`update users set role = 'rcs_member' where email = 'p2-hy@p2.test'`);
+    // A role change ends the member's sessions; the old cookie no longer works and they sign in again.
+    expect((await as("p2-hy", Transparency)).status).toBe(401);
+    const relogin = await callM(Login, { body: { email: "p2-hy@p2.test", password: PW } });
+    ck["p2-hy"] = (relogin.res.headers.get("set-cookie") ?? "").split(";")[0];
+    expect((await as("p2-hy", Transparency)).status).toBe(200);
     const t = (await as("p2-cy", Transparency)).json;
     expect(t.privilegeChanges.some((l: { handle: string; new_role: string }) => l.handle === "p2-hy" && l.new_role === "platform_admin")).toBe(true);
     expect(t.limits.join(" ")).toMatch(/do not technically prevent/);

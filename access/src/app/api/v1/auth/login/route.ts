@@ -6,7 +6,7 @@ import { audit } from "@/lib/audit";
 
 export const POST = route(async (req: NextRequest) => {
   const { email, password } = await parseBody(req, LoginSchema);
-  const r = await login(email, password);
+  const r = await login(email, password, req.headers.get("user-agent"));
   if (!r.ok) return json({ error: r.reason }, r.reason === "locked" ? 423 : 401);
   await audit({ actorId: r.user.id, orgId: r.user.orgId, action: "auth.login" });
   const res = json({ user: { displayName: r.user.displayName, role: r.user.role, orgName: r.user.orgName } });

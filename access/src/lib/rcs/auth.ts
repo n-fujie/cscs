@@ -5,6 +5,7 @@ import { q1 } from "@/lib/db";
 import { ApiError, requireUser } from "@/lib/http";
 import { currentUser, type SessionUser } from "@/lib/auth/session";
 import type { Lang } from "@/lib/i18n";
+import { assertParticipant } from "./security";
 
 export type Profile = { id: string; handle: string; display_name: string; affiliation: string | null; orcid: string | null; bio: string | null; data_kind: string; created_at: string };
 
@@ -12,12 +13,18 @@ export async function profileForUser(userId: string): Promise<Profile | null> {
   return q1<Profile>(`select id, handle, display_name, affiliation, orcid, bio, data_kind, created_at from rcs_profiles where user_id = $1 and deleted_at is null`, [userId]);
 }
 
-/** An RCS member with a live profile. Other roles (including the platform operator) get 403. */
-export async function requireMember(req: NextRequest): Promise<{ user: SessionUser; me: Profile }> {
+/**
+ * An RCS member with a live profile. Other roles (including the platform operator) get 403. Requests
+ * that change shared records also pass the closed-beta gates (verified email, current consent);
+ * routes that must always work — consent, email verification, sessions, export and deletion — pass
+ * { gate: false }.
+ */
+export async function requireMember(req: NextRequest, opts: { gate?: boolean } = {}): Promise<{ user: SessionUser; me: Profile }> {
   const user = await requireUser(req);
   if (user.role !== "rcs_member") throw new ApiError(403, "rcs_members_only");
   const me = await profileForUser(user.id);
   if (!me) throw new ApiError(403, "no_profile");
+  if (req.method !== "GET" && opts.gate !== false) await assertParticipant(me.id, user.id);
   return { user, me };
 }
 

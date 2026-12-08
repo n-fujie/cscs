@@ -31,6 +31,17 @@ Details in [RCS.md](RCS.md) §2 and §6.
 - Simulator results are synthetic and its parameters are not fitted to data.
 - Not built: external research infrastructure, automated similarity detection, any money or financial guarantee.
 
+## Closed-beta security (started, not finished — deferred to Phase 9)
+
+Schema and library code exist; the parts below are not wired up, so they are not counted as working.
+
+- Email verification and consent (`RCS_BETA_GATES`): no route or page lets a member confirm an address or give consent. The gates are therefore off unless `RCS_BETA_GATES=on`; switching them on now blocks every write.
+- Two-person approval of role changes (`rcs_admin_actions`): table and trigger exist; no tool proposes or approves actions.
+- Outbox delivery, backups and restore checks: no scripts exist.
+- Ledger checkpoints: `createCheckpoint` / `verifyCheckpoint` exist; no route.
+- Session list and revocation, invitation revocation: library functions only, no route.
+- Working: idle-session expiry (120 min) and ending all sessions when a role or password changes (database trigger, tested).
+
 ## Not verified
 
 - Operator details and contact address for the privacy policy (not supplied).

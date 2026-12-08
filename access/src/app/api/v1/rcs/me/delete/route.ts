@@ -7,7 +7,7 @@ import { deleteAccount } from "@/lib/rcs/privacy";
 import { rjson } from "@/lib/rcs/http";
 
 export const POST = route(async (req: NextRequest) => {
-  const { user, me } = await requireMember(req);
+  const { user, me } = await requireMember(req, { gate: false });
   await parseBody(req, DeleteAccountSchema);
   const res = rjson(await deleteAccount(me.id, user.id));
   res.cookies.delete(SESSION_COOKIE);

@@ -7,6 +7,7 @@ import { canSeeWork } from "./auth";
 import { record } from "./ledger";
 import { fromSnapshot } from "./params";
 import { summarise, type Summary } from "./verification";
+import { checkTimestamp } from "./timestamp";
 import { ownedWork, visibleWork } from "./works";
 import type { AttributionSchema, RelationClaimSchema } from "./validation";
 
@@ -123,7 +124,7 @@ export type Facet = { facet: string; state: string; detail: string };
  * Pure. Splits what an evidence record shows into six facts. An unverified independent timestamp is
  * never shown as verified, and nothing here establishes authorship.
  */
-export function evidenceFacets(e: { sha256: string | null; recorded_at: string | Date; ts_authority: string | null; ts_value: string | Date | null; ts_checked: boolean },
+export function evidenceFacets(e: { sha256: string | null; recorded_at: string | Date; ts_authority: string | null; ts_value: string | Date | null; ts_checked: boolean; ts_check_status?: string | null; ts_check_detail?: { info?: { genTime?: string }; caSha256?: string } | null },
   versions: string[], possession: { matched: boolean; checked_at: string | Date }[], authorshipSupported: boolean): Facet[] {
   const held = possession.filter((p) => p.matched);
   return [
@@ -131,14 +132,31 @@ export function evidenceFacets(e: { sha256: string | null; recorded_at: string |
     { facet: "possession", state: held.length ? "shown_at_check" : "not_shown", detail: held.length ? `A member presented a file with a matching hash at ${new Date(held[held.length - 1].checked_at).toISOString()}. That shows holding at that time only.` : "Nobody has presented a matching file since registration." },
     { facet: "match_with_original", state: !e.sha256 ? "not_applicable" : versions.includes(e.sha256) ? "matches_registered_version" : "no_registered_version_matches", detail: "Compared with the work's registered versions only." },
     { facet: "registration_time", state: "server_time", detail: `Recorded by the CSCS server at ${new Date(e.recorded_at).toISOString()}.` },
-    { facet: "independent_timestamp", state: !e.ts_authority ? "none" : e.ts_checked ? "verified" : "asserted_not_verified", detail: !e.ts_authority ? "No independent timestamp." : e.ts_checked ? "Verified." : `Submitted as issued by ${e.ts_authority}${e.ts_value ? ` at ${new Date(e.ts_value).toISOString()}` : ""}. CSCS has not verified it.` },
+    independentTimestamp(e),
     { facet: "authorship", state: authorshipSupported ? "separately_supported" : "not_established", detail: authorshipSupported ? "A separate legal-authorship attribution on this work is supported by independent verifiers." : "Holding a file, a hash and a time do not establish authorship." },
   ];
 }
 
+/**
+ * Pure. The independent timestamp facet. "Verified" only after an operator checked the token's signature
+ * against a CA certificate (scripts/verify-timestamp.mts). A token whose hash matches is shown as exactly
+ * that: issued for this hash, signature not checked.
+ */
+function independentTimestamp(e: Parameters<typeof evidenceFacets>[0]): Facet {
+  const st = e.ts_check_status ?? "not_checked";
+  const claimed = e.ts_authority ? `Submitted as issued by ${e.ts_authority}${e.ts_value ? ` at ${new Date(e.ts_value).toISOString()}` : ""}.` : "A token was submitted.";
+  if (!e.ts_authority && st === "not_checked") return { facet: "independent_timestamp", state: "none", detail: "No independent timestamp." };
+  if (e.ts_checked && st === "signature_verified") return { facet: "independent_timestamp", state: "verified", detail: `${claimed} Signature checked by an operator against CA certificate ${e.ts_check_detail?.caSha256?.slice(0, 16) ?? "?"}….` };
+  if (st === "imprint_matches") return { facet: "independent_timestamp", state: "token_matches_hash", detail: `${claimed} The token was issued for this hash${e.ts_check_detail?.info?.genTime ? ` at ${e.ts_check_detail.info.genTime}` : ""}. Its signature has not been verified.` };
+  if (st === "imprint_mismatch") return { facet: "independent_timestamp", state: "token_hash_mismatch", detail: `${claimed} The token was issued for a different hash.` };
+  if (st === "unparseable") return { facet: "independent_timestamp", state: "token_unreadable", detail: `${claimed} The token could not be read.` };
+  if (st === "signature_failed") return { facet: "independent_timestamp", state: "signature_failed", detail: `${claimed} The signature check failed.` };
+  return { facet: "independent_timestamp", state: "asserted_not_verified", detail: `${claimed} CSCS has not verified it.` };
+}
+
 export async function evidenceFacetsFor(meId: string, evidenceId: string) {
-  const e = await q1<{ id: string; work_id: string; sha256: string | null; recorded_at: string; ts_authority: string | null; ts_value: string | null; ts_checked: boolean }>(
-    `select e.id, e.work_id, e.sha256, e.recorded_at, e.ts_authority, e.ts_value, e.ts_checked from rcs_evidence e join rcs_works w on w.id = e.work_id
+  const e = await q1<{ id: string; work_id: string; sha256: string | null; recorded_at: string; ts_authority: string | null; ts_value: string | null; ts_checked: boolean; ts_check_status: string; ts_check_detail: null }>(
+    `select e.id, e.work_id, e.sha256, e.recorded_at, e.ts_authority, e.ts_value, e.ts_checked, e.ts_check_status, e.ts_check_detail from rcs_evidence e join rcs_works w on w.id = e.work_id
       where e.id = $2 and (e.owner_id = $1 or w.owner_id = $1 or (e.visibility in ('members','public') and ${canSeeWork("w", 1)}))`, [meId, evidenceId]);
   if (!e) throw new ApiError(404, "not_found");
   const versions = (await q<{ sha256: string }>(`select sha256 from rcs_work_versions where work_id = $1`, [e.work_id])).map((v) => v.sha256);
@@ -153,3 +171,14 @@ export async function recordPossession(meId: string, workId: string, sha256: str
 }
 
 export { ownedWork };
+
+/** The evidence owner asks CSCS to compare the stored token's imprint with the evidence hash. */
+export async function checkEvidenceTimestamp(meId: string, userId: string, evidenceId: string) {
+  const e = await q1<{ id: string; sha256: string | null; ts_token: string | null; owner_id: string | null }>(`select id, sha256, ts_token, owner_id from rcs_evidence where id = $1`, [evidenceId]);
+  if (!e || e.owner_id !== meId) throw new ApiError(404, "not_found");
+  if (!e.ts_token) throw new ApiError(422, "no_timestamp_token");
+  const r = checkTimestamp(e.sha256, e.ts_token);
+  await q(`update rcs_evidence set ts_check_status = $2, ts_check_detail = $3, ts_checked_at = now() where id = $1 and ts_check_status not in ('signature_verified','signature_failed')`, [evidenceId, r.status, JSON.stringify(r)]);
+  await audit({ actorId: userId, orgId: null, action: "rcs.evidence.timestamp_check", targetType: "rcs_evidence", targetId: evidenceId, detail: { status: r.status } });
+  return r;
+}

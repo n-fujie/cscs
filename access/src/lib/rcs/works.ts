@@ -7,7 +7,7 @@ import { ApiError } from "@/lib/http";
 import { hashPassword } from "@/lib/auth/password";
 import { canSeeEvidence, canSeeWork } from "./auth";
 import { record } from "./ledger";
-import { claimInvitation } from "./security";
+import { claimInvitation, issueEmailVerification } from "./security";
 import type { AiUsageSchema, ContributionActionSchema, ContributionSchema, EntitySchema, EvidenceSchema, ProfileUpdateSchema, RelationSchema, SignupSchema, VersionSchema, WorkSchema } from "./validation";
 
 type In<T extends z.ZodType> = z.infer<T>;
@@ -22,6 +22,8 @@ export async function signup(s: In<typeof SignupSchema>, mode: "invite" | "open"
     const u = await c.query<{ id: string }>(`insert into users (email, password_hash, display_name, role) values ($1,$2,$3,'rcs_member') returning id`, [s.email, hash, s.displayName]);
     const p = await c.query<{ id: string }>(`insert into rcs_profiles (user_id, handle, display_name, affiliation, invited_by) values ($1,$2,$3,$4,$5) returning id`, [u.rows[0].id, s.handle, s.displayName, s.affiliation, inv?.inviter ?? null]);
     if (inv) await c.query(`update rcs_invitations set used_by = $2, used_at = now() where id = $1`, [inv.id, p.rows[0].id]);
+    // Closed beta: the address is confirmed with a code placed in the local outbox (no mail provider is connected).
+    await issueEmailVerification(c, u.rows[0].id, s.email);
     await audit({ actorId: u.rows[0].id, orgId: null, action: "rcs.signup", targetType: "rcs_profile", targetId: p.rows[0].id }, c);
     return { profileId: p.rows[0].id };
   });

@@ -7,7 +7,8 @@ import { record } from "./ledger";
 /** Everything the member created or is named in, as stored. */
 export async function exportMine(meId: string) {
   const [profile, works, versions, contributions, evidence, aiUsage, requests, verifications, comments, votes, proposals, disputes,
-    attributions, relationClaims, audits, auditItems, opportunities, participations, guarantees, pledges, rdtObservations, measurements, invitations] = await Promise.all([
+    attributions, relationClaims, audits, auditItems, opportunities, participations, guarantees, pledges, rdtObservations, measurements, invitations,
+    msoiAnnotations, msoiLinks, guarantorActivity, dependencies, consents, sessions] = await Promise.all([
     q(`select id, handle, display_name, affiliation, orcid, bio, created_at from rcs_profiles where id = $1`, [meId]),
     q(`select * from rcs_works where owner_id = $1 order by created_at`, [meId]),
     q(`select v.* from rcs_work_versions v join rcs_works w on w.id = v.work_id where w.owner_id = $1 order by v.registered_at`, [meId]),
@@ -30,13 +31,20 @@ export async function exportMine(meId: string) {
     q(`select * from rcs_guarantee_pledges where guarantor_id = $1 order by created_at`, [meId]),
     q(`select * from rcs_rdt_observations where subject_id = $1 order by created_at`, [meId]),
     q(`select * from rcs_measurements where subject_type = 'profile' and subject_id = $1 order by computed_at`, [meId]),
-    q(`select id, note, expires_at, used_at, created_at from rcs_invitations where inviter_id = $1 order by created_at`, [meId]),
+    q(`select id, note, expires_at, used_at, revoked_at, created_at from rcs_invitations where inviter_id = $1 order by created_at`, [meId]),
+    q(`select * from rcs_msoi_annotations where annotator_id = $1 order by created_at`, [meId]),
+    q(`select * from rcs_msoi_links where created_by = $1 order by created_at`, [meId]),
+    q(`select * from rcs_guarantor_activity where guarantor_id = $1 order by period_start`, [meId]),
+    q(`select * from rcs_dependencies where subject_id = $1 order by created_at`, [meId]),
+    q(`select version, scopes, given_at, withdrawn_at from rcs_consents where profile_id = $1 order by given_at`, [meId]),
+    q(`select s.created_at, s.last_seen_at, s.expires_at, s.user_agent from sessions s join rcs_profiles p on p.user_id = s.user_id where p.id = $1 order by s.created_at`, [meId]),
   ]);
   return {
     exportedAt: new Date().toISOString(),
     notice: "Export of your CSCS Research Credit Sharing records. Records you made public may already have been copied by others; deleting your account cannot recall those copies.",
     profile: profile[0] ?? null, works, versions, contributions, evidence, aiUsage, requests, verifications, comments, votes, proposals, disputes,
     attributions, relationClaims, audits, auditItems, opportunities, participations, guarantees, pledges, rdtObservations, measurements, invitations,
+    msoiAnnotations, msoiLinks, guarantorActivity, dependencies, consents, sessions,
   };
 }
 
@@ -80,7 +88,20 @@ export async function deleteAccount(meId: string, userId: string) {
     const pledges = await ids(`select id from rcs_guarantee_pledges where guarantee_id in (select id from rcs_guarantees where beneficiary_id = $1)`);
     const parts = await ids(`select id from rcs_participations where profile_id = $1`);
     const rdt = await ids(`select id from rcs_rdt_observations where subject_id = $1`);
+    const email = (await c.query<{ email: string }>(`select email from users where id = $1`, [userId])).rows[0]?.email ?? null;
     await c.query(`set local rcs.allow_erasure = 'on'`);
+    // Phase 2.1: MSOI annotations the member made, and any annotation of a record that is being deleted with the account.
+    await c.query(`delete from rcs_msoi_annotations where annotator_id = $1
+                      or (source_kind = 'work' and source_id in (select id from rcs_works where owner_id = $1))
+                      or (source_kind = 'evidence' and source_id = any($2::uuid[]))
+                      or (source_kind = 'attribution' and source_id = any($3::uuid[]))
+                      or (source_kind = 'relation_claim' and source_id = any($4::uuid[]))`, [meId, ev.rows.map((r) => r.id), attrs, claims]);
+    await c.query(`delete from rcs_msoi_views where profile_id = $1`, [meId]);
+    await c.query(`update rcs_msoi_links set created_by = null where created_by = $1`, [meId]);
+    await c.query(`delete from rcs_guarantor_activity where guarantor_id = $1`, [meId]);
+    await c.query(`delete from rcs_dependencies where subject_id = $1`, [meId]);
+    await c.query(`delete from rcs_consents where profile_id = $1`, [meId]);
+    if (email) await c.query(`delete from rcs_outbox where to_address = $1`, [email]);
     // Audits the member opened are removed with their record. Entries they made in others' audits keep their place in
     // that record (others answered them) but lose their text.
     await c.query(`delete from rcs_audits where claimant_id = $1`, [meId]);

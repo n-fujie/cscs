@@ -23,7 +23,7 @@ export type TallyInput = {
   now: Date;
   windowEndsAt: Date;
   members: number;
-  votes: { voter: string; choice: string; affiliation: string | null }[];
+  votes: { voter: string; choice: string; affiliation: string | null; affected?: boolean }[];
   proposer: string | null;
   objections: { id: string; answered: boolean }[];
   openAppeals: number;
@@ -47,7 +47,19 @@ export function legitimacyChecks(t: TallyInput): Check[] {
     { check: "no_affiliation_concentration", passed: yes.length === 0 || topAff / yes.length <= PARAMS.maxAffiliationShareOfYes, detail: `largest single affiliation supplies ${topAff} of ${yes.length} yes votes; limit ${PARAMS.maxAffiliationShareOfYes * 100}%` },
     { check: "objections_answered", passed: unanswered === 0, detail: `${unanswered} objection(s) without a response` },
     { check: "no_open_appeals", passed: t.openAppeals === 0, detail: `${t.openAppeals} open appeal(s)` },
+    affectedConsent(t.votes),
   ];
+}
+
+/**
+ * Phase 2.1: voters may declare that the change affects them directly. When any do, a majority of the
+ * affected voters who voted yes or no must agree, so that a majority cannot adopt a change against the
+ * people it is about. Declaring is self-assessed and visible as a count; it does not give extra votes.
+ */
+function affectedConsent(votes: TallyInput["votes"]): Check {
+  const aff = votes.filter((v) => v.affected && (v.choice === "yes" || v.choice === "no"));
+  const yes = aff.filter((v) => v.choice === "yes").length;
+  return { check: "affected_parties_consent", passed: aff.length === 0 || yes / aff.length > 0.5, detail: aff.length ? `${yes} of ${aff.length} voters who declared themselves affected vote yes; more than half needed` : "no voter declared being directly affected" };
 }
 
 /** Founding rules are seeded, never voted on, and expire so that members must reconfirm them. */
@@ -145,8 +157,8 @@ export async function vote(meId: string, userId: string, proposalId: string, v: 
   const round = p.status === "deliberation" ? 1 : p.status === "trial" ? 2 : 0;
   if (!round) throw new ApiError(409, "proposal_closed");
   await tx(async (c) => {
-    await c.query(`insert into rcs_votes (proposal_id, round, voter_id, choice) values ($1,$2,$3,$4)
-                   on conflict (proposal_id, round, voter_id) do update set choice = excluded.choice, created_at = now()`, [proposalId, round, meId, v.choice]);
+    await c.query(`insert into rcs_votes (proposal_id, round, voter_id, choice, affected) values ($1,$2,$3,$4,$5)
+                   on conflict (proposal_id, round, voter_id) do update set choice = excluded.choice, affected = excluded.affected, created_at = now()`, [proposalId, round, meId, v.choice, v.affected]);
     await record(c, "vote", `${proposalId}:${round}:${meId}`);
     await audit({ actorId: userId, orgId: null, action: "rcs.proposal.vote", targetType: "rcs_proposal", targetId: proposalId, detail: { round } }, c);
   });
@@ -155,8 +167,8 @@ export async function vote(meId: string, userId: string, proposalId: string, v: 
 
 async function tallyInput(c: PoolClient, proposalId: string, round: number, windowEndsAt: Date, proposer: string | null): Promise<TallyInput> {
   const members = await c.query<{ n: number }>(`select count(*)::int n from rcs_profiles p join users u on u.id = p.user_id where p.deleted_at is null and u.disabled = false`);
-  const votes = await c.query<{ voter: string; choice: string; affiliation: string | null }>(
-    `select v.voter_id voter, v.choice, p.affiliation from rcs_votes v join rcs_profiles p on p.id = v.voter_id where v.proposal_id = $1 and v.round = $2 and p.deleted_at is null`, [proposalId, round],
+  const votes = await c.query<{ voter: string; choice: string; affiliation: string | null; affected: boolean }>(
+    `select v.voter_id voter, v.choice, p.affiliation, v.affected from rcs_votes v join rcs_profiles p on p.id = v.voter_id where v.proposal_id = $1 and v.round = $2 and p.deleted_at is null`, [proposalId, round],
   );
   const objections = await c.query<{ id: string; answered: boolean }>(
     `select o.id, exists (select 1 from rcs_proposal_comments r where r.responds_to = o.id and r.kind = 'response') answered

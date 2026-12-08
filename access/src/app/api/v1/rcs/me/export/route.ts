@@ -6,7 +6,7 @@ import { audit } from "@/lib/audit";
 import { rjson } from "@/lib/rcs/http";
 
 export const GET = route(async (req: NextRequest) => {
-  const { user, me } = await requireMember(req);
+  const { user, me } = await requireMember(req, { gate: false });
   const data = await exportMine(me.id);
   await audit({ actorId: user.id, orgId: null, action: "rcs.export", targetType: "rcs_profile", targetId: me.id });
   const format = req.nextUrl.searchParams.get("format");

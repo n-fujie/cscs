@@ -118,7 +118,7 @@ export const ProposalSchema = z.object({
 export const CommentSchema = z.object({ kind: z.enum(COMMENT_KINDS), body: text(4000), respondsTo: z.string().uuid().nullish().transform((v) => v ?? null) })
   .refine((c) => c.kind !== "response" || c.respondsTo, { message: "a response must name the comment it answers", path: ["respondsTo"] });
 
-export const VoteSchema = z.object({ choice: z.enum(["yes", "no", "abstain"]) });
+export const VoteSchema = z.object({ choice: z.enum(["yes", "no", "abstain"]), affected: z.boolean().default(false) });
 
 export const DeleteAccountSchema = z.object({ confirm: z.literal("DELETE") });
 
@@ -175,8 +175,13 @@ export const OpportunitySchema = z.object({
   acceptsAssistance: z.boolean().default(true),
   accessConditions: optText(2000),
   closesAt: isoDate,
-});
-export const OpportunityActionSchema = z.object({ action: z.enum(["pause", "reopen", "close"]) });
+  termDays: z.number().int().min(1).max(3650).nullish().transform((v) => v ?? null),
+  newcomerPlaces: z.number().int().min(0).max(1000).default(0),
+  guaranteePlaces: z.number().int().min(0).max(1000).nullish().transform((v) => v ?? null),
+  allocation: z.enum(["first_come", "lottery"]).default("first_come"),
+}).refine((o) => o.newcomerPlaces <= o.capacity, { message: "newcomer places cannot exceed capacity", path: ["newcomerPlaces"] });
+export const CapacitySchema = z.object({ capacity: z.number().int().min(1).max(1000), reason: text(1000) });
+export const OpportunityActionSchema = z.object({ action: z.enum(["pause", "reopen", "close", "draw"]) });
 export const JoinSchema = z.object({
   path: z.enum(["eligibility", "guarantee", "assistance"]),
   guaranteeId: uuidOrNull,
@@ -213,5 +218,84 @@ export const SimulationSchema = z.object({
   seeds: z.number().int().min(2).max(50).default(12),
   researchers: z.number().int().min(50).max(2000).default(400),
   periods: z.number().int().min(6).max(60).default(24),
-  sweep: z.enum(["none", "collusion", "substitutability", "record_noise", "guarantor_capacity", "allocation", "scarcity", "supermajority"]).default("none"),
+  sweep: z.enum(["none", "collusion", "substitutability", "record_noise", "guarantor_capacity", "guarantor_burden", "recognition", "allocation", "scarcity", "supermajority", "exclusion", "entry", "rule_method"]).default("none"),
+  // environment: applied to every condition alike
+  slotsShare: z.number().min(0.05).max(1).nullish(),
+  allocation: z.enum(["rank", "lottery", "weighted_lottery", "priority_newcomer"]).nullish(),
+  ruleMethod: z.enum(["simple_majority", "supermajority", "affected_consent", "minority_protection", "trial_sunset", "independent_review", "gradual", "auto_expiry", "revocable_delegation", "emergency_limited"]).nullish(),
+  collusion: z.number().min(0).max(0.9).nullish(),
+  guarantorHoursPerPledge: z.number().min(0).max(40).nullish(),
+  recognitionRate: z.number().min(0).max(1).nullish(),
+  substitutability: z.number().min(0).max(1).nullish(),
+  discardRate: z.number().min(0).max(1).nullish(),
+  institutionalExclusion: z.number().min(0).max(0.5).nullish(),
+  entryRate: z.number().min(0).max(0.2).nullish(),
+  analyses: z.array(z.enum(["placebo", "ablation", "ruleMethods", "allocation", "adverse"])).max(5).default(["placebo", "ablation"]),
+  factorial: z.array(z.enum(["explanation", "expiration", "preservation", "guarantee", "ruleRevision", "assistance", "newcomerQuota", "resourceAddition"])).max(4).default([]),
 });
+
+// ---------- Phase 2.1 ----------
+
+const MSOI_LABELS = ["MS0", "MS1", "MS2", "MS3", "MS4", "MS5", "MS6", "MS7", "MS8", "MS9", "MS10"] as const;
+export const MsoiAnnotationSchema = z.object({
+  sourceKind: z.enum(["work", "evidence", "attribution", "relation_claim"]),
+  sourceId: z.string().uuid(),
+  question: text(1000),
+  target: text(1000),
+  targetBoundary: text(2000),
+  labels: z.array(z.enum(MSOI_LABELS)).max(11).default([]).transform((xs) => [...new Set(xs)]),
+  primaryLabel: z.enum(MSOI_LABELS).nullish().transform((v) => v ?? null),
+  status: z.enum(["assigned", "no_useful_label", "unresolved", "not_applicable"]),
+  basis: optText(4000),
+  alternatives: z.array(z.enum(MSOI_LABELS)).max(11).default([]),
+  confidence: z.enum(["low", "medium", "high"]).nullish().transform((v) => v ?? null),
+  blind: z.boolean().default(false),
+  supersedesId: uuidOrNull,
+});
+const dir = z.enum(["from_to", "to_from", "both", "none", "unknown"]).default("unknown");
+export const MsoiLinkSchema = z.object({
+  fromId: z.string().uuid(),
+  toId: z.string().uuid(),
+  relation: z.enum(["constitution", "signal_transmission", "causal_contribution", "representation", "normative_qualification", "institutional_execution"]),
+  temporalOrder: z.enum(["from_first", "to_first", "overlapping", "unknown"]).default("unknown"),
+  inferenceDirection: dir,
+  materialInfluence: dir,
+  authorizationDirection: dir,
+  status: z.enum(CLAIM_STATUSES).default("unresolved"),
+  testDescription: optText(2000),
+  detectionLimit: optText(1000),
+  evidence: optText(4000),
+}).refine((l) => l.fromId !== l.toId, { message: "a link needs two different annotations", path: ["toId"] });
+
+export const GuarantorActivitySchema = z.object({
+  periodStart: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  periodEnd: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  hours: z.number().min(0).max(744),
+  resources: optText(1000),
+  resourceUnits: z.number().min(0).max(100000).nullish().transform((v) => v ?? null),
+  verificationTasks: z.number().int().min(0).max(1000).default(0),
+  note: optText(2000),
+}).refine((a) => a.periodEnd >= a.periodStart, { message: "the period ends before it starts", path: ["periodEnd"] });
+export const AcknowledgeSchema = z.object({ note: optText(1000) });
+export const RestSchema = z.object({ days: z.number().int().min(0).max(365) });
+
+export const DependencySchema = z.object({
+  workId: uuidOrNull,
+  resourceKind: z.enum(["material", "compute", "equipment", "facility", "data", "energy", "institution", "funding_owner", "platform_owner"]),
+  provider: optText(200),
+  description: text(4000),
+  materialNeed: z.enum(["needed", "reduced", "not_needed", "unknown"]),
+  ownerDependence: z.enum(["owner_decides", "negotiated", "shared_governance", "self_governed", "not_applicable", "unknown"]),
+  substitutes: optText(2000),
+  evidenceLevel: z.enum(EVIDENCE_LEVELS),
+  visibility: z.enum(["private", "members"]).default("private"),
+  observedAt: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullish().transform((v) => v ?? null),
+});
+
+export const TimestampCheckSchema = z.object({ token: z.string().trim().max(20000).nullish().transform((v) => (v ? v : null)) });
+export const EmailTokenSchema = z.object({ token: z.string().trim().min(10).max(200) });
+export const ConsentSchema = z.object({
+  version: z.string().trim().max(40),
+  scopes: z.object({ records: z.literal(true), verification: z.literal(true), research: z.boolean().default(false) }),
+});
+export const CheckpointVerifySchema = z.object({ seq: z.number().int().min(1), headHash: Sha256, entries: z.number().int().min(1) });
