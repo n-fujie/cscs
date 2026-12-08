@@ -82,6 +82,17 @@ Schema and library code exist; the parts below are not wired up, so they are not
 - MHEG Table 12 is not mapped to access stages.
 - All money is simulated. Real guarantees, payments and real-estate brokerage remain Legally Disabled.
 
+## Book IV protective operations (Phase 7)
+
+- Study A's fixture is reconstructed from the published counts (the book's model.py is not in hand). It matches every number in §8.2–§8.3, but the book's exact functions may differ.
+- Study B runs this project's own seeds and case generator. Means are close to the book's (e.g. dual vs scoped −23.9 legitimate / −2.19 invalid vs −24.27 / −2.26), and the hold effect is +2.67 vs the book's +1.57. A hold here applies only while a flagged request is reviewed.
+- The dated queue (§10.4–§10.5), continuity (§10.6) and renewal (§10.7) studies are not re-run: extension.py, continuity.py and renewal.py are not in hand (Source Missing).
+- Escalation after two unknown reviews, and an overdue review, are shown on the case page; there is no routing to an external reviewer or competent authority.
+- Independence of a reviewer is checked by member and by office name only. An independent evidence channel (§10.6–§10.7) is not modelled.
+- Restriction scope is not yet enforced on other modules' operations (for example a restricted `fund_transfer` channel does not block a Book VII commitment).
+- The 14-day review limit reuses Book VII §3; Book IV gives no number.
+- Re-running `db/schema.sql` on a database that already held later ledger record types failed since Phase 3; fixed by adding the superseded constraint copies `not valid`.
+
 ## Not verified
 
 - Operator details and contact address for the privacy policy (not supplied).

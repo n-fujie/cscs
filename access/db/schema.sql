@@ -581,7 +581,7 @@ do $$ begin
     ('ai_system','institution','funder','facility','instrument','autonomous_lab','compute','biological_substrate'));
   alter table rcs_ledger drop constraint if exists rcs_ledger_record_type_check;
   alter table rcs_ledger add constraint rcs_ledger_record_type_check check (record_type in
-    ('evidence','version','verification','vote','proposal','rule_version','attribution','relation_claim','audit_item','pledge','rdt_observation','participation'));
+    ('evidence','version','verification','vote','proposal','rule_version','attribution','relation_claim','audit_item','pledge','rdt_observation','participation')) not valid;
   alter table rcs_verification_requests drop constraint if exists rcs_verification_requests_target_type_check;
   alter table rcs_verification_requests add constraint rcs_verification_requests_target_type_check check (target_type in
     ('work','evidence','contribution','attribution','relation_claim'));
@@ -1450,7 +1450,7 @@ do $$ begin
   alter table rcs_ledger drop constraint if exists rcs_ledger_record_type_check;
   alter table rcs_ledger add constraint rcs_ledger_record_type_check check (record_type in
     ('evidence','version','verification','vote','proposal','rule_version','attribution','relation_claim','audit_item','pledge','rdt_observation','participation',
-     'cx_attestation','cx_reference','cx_threshold_finding','cx_expiry_case','cx_gate_report','cx_commitment'));
+     'cx_attestation','cx_reference','cx_threshold_finding','cx_expiry_case','cx_gate_report','cx_commitment')) not valid;
 end $$;
 
 -- §4: the personal RDT log gains the two registers it lacked (I: operative institutional authority, D: durability).
@@ -1705,7 +1705,7 @@ do $$ begin
   alter table rcs_ledger add constraint rcs_ledger_record_type_check check (record_type in
     ('evidence','version','verification','vote','proposal','rule_version','attribution','relation_claim','audit_item','pledge','rdt_observation','participation',
      'cx_attestation','cx_reference','cx_threshold_finding','cx_expiry_case','cx_gate_report','cx_commitment',
-     'rs_operation','rs_capability_test','rs_assignment','rs_event','rs_contract','rs_round'));
+     'rs_operation','rs_capability_test','rs_assignment','rs_event','rs_contract','rs_round')) not valid;
 end $$;
 
 -- ===================================================================================================
@@ -1815,7 +1815,7 @@ do $$ begin
     ('evidence','version','verification','vote','proposal','rule_version','attribution','relation_claim','audit_item','pledge','rdt_observation','participation',
      'cx_attestation','cx_reference','cx_threshold_finding','cx_expiry_case','cx_gate_report','cx_commitment',
      'rs_operation','rs_capability_test','rs_assignment','rs_event','rs_contract','rs_round',
-     'pr_wdt_run','pr_observation','pr_line_action','pr_time_account'));
+     'pr_wdt_run','pr_observation','pr_line_action','pr_time_account')) not valid;
 end $$;
 
 -- ===================================================================================================
@@ -1872,3 +1872,170 @@ create table if not exists guarantee_denials (
   created_by uuid references users(id) on delete set null,
   created_at timestamptz not null default now()
 );
+
+-- Earlier copies of rcs_ledger_record_type_check are added 'not valid' so that re-running this file on a
+-- database that already holds later record types succeeds; the last, complete list below validates all rows.
+-- ===================================================================================================
+-- Book IV: Pre-Offence Operational Shapes (Phase 7).
+-- A case concerns a specified operation and an independently justified endpoint, never a person. There is
+-- no column for a name, a risk score, a danger label or a prediction. A restriction limits one operation of
+-- one pseudonymous channel, needs evidence, authority, an alternative route and a review within 14 days,
+-- and can never touch basic support, challenge, political participation or protected services. Historical
+-- findings, the present restriction, restoration and obligations are separate registers (§7.4).
+-- Cases stay constructed or fictional: no real incident is recorded before legal and safeguarding review.
+-- ===================================================================================================
+insert into cx_institutions (code, name, kind, purpose) values
+  ('PROTECTION', 'Protective Operations Audit', 'module', 'Scoped protective restrictions, MSOI evidence addresses and the nine functional candidates (Book IV).')
+on conflict (code) do nothing;
+
+create table if not exists po_cases (
+  id uuid primary key default gen_random_uuid(),
+  code text not null unique check (code ~ '^[A-Z][A-Z0-9-]{1,40}$'),
+  operation text not null check (trim(operation) <> ''),
+  endpoint text not null check (trim(endpoint) <> ''),
+  boundary text not null check (trim(boundary) <> ''),
+  horizon text not null check (trim(horizon) <> ''),
+  rule_version text not null check (trim(rule_version) <> ''),
+  -- Legally disabled: 'real' incidents are not accepted before legal and safeguarding review.
+  data_kind text not null default 'constructed' check (data_kind in ('constructed','fictional')),
+  created_by uuid references rcs_profiles(id) on delete set null,
+  created_at timestamptz not null default now()
+);
+
+-- §4.2, §5, §5.1, §5.2: one evidence address per record; clocks apart; missing is not negative.
+create table if not exists po_evidence (
+  id uuid primary key default gen_random_uuid(),
+  case_id uuid not null references po_cases(id) on delete cascade,
+  ms text not null check (ms in ('MS0','MS1','MS2','MS3','MS4','MS5','MS6','MS7','MS8','MS9','MS10')),
+  time_window text not null check (time_window in ('T0','T1','T2','T3','T4','T5','T6')),
+  bridge text not null check (bridge in ('constitution','transmission','causal','observation','qualification','execution')),
+  status text not null check (status in ('supported','contradicted','unresolved','not_observed','not_applicable')),
+  claim text not null check (trim(claim) <> ''),
+  source text,
+  address_domain text,
+  s_scale text, s_size text, s_speed text, s_structure text, s_sensitivity text,
+  occurred_at timestamptz, acquired_at timestamptz, verified_at timestamptz,
+  losses text[] not null default '{}' check (losses <@ array['acquisition','representational','temporal','resolution','relational','access_restriction','replay_deficit']),
+  created_by uuid references rcs_profiles(id) on delete set null,
+  created_at timestamptz not null default now(),
+  check (status not in ('supported','contradicted') or coalesce(trim(source),'') <> '')
+);
+create index if not exists po_evidence_case on po_evidence(case_id, created_at);
+
+-- §6: a functional description of this case's operation (append-only; the latest per candidate stands).
+create table if not exists po_candidates (
+  id uuid primary key default gen_random_uuid(),
+  case_id uuid not null references po_cases(id) on delete cascade,
+  candidate text not null check (candidate in ('A','U','I','D','C','V','L','R','F')),
+  state text not null check (state in ('present','absent','unresolved')),
+  evidence_id uuid references po_evidence(id) on delete set null,
+  note text,
+  created_by uuid references rcs_profiles(id) on delete set null,
+  created_at timestamptz not null default now(),
+  check (state = 'unresolved' or evidence_id is not null)
+);
+
+-- §7.1: plural responsibility profile. Bearers are offices or roles; nothing is summed.
+create table if not exists po_profile (
+  id uuid primary key default gen_random_uuid(),
+  case_id uuid not null references po_cases(id) on delete cascade,
+  dimension text not null check (dimension in ('G','P','C','W','K','N','L','B','R')),
+  bearer text not null check (trim(bearer) <> ''),
+  status text not null check (status in ('supported','contradicted','unresolved','not_applicable')),
+  evidence text,
+  created_by uuid references rcs_profiles(id) on delete set null,
+  created_at timestamptz not null default now(),
+  check (status not in ('supported','contradicted') or coalesce(trim(evidence),'') <> '')
+);
+
+-- §7.4, §9.1, §9.4: the present protective clock. One operation, one channel; never basic support.
+create table if not exists po_restrictions (
+  id uuid primary key default gen_random_uuid(),
+  case_id uuid not null references po_cases(id) on delete cascade,
+  channel text not null check (channel ~ '^[a-z0-9][a-z0-9-]{1,40}$'),
+  scope text not null check (scope in ('reserve_administration','evidence_administration','elevated_transaction','guarantee_issue','fund_transfer','contact_with_party')),
+  ground text not null check (ground in ('contract_breach','immediate_safety','conflict_of_interest','legal_restriction')),
+  evidence text not null check (trim(evidence) <> ''),
+  authority text not null check (trim(authority) <> ''),
+  decided_office text,
+  concerns_office text,
+  alternative_route text not null check (trim(alternative_route) <> ''),
+  victim_safety text,
+  decided_on date not null default current_date,
+  review_due date not null,
+  lifted_at timestamptz,
+  decided_by uuid references rcs_profiles(id) on delete set null,
+  created_at timestamptz not null default now(),
+  check (review_due >= decided_on and review_due <= decided_on + 14)
+);
+create index if not exists po_restrictions_case on po_restrictions(case_id);
+
+-- Refused attempts are kept (prohibited ground, unrestrictable scope, conflicted decider).
+create table if not exists po_refusals (
+  id uuid primary key default gen_random_uuid(),
+  case_id uuid not null references po_cases(id) on delete cascade,
+  attempted_scope text not null,
+  attempted_ground text not null,
+  codes text[] not null,
+  attempted_by uuid references rcs_profiles(id) on delete set null,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists po_reviews (
+  id uuid primary key default gen_random_uuid(),
+  restriction_id uuid not null references po_restrictions(id) on delete cascade,
+  outcome text not null check (outcome in ('lift','retain','unknown')),
+  reviewer_office text,
+  reason text,
+  next_review_due date,
+  reviewed_by uuid references rcs_profiles(id) on delete set null,
+  created_at timestamptz not null default now(),
+  check (outcome <> 'retain' or next_review_due is not null),
+  check (outcome = 'unknown' or coalesce(trim(reason),'') <> '')
+);
+
+-- Historical clock H(q): append-only; a correction is a new record, the old one stays.
+create table if not exists po_findings (
+  id uuid primary key default gen_random_uuid(),
+  restriction_id uuid not null references po_restrictions(id) on delete cascade,
+  status text not null check (status in ('supported','contradicted','unresolved')),
+  evidence text,
+  created_by uuid references rcs_profiles(id) on delete set null,
+  created_at timestamptz not null default now(),
+  check (status = 'unresolved' or coalesce(trim(evidence),'') <> '')
+);
+
+-- Restoration clock D(q,t) / S(q,t): an original delivery and a substitute are different records.
+create table if not exists po_deliveries (
+  id uuid primary key default gen_random_uuid(),
+  restriction_id uuid not null references po_restrictions(id) on delete cascade,
+  kind text not null check (kind in ('original','substitute')),
+  adequacy text not null check (adequacy in ('adequate','inadequate','unresolved')),
+  evidence text not null check (trim(evidence) <> ''),
+  created_by uuid references rcs_profiles(id) on delete set null,
+  created_at timestamptz not null default now()
+);
+
+-- Fourth clock: an obligation survives a change of role; it is discharged only by fulfilment evidence.
+create table if not exists po_obligations (
+  id uuid primary key default gen_random_uuid(),
+  case_id uuid not null references po_cases(id) on delete cascade,
+  bearer text not null check (trim(bearer) <> ''),
+  description text not null check (trim(description) <> ''),
+  due_on date not null,
+  fulfilled_on date,
+  fulfilment_evidence text,
+  created_by uuid references rcs_profiles(id) on delete set null,
+  created_at timestamptz not null default now(),
+  check (fulfilled_on is null or coalesce(trim(fulfilment_evidence),'') <> '')
+);
+
+do $$ begin
+  alter table rcs_ledger drop constraint if exists rcs_ledger_record_type_check;
+  alter table rcs_ledger add constraint rcs_ledger_record_type_check check (record_type in
+    ('evidence','version','verification','vote','proposal','rule_version','attribution','relation_claim','audit_item','pledge','rdt_observation','participation',
+     'cx_attestation','cx_reference','cx_threshold_finding','cx_expiry_case','cx_gate_report','cx_commitment',
+     'rs_operation','rs_capability_test','rs_assignment','rs_event','rs_contract','rs_round',
+     'pr_wdt_run','pr_observation','pr_line_action','pr_time_account',
+     'po_evidence','po_restriction','po_review','po_finding','po_delivery','po_obligation'));
+end $$;

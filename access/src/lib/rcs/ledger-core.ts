@@ -7,7 +7,8 @@ export type RecordType = "evidence" | "version" | "verification" | "vote" | "pro
   | "attribution" | "relation_claim" | "audit_item" | "pledge" | "rdt_observation" | "participation"
   | "cx_attestation" | "cx_reference" | "cx_threshold_finding" | "cx_expiry_case" | "cx_gate_report" | "cx_commitment"
   | "rs_operation" | "rs_capability_test" | "rs_assignment" | "rs_event" | "rs_contract" | "rs_round"
-  | "pr_wdt_run" | "pr_observation" | "pr_line_action" | "pr_time_account";
+  | "pr_wdt_run" | "pr_observation" | "pr_line_action" | "pr_time_account"
+  | "po_evidence" | "po_restriction" | "po_review" | "po_finding" | "po_delivery" | "po_obligation";
 export const GENESIS = "0".repeat(64);
 const LOCK_KEY = 7_202_612;
 
@@ -68,6 +69,13 @@ export const LEDGER_SQL: Record<RecordType, string> = {
   pr_observation: `select id::text, industry_id, family, register, disposition, evidence, interval_label, created_by, created_at from pr_observations`,
   pr_line_action: `select id::text, industry_id, action, right_id, holder, justification, surviving_route, created_by, created_at from pr_line_actions`,
   pr_time_account: `select id::text, industry_id, cohort, cohort_size, period_label, saved_hours, returned_hours, reassigned_hours, unpaid_shift_hours, recaptured_hours, income_maintained, evidence, created_by, created_at from pr_time_accounts`,
+  // Book IV: lifted_at and fulfilled_on are left out of the hash; lifting and fulfilling are audited separately.
+  po_evidence: `select id::text, case_id, ms, time_window, bridge, status, claim, source, address_domain, s_scale, s_size, s_speed, s_structure, s_sensitivity, occurred_at, acquired_at, verified_at, losses, created_by, created_at from po_evidence`,
+  po_restriction: `select id::text, case_id, channel, scope, ground, evidence, authority, decided_office, concerns_office, alternative_route, victim_safety, decided_on, review_due, decided_by, created_at from po_restrictions`,
+  po_review: `select id::text, restriction_id, outcome, reviewer_office, reason, next_review_due, reviewed_by, created_at from po_reviews`,
+  po_finding: `select id::text, restriction_id, status, evidence, created_by, created_at from po_findings`,
+  po_delivery: `select id::text, restriction_id, kind, adequacy, evidence, created_by, created_at from po_deliveries`,
+  po_obligation: `select id::text, case_id, bearer, description, due_on, created_by, created_at from po_obligations`,
 };
 
 /** Columns added after records were first ledgered. Left out of the hash while empty, so older entries still verify. */
