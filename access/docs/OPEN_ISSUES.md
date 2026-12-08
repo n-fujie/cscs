@@ -45,7 +45,7 @@ Schema and library code exist; the parts below are not wired up, so they are not
 ## Book VII common base (Phase 3)
 
 - Rights on productive resources are recorded and granted by adopted decision, but are not yet checked on every operation (commitments, suspensions).
-- The eight-stage transaction and its separate clocks (§3) are not modelled yet; RSRS (Phase 4) did not need them, so they move to Recourse After Approval (Phase 6).
+- The eight-stage transaction and its clocks (§3) are modelled for housing cases only (Phase 6).
 - The constructed CDT panels the text cites are not reproduced: the separate Capital Discard Threshold paper is not in hand.
 - The four/five-arm coupled comparison of §8 is a research design; it is not run (Phase 10 simulator).
 - Constitution pages are in the RCS research area and need an RCS member account; role-separated screens come in Phase 9.
@@ -71,6 +71,16 @@ Schema and library code exist; the parts below are not wired up, so they are not
 - Line actions match a right's holder to the acting member's handle. Acting on behalf of a collective holder (through a mandate) is not modelled.
 - Only Study I (§11.2) and the exact countermodels (§7.1, §11.11, §11.13) are reproduced. Studies II–VII need the book's Python supplements, which are not in hand.
 - §9.4 relation-ledger and §9.5 class-formation registers are recorded but not analysed over time; the §12 pilot programme is not run.
+
+## Recourse After Approval (Phase 6)
+
+- The simulator runs on this project's own seeds and population model; it does not reproduce the supplement's Table 3 exactly. Under scarce stock the protected arm shows a net gain (+10.6 move-ins) where the book reports a loss (−2.8).
+- The second panel, day-order sensitivity, the native allocation algorithms and the global recourse reference are not in hand (Source Missing).
+- `cases.moved_in_on` can still be edited directly on the case form; the access event is the evidenced record.
+- The reserve headroom check applies only to guarantors with funding rows; legacy guarantors without funding keep the old behaviour.
+- The platform vs staffed comparison is descriptive (counts per route); route assignment is not randomised, so no causal effect is claimed.
+- MHEG Table 12 is not mapped to access stages.
+- All money is simulated. Real guarantees, payments and real-estate brokerage remain Legally Disabled.
 
 ## Not verified
 

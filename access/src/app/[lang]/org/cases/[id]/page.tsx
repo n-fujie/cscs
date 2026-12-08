@@ -9,6 +9,8 @@ import { listAllocations, listCosts } from "@/lib/repo/guarantees";
 import { yen, dateTime } from "@/lib/format";
 import { CaseEditor, CostForm, DeadlineAdd, DeadlineOutcome, DeleteCaseButton, HoldDecision, HoldRequest, StageControl } from "@/components/org-forms";
 import { ClocksView } from "@/components/clocks-view";
+import { AccessSection } from "@/components/recourse/access-section";
+import { listAccess } from "@/lib/recourse/store";
 
 async function CaseDetail({ params }: { params: PageProps<"/[lang]/org/cases/[id]">["params"] }) {
   const p = await params;
@@ -16,8 +18,8 @@ async function CaseDetail({ params }: { params: PageProps<"/[lang]/org/cases/[id
   const { user } = await orgUser(lang, "case:read");
   const k = await getCase(user.orgId, p.id);
   if (!k) notFound();
-  const [deadlines, events, holds, allocations, costs] = await Promise.all([
-    listDeadlines(user.orgId, k.id), listEvents(user.orgId, k.id), listHolds(user.orgId, k.id), listAllocations(user.orgId, k.id), listCosts(user.orgId, k.id),
+  const [deadlines, events, holds, allocations, costs, access] = await Promise.all([
+    listDeadlines(user.orgId, k.id), listEvents(user.orgId, k.id), listHolds(user.orgId, k.id), listAllocations(user.orgId, k.id), listCosts(user.orgId, k.id), listAccess(user.orgId, k.id),
   ]);
   const t = d.org;
   const write = can(user.role, "case:write");
@@ -37,6 +39,8 @@ async function CaseDetail({ params }: { params: PageProps<"/[lang]/org/cases/[id
       </dl>
       {k.correction_status === "corrected" && !k.moved_in_on && <p className="notice warn">{d.cases.correctedNotHoused}</p>}
       {k.moved_in_on && <p className="notice good">{d.cases.housed} ({k.moved_in_on})</p>}
+
+      <AccessSection lang={lang} caseId={k.id} access={access} write={write} />
 
       <h2>{t.legalStages.title}</h2>
       {write ? (

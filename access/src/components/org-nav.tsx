@@ -5,7 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import type { Lang } from "@/lib/i18n";
 import { api } from "@/lib/client-api";
 
-type Props = { lang: Lang; labels: Record<"dashboard" | "cases" | "guarantees" | "governance" | "research" | "settings", string>; logout: string };
+type Props = { lang: Lang; labels: Record<"dashboard" | "cases" | "guarantees" | "recourse" | "governance" | "research" | "settings", string>; logout: string };
 
 export function OrgNav(props: Props) {
   return <Suspense fallback={<OrgNavView {...props} p="" />}><OrgNavLive {...props} /></Suspense>;
@@ -22,6 +22,7 @@ function OrgNavView({ lang, labels, logout, p }: Props & { p: string }) {
     [base, labels.dashboard],
     [`${base}/cases`, labels.cases],
     [`${base}/guarantees`, labels.guarantees],
+    [`${base}/recourse`, labels.recourse],
     [`${base}/governance`, labels.governance],
     [`${base}/research`, labels.research],
     [`${base}/settings`, labels.settings],

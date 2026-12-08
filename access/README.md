@@ -27,6 +27,7 @@ This is **not** a live service. It does not issue guarantees, broker housing, gi
 | **Book VII common base (Phase 3)**: registers and scoped references, capacity commitments, mandates, RDT/WDT/CDT studies, time dividend, falsification gates, institutional expiry and replacement — `/en/rcs/constitution` | Working (synthetic data) |
 | **Book V RSRS (Phase 4)**: research problems, operation graph, heterogeneous bearers, proposed vs verified capabilities, allocation rounds with bundles and failure-domain independence, consent/reservation/independent verification, refusal–exit–appeal–re-entry, redistribution records, versioned standards with successor probes, §12 lab — `/en/rcs/rsrs` | Working (synthetic data) |
 | **Book III autonomous production (Phase 5)**: twelve constructed industries A–L, WDT diagnostic with P/WDE apart, capital predicates and evidence registers without a score, rights over a line per action, time saved vs returned, §11 lab (Study I and exact countermodels reproduced) — `/en/rcs/production` | Working (constructed data) |
+| **Recourse After Approval (Phase 6)**: per-case access stages with evidence and clocks, the eight-stage transaction, platform vs staffed-only route funnel, bounded guarantor reserve with run-off and recorded denials, eleven-arm simulator — `/en/org/recourse` | Working (synthetic; no real guarantee or money) |
 
 See [docs/OPEN_ISSUES.md](docs/OPEN_ISSUES.md) for what is not done.
 
@@ -36,7 +37,7 @@ Top-level specification: *Credit Score Communism System* (Naoto Fujie, P/A Insti
 
 Statuses: **Implemented** · **Partial** · **Not Implemented** · **Research Only** (synthetic or constructed studies; no real-world claim) · **Legally Disabled** (stopped until legal review) · **Source Missing** (the text needed is not in hand).
 
-Extraction depth: Book VII (Phase 3), Book V (Phase 4) and Book III (Phase 5) were read in full. Each other book is read in full at the start of its phase; until then its rows are at chapter level.
+Extraction depth: Book VII (Phase 3), Book V (Phase 4), Book III (Phase 5) and the supplement *Recourse After Approval* (Phase 6) were read in full. Each other book is read in full at the start of its phase; until then its rows are at chapter level.
 
 | Source | Item | DB | Logic | API | UI | Sim | Tests | Status |
 |---|---|---|---|---|---|---|---|---|
@@ -45,7 +46,7 @@ Extraction depth: Book VII (Phase 3), Book V (Phase 4) and Book III (Phase 5) we
 | VII §3 | Capacity: A(k,t) and B − E ≥ g, no unit conversion, stale certificate blocks new commitments, one registration per physical resource, idempotent requests | `cx_resources`, `cx_capacity_certificates`, `cx_commitments` | `checkCapacity`, `commit` (row lock) | `/constitution/resources/*`, `/commitments/[id]` | `/rcs/constitution/resources` | — | unit + integration | Implemented (synthetic resources) |
 | VII §3 | Real financial pool | check constraint | — | — | — | — | integration | Legally Disabled |
 | VII §3 | Emergency suspension of one unsafe operation, surviving route, review ≤ 14 days, lifted by another member | `cx_suspensions` | `suspend`, `liftSuspension` | `/resources/[id]/suspensions`, `/suspensions/[id]` | resources page | — | integration | Implemented |
-| VII §3 | Eight-stage transaction and separate clocks (application … renewal) | — | — | — | — | — | — | Not Implemented (Phase 4/6) |
+| VII §3 | Eight-stage transaction and separate clocks (application … renewal), shown per housing case | `case_access_events` | `TRANSACTION_STAGES`, `transactionView`, `holdSecuredInTime` | `/org/cases/[id]/access` | case page | — | unit + `recourse_phase6` | Partial (housing cases only; other domains not modelled) |
 | VII §4 | RDT: T ∧ E ∧ I ∧ D, economic RDT = E, X observed apart | `rcs_rdt_observations` (5 axes), `cx_threshold_*` | `evaluateThreshold`, `rdtThreshold` | `/rcs/rdt`, `/constitution/thresholds` | `/rcs/rdt`, thresholds page | — | unit + integration | Implemented (corrected from 3 axes) |
 | VII §4 | CDT: local T ∧ D ∧ G ∧ V, wider + S, capital-discard event ≠ finding | `cx_threshold_*` | `evaluateThreshold` | `/constitution/thresholds` | thresholds page | — | unit + integration | Implemented (records only; no CDT model run) |
 | VII §4 | RDT × CDT reading within one declared relation | — | `interpretRdtCdt`, `interpretPair` | `GET /constitution/thresholds?rdt&cdt` | — | — | unit + integration | Partial (no UI) |
@@ -102,7 +103,11 @@ Extraction depth: Book VII (Phase 3), Book V (Phase 4) and Book III (Phase 5) we
 | **Book V** §13 | Prototype: registries, graph, ledger, proposal engine, consent/refusal, validation queue, governance log; lifecycle with responsible authority | as above; ledger types `rs_*` | as above | as above | `/rcs/rsrs/*` | — | `rcs_phase4` | Implemented (synthetic); real pilot not run |
 | **Book V** §14 | Failure conditions: review stops new rounds; successor removing refusal/recognition fails adoption; RSRS itself expires through Book VII | `rs_reviews`, `cx_expiry_cases` (RSRS institution) | `contractAdoptionProblems`, Book VII `expiryNext` | as above | as above | — | `rcs_phase4` | Partial (coverage floor not computed automatically) |
 | **Book VI** | Atlas MS0–MS10, 20-feature register, cross-substrate transplantation, factorial model | — | — | — | — | — | — | Not Implemented (Phase 8). No quantum computation is run; nothing is labelled as quantum-tested |
-| **Recourse After Approval** | Approval ≠ access: approval, available unit, contract, move-in, continued residence; staffed-only control arm; run-off | — | — | — | — | — | — | Not Implemented (Phase 6) |
+| **Recourse After Approval** | Approval ≠ access: approved / conditional / timely / unit offered / contract / move-in / retained 30·90 days / agreed exit / access lost / support lapse·restore; prerequisites, evidence and once-only rules; gap and route reading; separate clocks | `case_access_events`, mirrored into `cases.moved_in_on` | `recourse/core.ts` `accessProblems`, `accessReading` | `/api/v1/org/cases/[id]/access` | case page access section (EN/JA) | — | unit + `recourse_phase6` | Implemented |
+| Recourse | Route assignment (platform vs staffed-only control arm) and funnel per route; paired gains/losses | `cases.route` | `funnel`, `paired`, `subtractionVerdict` | `/org/cases/[id]/route-assignment`, `/org/recourse` | `/org/recourse` | — | unit + integration | Implemented (descriptive comparison; no causal claim) |
+| Recourse | Bounded reserve: cap ¥210,000, B − E ≥ cap, no new commitment after sponsor exit, run-off of existing commitments, denials recorded | `guarantor_funding`, `guarantors.exited_at`, `guarantee_denials` | `admissible`, `runReserve`, `sixCase` | `/org/guarantors/[id]/funding·exit·ledger` | guarantees page ledger card | six-case worked example | unit + integration | Implemented (simulated money only; real guarantee Legally Disabled) |
+| Recourse | Eleven-arm simulator over 32 conditions (scarce stock, drift, capture, small facility, shock) | — | `panel`, `runArm` | `/org/recourse/sim` | `/org/recourse` | yes (own seeds) | unit | Research Only (own seeds; Table 3 not reproduced exactly) |
+| Recourse | Second panel, day-order sensitivity, native allocation algorithms, global recourse reference | — | — | — | — | — | — | Source Missing |
 | **General Conclusion** | Institutional contract before an application; common research register; self-subtraction programme | partly `cx_*` | — | — | — | — | — | Partial |
 
 ## Quick start (local)

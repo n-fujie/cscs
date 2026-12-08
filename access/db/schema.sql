@@ -1817,3 +1817,58 @@ do $$ begin
      'rs_operation','rs_capability_test','rs_assignment','rs_event','rs_contract','rs_round',
      'pr_wdt_run','pr_observation','pr_line_action','pr_time_account'));
 end $$;
+
+-- ===================================================================================================
+-- Recourse After Approval (Phase 6). Approval, a timely decision, an offered unit, a signed contract,
+-- possession and continued residence are separate states; none is inferred from another. Guarantees are
+-- reserved capacity (B − E ≥ cap), not payments; a sponsor exit stops new commitments and keeps old ones.
+-- Guarantors stay synthetic-only (no real guarantee before legal review).
+-- ===================================================================================================
+create table if not exists case_access_events (
+  id uuid primary key default gen_random_uuid(),
+  case_id uuid not null references cases(id) on delete cascade,
+  org_id uuid not null references organizations(id) on delete cascade,
+  stage text not null check (stage in ('reached','approved_conditional','approved','timely','unit_offered','contract_signed','moved_in',
+                                       'retained_30','retained_90','exited_agreed','access_lost','support_lapsed','support_restored')),
+  occurred_on date not null,
+  evidence text,
+  note text,
+  recorded_by uuid references users(id) on delete set null,
+  created_at timestamptz not null default now(),
+  check (stage not in ('contract_signed','moved_in','retained_30','retained_90','exited_agreed','access_lost') or coalesce(trim(evidence),'') <> '')
+);
+create index if not exists case_access_case on case_access_events(case_id, occurred_on, created_at);
+create unique index if not exists case_access_once on case_access_events(case_id, stage) where stage not in ('support_lapsed','support_restored');
+
+-- The staffed control route: same contracts and powers, handled without the platform (§7, §11).
+alter table cases add column if not exists route text not null default 'platform';
+do $$ begin
+  alter table cases add constraint cases_route_check check (route in ('platform','staffed'));
+exception when duplicate_object then null; end $$;
+
+-- Liquid backing of a (synthetic) guarantor; claims draw it down. Sponsor exit: no new commitments.
+create table if not exists guarantor_funding (
+  id uuid primary key default gen_random_uuid(),
+  org_id uuid not null references organizations(id) on delete cascade,
+  guarantor_id uuid not null references guarantors(id) on delete cascade,
+  kind text not null check (kind in ('opening','top_up')),
+  amount_yen bigint not null check (amount_yen > 0),
+  created_by uuid references users(id) on delete set null,
+  created_at timestamptz not null default now()
+);
+alter table guarantors add column if not exists exited_at timestamptz;
+alter table guarantors add column if not exists exit_reason text;
+alter table guarantee_allocations add column if not exists claimed_at timestamptz;
+alter table guarantee_allocations add column if not exists released_at timestamptz;
+
+-- Denials are reported separately from approvals and from people never reaching allocation.
+create table if not exists guarantee_denials (
+  id uuid primary key default gen_random_uuid(),
+  org_id uuid not null references organizations(id) on delete cascade,
+  guarantor_id uuid not null references guarantors(id) on delete cascade,
+  case_id uuid references cases(id) on delete set null,
+  reason text not null check (reason in ('headroom','sponsor_exit')),
+  amount_yen bigint not null,
+  created_by uuid references users(id) on delete set null,
+  created_at timestamptz not null default now()
+);
