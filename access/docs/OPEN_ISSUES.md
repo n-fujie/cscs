@@ -6,9 +6,36 @@
 - Payments. Institutional prices (Basic ¥29,800 / Pro ¥98,000 / Enterprise) are shown as business hypotheses; there is no checkout.
 - Brokerage, legal services, use of credit information, rent-guarantee business — need confirmation of Japanese law, licences and contract terms with experts.
 
+## Final audit (2026-12-08)
+
+Spec §13. Results are kept here and in the README map; no separate audit files.
+
+**Comprehensive (README map, 85 rows: 43 Implemented, 17 Research Only, 14 Partial, 5 Source Missing, 3 Not Implemented, 3 Legally Disabled).** Every route and page named in the map exists (one wrong path corrected: `/api/v1/appeal/draft`). Corrected against the code and the monograph:
+- Book I Schedule C (MHEG) did not match the book: statuses `met / not_met / unknown / not_configured` and unnamed items. Now the twelve named guarantees in the book's three stages, the three findings (established / contradicted / unestablished), the high-impact determination with reasons, separate screening and fund records, per-guarantee criterion, responsible actor, evidence, challenge and next review, a kept history (a later repair never erases an earlier loss) and three dated closing answers. The floor verdict is computed conjunctively. Existing rows were migrated. The theorem's full high-impact test is not encoded; it is recorded as a judgement with reasons.
+- Book VII §4 RDT × CDT reading had no screen; it is now on the thresholds page, only for an RDT and a local CDT study that state the same boundary.
+- Book VII §8: the scheduler-only and resource-only arms were missing; the integrated model (`cscs-integrated-1.1`) now runs all five arms. Synthetic; not the book's own experiment.
+- Stale statuses corrected: VII §5 (IROS) and §6 (MSOI interval is recorded; Five-S and the quantum map are not), VII resource rights (enforced on Book III line actions only), Book III Studies II–VII and Book V experiments (Source Missing; the integrated model does not reproduce them).
+
+**Regression.** 26 → 29 test files, 454 → 470 tests, all passing; typecheck and production build clean; no test file was deleted on this branch. Older pages (home, housing, appeal, problems, survey, login, institutional, RCS join) return 200. Fixed in passing: four reads ran at once on one transaction client in the Book VII expiry case (a pg deprecation, and an error in pg 9). The backup restore check passes on the test database (120 tables, 197 ledger entries, chain intact, 0 mismatches); it caught a draft test that wrote a Book IV restriction by direct SQL, bypassing the ledger, and the test now goes through the API.
+
+**Theory consistency.** No person-level score, rank or rating column; no ordering by score; votes are one member, one vote with no credit weighting; no blacklist, crime prediction, person monitoring or automatic sanction; nothing claims quantum hardware was used; RDT, WDT and CDT keep separate definitions. The only "rank" is the incumbent control arm of the Phase 2 simulator, labelled as control.
+
+**Connections.** Added: Book IV `fund_transfer` restrictions now refuse a Book VII pool draw on the restricted channel (kept on the audit log, alternative route named). Still open: other restriction scopes outside Book IV; RDT/CDT studies are not linked automatically to RSRS rounds, exclusion records or Book VI register readings; Appendix A–B contract and case audit schedules are not implemented.
+
+**Security.** Every API route goes through `route()` (same-origin check, JSON errors) except the cron purge, which checks a secret. Every route without a login is public by design (health, login, signup, public rules and works, anonymous survey and reports, demo requests, appeal drafting, research metrics). SQL interpolates only fixed identifiers. The one raw HTML script is a constant. Only `.env.example` has ever been committed. Fixed: the repository root did not ignore `.env*` and `.vercel` (both untracked there); signup stored the raw client address in rate-limit keys (now a salted hash, salt deleted after two days); login had no per-client limit across accounts; AI polishing had no limit. Open: `npm audit` reports 2 moderate advisories in `@stablelib/ed25519` via `@anthropic-ai/sdk` → `standardwebhooks` (webhook signature verification, which this app does not use); `npm audit fix` was not run in this session.
+
+**Public launch decision: not ready for public launch.** Not deployed by this audit, nothing merged to main. Blockers:
+1. Legal review of the privacy policy and terms; operator name and contact address are still missing.
+2. Finance, payments, real guarantees, real-estate brokerage and legal services stay Legally Disabled until legal review.
+3. No mail provider (a paid contract needs approval), so email codes are passed on by hand.
+4. Backups: the restore check works, but nothing schedules it and no copy leaves the machine.
+5. Not tested on physical phones; no live AI call has been made; no real invitee has used the beta.
+6. The two moderate dependency advisories above.
+
+An invitation-only closed beta with fictional or synthetic data is technically possible after blockers 1, 3 and 4 are resolved, and only with the owner's approval.
+
 ## Not implemented
 
-- MHEG condition texts: the 12-item structure exists. The texts are now in hand (Book I, Schedule C, 7 Dec 2026 monograph) but are not yet in the software.
 - AI agents acting for people in institutions.
 - Extension to employment, social security, finance (architecture allows it).
 - Long-term measurement of whether rule changes last (only recording exists).
@@ -16,7 +43,7 @@
 - Password reset and email invitations for institutional members (admins set an initial password).
 - Moderation workflow for anonymous reports (texts are visible only to platform operators).
 - Real-time reminders/notifications for deadlines (push notifications not built).
-- Rate limiting at the edge for public POST endpoints (duplicates are blocked per device token; login has account lockout).
+- Rate limiting for the anonymous survey, reports and demo requests: they rely on the per-device dedupe token only, because the survey promises that no IP address is recorded. Login (per client, across accounts) and AI polishing of appeal letters are now limited by a salted client hash (final audit).
 
 ## Research Credit Sharing (RCS)
 
@@ -24,7 +51,7 @@ Details in [RCS.md](RCS.md) §2 and §6.
 
 - Independent timestamp proofs are stored but not verified (shown as "asserted, not verified").
 - Independence and collusion checks are heuristics; coordinated fake accounts with unrelated details can get past them.
-- No email verification. Signup is by invitation; rate limits slow abuse but do not identify people.
+- Email is confirmed by a code (Phase 9), but no mail provider sends it; see Closed-beta security. Signup is by invitation; rate limits slow abuse but do not identify people.
 - Deletion cannot reach third-party copies or operator backups; this build makes no backups itself.
 - noai headers are requests and do not stop collection by parties who ignore them.
 - Not found locally: a separate *Political Economy of Xenoscience*, a separate Responsible Operational-Shape Realism paper, an RDT paper, and a CSCS version newer than the 52-page monograph. These are not claimed as implemented; see RCS.md §1.1.
@@ -40,11 +67,11 @@ Working: email confirmation and consent (`/rcs/account`), beta gates (on by defa
 - `npm run backup:check` proves a dump restores; nothing schedules it and no dump leaves the machine. Off-site storage would be a contract.
 - The Content-Security-Policy keeps `'unsafe-inline'` for scripts because Next.js emits inline bootstrap scripts; nonce-based CSP would make every page dynamic.
 - Fixed in passing: a ledger checkpoint recorded the wrong head once the ledger passed 99 entries (ordering by a text column).
-- The beta has not been run with real invitees. Rate limits are per account or address and do not identify people.
+- The beta has not been run with real invitees. Rate limits are per account or per salted client hash (the salt changes daily and is deleted after two days); they do not identify people.
 
 ## Integrated comparison and role views (Phase 9)
 
-- The integrated model (`cscs-integrated-1.0`) was designed for this build; the monograph does not specify a combined model. Mechanisms are simplified to one effect each, and failure thresholds are stipulated.
+- The integrated model (`cscs-integrated-1.1`) was designed for this build; the monograph does not specify a combined model. Mechanisms are simplified to one effect each, and failure thresholds are stipulated.
 - Under its assumptions the collective guarantee is classed in most seeds (burden falls on lower-wealth guarantors) even with full CSCS; no mechanism in the model counters this. Rule revision and the expiry review change nothing once non-conversion holds. These are reported, not tuned away.
 - Book IV enters only as scoped vs broad restriction; Book VI only as provider dependency and outage. Neither book's own experiments are re-run inside the integrated model.
 - Role views are navigation, not permissions: any member can open any view. Housing users and organisation staff use the existing non-RCS pages.
@@ -54,7 +81,7 @@ Working: email confirmation and consent (`/rcs/account`), beta gates (on by defa
 - Rights on productive resources are recorded and granted by adopted decision, but are not yet checked on every operation (commitments, suspensions).
 - The eight-stage transaction and its clocks (§3) are modelled for housing cases only (Phase 6).
 - The constructed CDT panels the text cites are not reproduced: the separate Capital Discard Threshold paper is not in hand.
-- The four/five-arm coupled comparison of §8 is a research design; it is not run (Phase 10 simulator).
+- The five arms of §8 (incumbent, staffed, scheduler, resource-only, coupled) now run in the synthetic integrated model (`cscs-integrated-1.1`, final audit). Under its assumptions neither single arm reproduces the coupled arm. This is not the book's own experiment, whose design details and data are not in hand.
 - Constitution pages are in the RCS research area and need an RCS member account; role-separated screens come in Phase 9.
 
 ## Book V RSRS (Phase 4)
@@ -96,7 +123,7 @@ Working: email confirmation and consent (`/rcs/account`), beta gates (on by defa
 - The dated queue (§10.4–§10.5), continuity (§10.6) and renewal (§10.7) studies are not re-run: extension.py, continuity.py and renewal.py are not in hand (Source Missing).
 - Escalation after two unknown reviews, and an overdue review, are shown on the case page; there is no routing to an external reviewer or competent authority.
 - Independence of a reviewer is checked by member and by office name only. An independent evidence channel (§10.6–§10.7) is not modelled.
-- Restriction scope is not yet enforced on other modules' operations (for example a restricted `fund_transfer` channel does not block a Book VII commitment).
+- Restriction scope across modules (final audit): a draw on a Book VII financial pool must name its executing channel, and an active `fund_transfer` restriction on that channel refuses it with the alternative route; the refusal stays on the audit log. Other scopes (`reserve_administration`, `guarantee_issue`, `evidence_administration`, `contact_with_party`, `elevated_transaction`) are still not enforced outside Book IV, because no other module yet routes those operations through a named channel.
 - The 14-day review limit reuses Book VII §3; Book IV gives no number.
 - Re-running `db/schema.sql` on a database that already held later ledger record types failed since Phase 3; fixed by adding the superseded constraint copies `not valid`.
 
