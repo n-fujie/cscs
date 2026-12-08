@@ -62,6 +62,16 @@ Schema and library code exist; the parts below are not wired up, so they are not
 - The §13 pilot with a real research group has not been run. Starting a hazardous operation only checks an adopted `RSRS-APPROVAL-…` decision; there is no clinical or ethics review workflow, so real bodily intervention stays impossible to register.
 - The agreed scientific coverage floor (§14) is not computed; a review must judge it.
 
+## Book III autonomous production (Phase 5)
+
+- Industries are constructed or fictional only; `data_kind = 'real'` is refused by the database until legal review. No column identifies a worker; time accounts are cohort aggregates of at least five.
+- WDT runs are diagnostics in invented units. T, E and D are computed; P and WDE come only from recorded observations with evidence. No route reads a WDT result to change anyone's access or employment.
+- Book III's P (power to enact) corresponds to Book VII's I (operative authority); a run can be attached to a Book VII WDT study but does not write findings into it.
+- The capital-configuration requirements in `capitalReading` are a provisional reading of §2.6, not a table from the book.
+- Line actions match a right's holder to the acting member's handle. Acting on behalf of a collective holder (through a mandate) is not modelled.
+- Only Study I (§11.2) and the exact countermodels (§7.1, §11.11, §11.13) are reproduced. Studies II–VII need the book's Python supplements, which are not in hand.
+- §9.4 relation-ledger and §9.5 class-formation registers are recorded but not analysed over time; the §12 pilot programme is not run.
+
 ## Not verified
 
 - Operator details and contact address for the privacy policy (not supplied).

@@ -6,7 +6,8 @@ import type { PoolClient } from "pg";
 export type RecordType = "evidence" | "version" | "verification" | "vote" | "proposal" | "rule_version"
   | "attribution" | "relation_claim" | "audit_item" | "pledge" | "rdt_observation" | "participation"
   | "cx_attestation" | "cx_reference" | "cx_threshold_finding" | "cx_expiry_case" | "cx_gate_report" | "cx_commitment"
-  | "rs_operation" | "rs_capability_test" | "rs_assignment" | "rs_event" | "rs_contract" | "rs_round";
+  | "rs_operation" | "rs_capability_test" | "rs_assignment" | "rs_event" | "rs_contract" | "rs_round"
+  | "pr_wdt_run" | "pr_observation" | "pr_line_action" | "pr_time_account";
 export const GENESIS = "0".repeat(64);
 const LOCK_KEY = 7_202_612;
 
@@ -63,6 +64,10 @@ export const LEDGER_SQL: Record<RecordType, string> = {
   rs_event: `select id::text, problem_id, kind, fields, evidence, data_kind, recorded_by, created_at from rs_events`,
   rs_contract: `select id::text, code, version, policy, criteria, evidence, affected, resource_consequences, trial_until, created_by, created_at from rs_contracts`,
   rs_round: `select id::text, problem_id, policy, contract_id, result, comparison, created_by, created_at from rs_rounds`,
+  pr_wdt_run: `select id::text, industry_id, params, result, d_f, d_g, threshold_study_id, created_by, created_at from pr_wdt_runs`,
+  pr_observation: `select id::text, industry_id, family, register, disposition, evidence, interval_label, created_by, created_at from pr_observations`,
+  pr_line_action: `select id::text, industry_id, action, right_id, holder, justification, surviving_route, created_by, created_at from pr_line_actions`,
+  pr_time_account: `select id::text, industry_id, cohort, cohort_size, period_label, saved_hours, returned_hours, reassigned_hours, unpaid_shift_hours, recaptured_hours, income_maintained, evidence, created_by, created_at from pr_time_accounts`,
 };
 
 /** Columns added after records were first ledgered. Left out of the hash while empty, so older entries still verify. */

@@ -1707,3 +1707,113 @@ do $$ begin
      'cx_attestation','cx_reference','cx_threshold_finding','cx_expiry_case','cx_gate_report','cx_commitment',
      'rs_operation','rs_capability_test','rs_assignment','rs_event','rs_contract','rs_round'));
 end $$;
+
+-- ===================================================================================================
+-- Book III: The Political Economy of Autonomous Production (Phase 5).
+-- Industries are constructed or fictional fixtures: no real labour relation is recorded before legal
+-- review. Nothing here stores an individual worker, and nothing decides employment or excludes anyone.
+-- WDT runs are constructed diagnostics; P and WDE are recorded apart from evidence, never computed.
+-- Each action on a line needs its own right from cx_resource_rights; ownership implies none of them.
+-- ===================================================================================================
+insert into cx_institutions (code, name, kind, purpose) values
+  ('PRODUCTION', 'Autonomous Production Audit', 'module', 'Industrial dependence, WDT diagnostics, rights over lines and time accounts (Book III).')
+on conflict (code) do nothing;
+
+create table if not exists pr_industries (
+  id uuid primary key default gen_random_uuid(),
+  code text not null unique check (code ~ '^[A-Z][A-Z0-9-]{1,40}$'),
+  scenario text check (scenario in ('A','B','C','D','E','F','G','H','I','J','K','L')),
+  name text not null,
+  assets text not null,
+  labour_dependence text not null,
+  capital_dependence text not null,
+  automation text not null,
+  maintenance text not null,
+  energy text not null,
+  resources text not null,
+  energy_limit numeric not null check (energy_limit >= 0),
+  resource_limit numeric not null check (resource_limit >= 0),
+  critical_dependency text not null,
+  intervention text not null,
+  defeat_test text not null,
+  resource_id uuid references cx_resources(id) on delete set null,
+  -- Legally disabled: 'real' (an actual workplace) is not accepted before legal review.
+  data_kind text not null default 'constructed' check (data_kind in ('constructed','fictional')),
+  created_by uuid references rcs_profiles(id) on delete set null,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists pr_wdt_runs (
+  id uuid primary key default gen_random_uuid(),
+  industry_id uuid not null references pr_industries(id) on delete cascade,
+  params jsonb not null,
+  result jsonb not null,
+  d_f numeric check (d_f between 0 and 1),
+  d_g numeric check (d_g between 0 and 1),
+  threshold_study_id uuid references cx_threshold_studies(id) on delete set null,
+  created_by uuid references rcs_profiles(id) on delete set null,
+  created_at timestamptz not null default now()
+);
+create index if not exists pr_wdt_runs_ind on pr_wdt_runs(industry_id, created_at desc);
+
+-- §4.1 evidence registers, §2.6 capital predicates, §9.4 relation ledger, §9.5 class formation, WDT P/WDE.
+create table if not exists pr_observations (
+  id uuid primary key default gen_random_uuid(),
+  industry_id uuid not null references pr_industries(id) on delete cascade,
+  family text not null,
+  register text not null,
+  disposition text not null check (disposition in ('warranted','contradicted','unresolved')),
+  evidence text,
+  interval_label text not null,
+  created_by uuid references rcs_profiles(id) on delete set null,
+  created_at timestamptz not null default now(),
+  check (disposition = 'unresolved' or coalesce(trim(evidence),'') <> ''),
+  check (
+    (family = 'evidence' and register in ('work_organisation','capture','productive_integration','contribution','terms_rights','substitution','relation_change','collective_power')) or
+    (family = 'capital' and register in ('wage_purchase','living_labour','commodity_mediation','monetary_self_expansion','property_exclusion','control_of_renewal')) or
+    (family = 'relation' and register in ('asset_access','wage_dependence','output_claims','interrupt_revise','renewal_responsibility')) or
+    (family = 'formation' and register in ('S','A','M','E','R')) or
+    (family = 'wdt_apart' and register in ('P','WDE')))
+);
+create index if not exists pr_observations_ind on pr_observations(industry_id, family, register, created_at);
+
+-- §9.3: an action on a line names the right it exercises. A stop keeps a surviving route.
+create table if not exists pr_line_actions (
+  id uuid primary key default gen_random_uuid(),
+  industry_id uuid not null references pr_industries(id) on delete cascade,
+  action text not null check (action in ('use','stop','resume','repair','redistribute','revise_standard')),
+  right_id uuid not null references cx_resource_rights(id),
+  holder text not null,
+  justification text not null check (trim(justification) <> ''),
+  surviving_route text,
+  created_by uuid references rcs_profiles(id) on delete set null,
+  created_at timestamptz not null default now(),
+  check (action <> 'stop' or coalesce(trim(surviving_route),'') <> '')
+);
+
+-- Time saved by automation versus free time actually returned. Cohort aggregates only (at least 5 bodies).
+create table if not exists pr_time_accounts (
+  id uuid primary key default gen_random_uuid(),
+  industry_id uuid not null references pr_industries(id) on delete cascade,
+  cohort text not null,
+  cohort_size int not null check (cohort_size >= 5),
+  period_label text not null,
+  saved_hours numeric not null check (saved_hours >= 0),
+  returned_hours numeric not null check (returned_hours >= 0),
+  reassigned_hours numeric not null default 0 check (reassigned_hours >= 0),
+  unpaid_shift_hours numeric not null default 0 check (unpaid_shift_hours >= 0),
+  recaptured_hours numeric not null default 0 check (recaptured_hours >= 0),
+  income_maintained boolean,
+  evidence text not null,
+  created_by uuid references rcs_profiles(id) on delete set null,
+  created_at timestamptz not null default now()
+);
+
+do $$ begin
+  alter table rcs_ledger drop constraint if exists rcs_ledger_record_type_check;
+  alter table rcs_ledger add constraint rcs_ledger_record_type_check check (record_type in
+    ('evidence','version','verification','vote','proposal','rule_version','attribution','relation_claim','audit_item','pledge','rdt_observation','participation',
+     'cx_attestation','cx_reference','cx_threshold_finding','cx_expiry_case','cx_gate_report','cx_commitment',
+     'rs_operation','rs_capability_test','rs_assignment','rs_event','rs_contract','rs_round',
+     'pr_wdt_run','pr_observation','pr_line_action','pr_time_account'));
+end $$;
