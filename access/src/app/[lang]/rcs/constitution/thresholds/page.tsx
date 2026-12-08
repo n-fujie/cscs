@@ -4,7 +4,7 @@ import { label, labels, opts, rcsLang } from "@/lib/rcs/ui";
 import { ActionForm } from "@/components/rcs/action-form";
 import { CxNav } from "@/components/constitution/cx-nav";
 import { cxDict, cxText } from "@/lib/constitution/i18n";
-import { REGISTER_MEANING, THRESHOLD_REGISTERS } from "@/lib/constitution/core";
+import { interpretRdtCdt, REGISTER_MEANING, THRESHOLD_REGISTERS } from "@/lib/constitution/core";
 import { listStudies } from "@/lib/constitution/store";
 
 async function Thresholds({ params }: { params: Promise<{ lang: string }> }) {
@@ -12,6 +12,10 @@ async function Thresholds({ params }: { params: Promise<{ lang: string }> }) {
   await memberPage(lang);
   const d = cxDict(lang);
   const studies = await listStudies();
+  // §4: pairs only within one declared relation (same boundary; CDT local).
+  const pairs = studies.filter((a) => a.kind === "RDT").flatMap((a) => studies
+    .filter((b) => b.kind === "CDT" && b.scope === "local" && b.boundary.trim() === a.boundary.trim())
+    .map((b) => ({ a, b, rdt: a.verdict.feasibility === "established", cdt: b.verdict.feasibility === "established" })));
   return (
     <>
       <h1>{d.nav.thresholds}</h1>
@@ -39,6 +43,13 @@ async function Thresholds({ params }: { params: Promise<{ lang: string }> }) {
           </section>
         );
       })}
+      <section className="card">
+        <h2>{d.pairTitle}</h2>
+        <p className="small muted">{d.pairIntro}</p>
+        {pairs.length === 0 ? <p className="muted">{d.pairNone}</p> : <ul className="small">{pairs.map(({ a, b, rdt, cdt }) => (
+          <li key={`${a.id}-${b.id}`}><strong>{a.title}</strong> × <strong>{b.title}</strong>: RDT {label(d.feas_, a.verdict.feasibility)} · CDT {label(d.feas_, b.verdict.feasibility)} — {cxText(lang, interpretRdtCdt(rdt, cdt))}</li>
+        ))}</ul>}
+      </section>
       <ActionForm endpoint="/api/v1/constitution/thresholds" labels={labels(t, d.newStudy)} title={d.newStudy} fields={[
         { name: "kind", label: d.tkind, type: "select", options: [["RDT", "RDT"], ["WDT", "WDT"], ["CDT", "CDT"]] },
         { name: "title", label: d.title, type: "text", required: true }, { name: "boundary", label: d.boundary, type: "textarea", required: true },

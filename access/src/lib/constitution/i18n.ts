@@ -26,7 +26,7 @@ const en = {
   addResource: "Register a resource", code: "Code", name: "Name", rkind: "Kind", unit: "Unit", physicalRef: "Physical identifier (one registration per physical resource)",
   rkind_: { instrument: "Instrument", compute: "Compute", calibration: "Calibration", facility: "Facility", dataset: "Dataset", production_line: "Production line", financial_pool: "Financial pool (synthetic only)" },
   certify: "Verify capacity", periodStart: "Period start", periodEnd: "Period end", available: "Verified available", verifiedBy: "Verified by", method: "Method", staleAfter: "Stale after",
-  commit: "Commit capacity", amount: "Amount", idempotencyKey: "Request key (repeat-safe)", opportunityRef: "Opportunity",
+  commit: "Commit capacity", amount: "Amount", idempotencyKey: "Request key (repeat-safe)", opportunityRef: "Opportunity", execChannel: "Executing channel (pools only; Book IV restrictions apply)",
   release: "Release", discharge: "Discharge", note: "Note",
   rights: "Rights (each held separately)", right_: { own: "Own", manage: "Manage", use: "Use", stop: "Stop", repair: "Repair", redistribute: "Redistribute", revise_standard: "Revise standard" },
   grant: "Grant a right (adopted decision)", holder: "Holder", proposalId: "Adopted proposal id",
@@ -38,6 +38,7 @@ const en = {
   newStudy: "Open a study", tkind: "Kind", title: "Title", boundary: "Declared relation / production boundary", subject: "Contributor, cohort or capital relation", taskPanel: "Essential task panel", horizon: "Horizon", disruptions: "Disruption set", alternatives: "Feasible alternatives", tscope: "Scope", dataKind: "Data", industry: "Industry",
   tscope_: { local: "Local", wider: "Wider (CDT only)" }, dkind_: { constructed: "Constructed model", observational: "Observational" },
   addFinding: "Add a finding", tregister: "Register", experiment: "Withdrawal experiment",
+  pairTitle: "RDT × CDT reading (§4)", pairIntro: "Read only within one declared relation: an RDT study and a local CDT study that state the same boundary. Neither reading decides exclusion or transition.", pairNone: "No RDT study and local CDT study yet share one declared boundary.",
   feasibility: "Feasibility", economic: "Economic threshold (E)", feas_: { established: "Established", not_established: "Not established", contradicted: "Contradicted" },
   observedApart: "Observed apart",
   // time
@@ -87,7 +88,7 @@ const ja: typeof en = {
   addResource: "資源を登録", code: "コード", name: "名称", rkind: "種類", unit: "単位", physicalRef: "物理的識別子（物理資源ごとに1登録）",
   rkind_: { instrument: "装置", compute: "計算資源", calibration: "校正", facility: "施設", dataset: "データセット", production_line: "生産ライン", financial_pool: "資金プール（合成のみ）" },
   certify: "容量を検証", periodStart: "期間開始", periodEnd: "期間終了", available: "検証済み利用可能量", verifiedBy: "検証者", method: "方法", staleAfter: "失効時刻",
-  commit: "容量を約束", amount: "量", idempotencyKey: "要求キー（再送安全）", opportunityRef: "機会",
+  commit: "容量を約束", amount: "量", idempotencyKey: "要求キー（再送安全）", opportunityRef: "機会", execChannel: "実行チャネル（プールのみ。第IV巻の制限が適用）",
   release: "解放", discharge: "履行完了", note: "メモ",
   rights: "権限（それぞれ別に保持）", right_: { own: "所有", manage: "管理", use: "使用", stop: "停止", repair: "修復", redistribute: "再配分", revise_standard: "基準改訂" },
   grant: "権限を付与（採択済みの決定）", holder: "保持者", proposalId: "採択済み提案ID",
@@ -98,6 +99,7 @@ const ja: typeof en = {
   newStudy: "研究を開く", tkind: "種類", title: "題名", boundary: "宣言された関係・生産境界", subject: "貢献者・コホート・資本関係", taskPanel: "必須タスク群", horizon: "期間", disruptions: "撹乱集合", alternatives: "実行可能な代替", tscope: "範囲", dataKind: "データ", industry: "産業",
   tscope_: { local: "局所", wider: "広域（CDTのみ）" }, dkind_: { constructed: "構成モデル", observational: "観察" },
   addFinding: "所見を追加", tregister: "登録区分", experiment: "撤退実験",
+  pairTitle: "RDT × CDT の読み（§4）", pairIntro: "同じ境界を宣言したRDT研究と局所CDT研究の組についてのみ読みます。どの読みも排除や移行を決定しません。", pairNone: "同じ境界を宣言したRDT研究と局所CDT研究の組はまだありません。",
   feasibility: "実行可能性", economic: "経済的閾値（E）", feas_: { established: "確立", not_established: "未確立", contradicted: "反証あり" },
   observedApart: "別に観測",
   timeIntro: "あなただけが見られます。時間配当とは、十分な物質的支えのもとで実際に増え、成果で埋めることを求められない裁量時間です。無償の参加者や供給者に移した作業は作業のままです。ここでの記録はどの受給権にも影響しません。",
@@ -130,6 +132,10 @@ export function cxDict(lang: Lang): CxDict {
  * notes, refusals). The core keeps one English source of truth; unknown strings fall back to it.
  */
 const JA_EXACT: Record<string, string> = {
+  "The contributor and the organising relation may remain indispensable; evidence may also be inadequate.": "貢献者と組織する関係の双方が不可欠なままである可能性があります。証拠が不十分な可能性もあります。",
+  "Technical-economic displacement of the contributor can coexist with continued capital dependence.": "貢献者の技術的・経済的な置換は、資本への依存の継続と両立しえます。",
+  "A collectively governed alternative may retain necessary human or other contributions.": "共同統治の代替は、必要な人間その他の貢献を保持しえます。",
+  "Both substitutions are feasible on their own tests; neither actual exclusion nor legitimate transition follows.": "両方の代替がそれぞれの検定で実行可能です。実際の排除も正当な移行も、そこからは導かれません。",
   "Technical retention after matched withdrawal of the researcher or cohort": "研究者・コホートの対応撤退後の技術的保持",
   "Positive comparative economic advantage of the substitution": "代替の正の比較経済的優位",
   "Operative institutional authority to make it": "それを行う実効的な制度的権限",

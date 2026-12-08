@@ -23,7 +23,7 @@ const en = {
     institutionalExpiry: "Periodic review: CSCS expires (with run-off) when it shows two failure signs at two consecutive reviews",
   } as Record<string, string>,
   source: "Source", seeds: "Seeds",
-  cond_: { control: "Control (no CSCS)", staffOnly: "Staff only (same housing help, no CSCS mechanism)", cscs: "Full CSCS", cscsDegraded: "CSCS without non-conversion, RSRS and diversification (stress)" } as Record<string, string>,
+  cond_: { control: "Control (no CSCS)", staffOnly: "Staff only (same housing help, no CSCS mechanism)", schedulerOnly: "Scheduler only (RSRS, nothing else)", resourceOnly: "Resource base only (collective assets, nothing else)", cscs: "Full CSCS (coupled)", cscsDegraded: "CSCS without non-conversion, RSRS and diversification (stress)" } as Record<string, string>,
   outcomesTitle: "Outcomes", outcomesNote: "Mean [95% interval] across seeds; Δ is the paired difference from the control.",
   out_: {
     moveIn: "Housing seekers actually moved in", approvalWithoutMoveIn: "Approvals that lapsed before move-in", tenancyLoss: "Tenancies lost after a shock",
@@ -72,7 +72,7 @@ const ja: IxDict = {
     dependencyDiversification: "非人間的研究能力の代替提供者を認可しておく", institutionalExpiry: "定期審査：2回続けて2つの失敗兆候があればCSCSは失効（run-offあり）",
   },
   source: "出典", seeds: "シード数",
-  cond_: { control: "対照（CSCSなし）", staffOnly: "スタッフのみ（住まいの支援は同じ、CSCSの機構なし）", cscs: "CSCS全体", cscsDegraded: "非転換・RSRS・分散なしのCSCS（負荷試験）" },
+  cond_: { control: "対照（CSCSなし）", staffOnly: "スタッフのみ（住まいの支援は同じ、CSCSの機構なし）", schedulerOnly: "スケジューラのみ（RSRSだけ）", resourceOnly: "資源基盤のみ（共同資産だけ）", cscs: "CSCS全体（結合）", cscsDegraded: "非転換・RSRS・分散なしのCSCS（負荷試験）" },
   outcomesTitle: "結果", outcomesNote: "シード間の平均［95%区間］。Δは対照との対応差。",
   out_: {
     moveIn: "住まいを探す人のうち実際に入居した割合", approvalWithoutMoveIn: "入居前に失効した承認の割合", tenancyLoss: "打撃の後に失われた賃貸",

@@ -59,7 +59,7 @@ describe("integrated simulator", () => {
     const r = await as("p9-a", Simulate, { path: "/api/v1/integration/simulate?seeds=2&sensitivity=0" });
     expect(r.status).toBe(200);
     expect(r.json.synthetic).toBe(true);
-    expect(r.json.main.map((c: { condition: string }) => c.condition)).toEqual(["control", "staffOnly", "cscs", "cscsDegraded"]);
+    expect(r.json.main.map((c: { condition: string }) => c.condition)).toEqual(["control", "staffOnly", "schedulerOnly", "resourceOnly", "cscs", "cscsDegraded"]);
     expect(r.json.ablation).toHaveLength(11);
   });
   it("a stored run replays identically and is on the ledger", async () => {

@@ -68,12 +68,24 @@ export const LIMITS = {
   auditItem: { max: 60, windowSec: 3600 },
   pledge: { max: 20, windowSec: 86_400 },
   simulate: { max: 10, windowSec: 3600 },
+  // Per client, across accounts (the per-account lockout is in auth/session.ts).
+  login: { max: 30, windowSec: 900 },
+  // Appeal letters sent to the AI provider for polishing (cost and abuse).
+  aiPolish: { max: 20, windowSec: 3600 },
   write: { max: 300, windowSec: 3600 },
 } as const;
 
-/** Client address as seen by the app. Behind a proxy, only trust X-Forwarded-For set by that proxy. */
-export function clientKey(req: NextRequest): string {
-  return (req.headers.get("x-forwarded-for")?.split(",")[0].trim() || req.headers.get("x-real-ip") || "local").slice(0, 64);
+/**
+ * A rate-limit key for the client, never the address itself. The address (behind a proxy, only trust
+ * X-Forwarded-For set by that proxy) is hashed with a salt that changes every day and is deleted after two
+ * days, so stored counters cannot be linked back to an address once the salt is gone.
+ */
+export async function clientKey(req: NextRequest): Promise<string> {
+  const addr = (req.headers.get("x-forwarded-for")?.split(",")[0].trim() || req.headers.get("x-real-ip") || "local").slice(0, 64);
+  await q(`insert into rcs_rate_salts (day) values (current_date) on conflict (day) do nothing`);
+  const s = await q1<{ salt: string }>(`select salt from rcs_rate_salts where day = current_date`);
+  if (Math.random() < 0.05) await q(`delete from rcs_rate_salts where day < current_date - 1`);
+  return "c:" + createHash("sha256").update(`${s!.salt}|${addr}`).digest("hex").slice(0, 32);
 }
 
 /**

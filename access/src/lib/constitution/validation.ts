@@ -60,6 +60,8 @@ export const CommitmentSchema = z.object({
   opportunityRef: opt(200),
   ruleVersion: opt(60),
   idempotencyKey: text(120),
+  // The pseudonymous channel that executes a draw on a financial pool (Book IV restrictions attach to channels).
+  channel: z.string().regex(/^[a-z0-9][a-z0-9-]{1,40}$/).optional().nullable().transform((v) => v ?? null),
 });
 
 export const CommitmentActionSchema = z.object({ action: z.enum(["release", "discharge"]), note: text(1000) });

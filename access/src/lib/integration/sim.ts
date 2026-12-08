@@ -17,7 +17,7 @@
  */
 import { crn, gini, stat, effect, type Effect, type Stat } from "@/lib/rcs/simulator";
 
-export const MODEL_VERSION = "cscs-integrated-1.0";
+export const MODEL_VERSION = "cscs-integrated-1.1";
 
 export const MECHANISMS = [
   "nonConversion", "markExpiry", "collectiveGuarantee", "recourse", "scopedProtection", "rsrs",
@@ -307,6 +307,9 @@ const ALL: Flags = Object.fromEntries(MECHANISMS.map((m) => [m, true]));
 export const CONDITIONS: Record<string, { flags: Flags; params?: Partial<Params> }> = {
   control: { flags: {} },
   staffOnly: { flags: {}, params: { staffPerPeriod: 4 } },
+  /** Book VII §8 arms: the scheduler alone and the collective resource base alone, each without the rest of CSCS. */
+  schedulerOnly: { flags: { rsrs: true } },
+  resourceOnly: { flags: { collectiveAssets: true } },
   cscs: { flags: ALL },
   /** Stress test: CSCS without its three main safeguards. Checks that the expiry review notices a CSCS that has turned into what it opposed. */
   cscsDegraded: { flags: { ...ALL, nonConversion: false, rsrs: false, dependencyDiversification: false } },

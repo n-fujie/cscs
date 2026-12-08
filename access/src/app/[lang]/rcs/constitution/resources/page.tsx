@@ -40,6 +40,7 @@ async function Resources({ params }: { params: Promise<{ lang: string }> }) {
           <ActionForm compact endpoint={`/api/v1/constitution/resources/${r.id}/commitments`} labels={labels(t, d.commit)} title={d.commit} fields={[
             { name: "periodStart", label: d.periodStart, type: "datetime", required: true }, { name: "amount", label: d.amount, type: "number", min: 0, required: true },
             { name: "purpose", label: d.purpose, type: "text", required: true }, { name: "opportunityRef", label: d.opportunityRef, type: "text" },
+            ...(r.kind === "financial_pool" ? [{ name: "channel", label: d.execChannel, type: "text" as const, required: true }] : []),
             { name: "idempotencyKey", label: d.idempotencyKey, type: "text", required: true },
           ]} />
           <ActionForm compact endpoint={`/api/v1/constitution/resources/${r.id}/rights`} labels={labels(t, d.grant)} title={d.grant} fields={[

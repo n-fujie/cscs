@@ -2189,4 +2189,12 @@ create table if not exists mheg_findings (
   recorded_by uuid references users(id) on delete set null,
   recorded_at timestamptz not null default now()
 );
+alter table cx_commitments add column if not exists channel text check (channel ~ '^[a-z0-9][a-z0-9-]{1,40}$');
+-- Daily salt for hashed client keys in rcs_rate_limits; rows older than two days are deleted.
+create table if not exists rcs_rate_salts (
+  day date primary key,
+  salt text not null default gen_random_uuid()::text
+);
+-- Counters keyed by a raw address (before the final audit) are removed.
+delete from rcs_rate_limits where key ~ '^signup:' and key !~ '^signup:c:';
 create index if not exists mheg_findings_item on mheg_findings(assessment_id, condition_no, recorded_at);

@@ -8,6 +8,6 @@ import { clientKey, rateLimit, signupMode } from "@/lib/rcs/security";
 export const POST = route(async (req: NextRequest) => {
   const mode = signupMode();
   if (mode === "closed") throw new ApiError(403, "signup_closed");
-  await rateLimit("signup", clientKey(req));
+  await rateLimit("signup", await clientKey(req));
   return rjson(await signup(await parseBody(req, SignupSchema), mode), 201);
 });

@@ -29,6 +29,14 @@ describe("structure", () => {
     expect(m("staffOnly", "moveIn")).toBeGreaterThan(m("control", "moveIn"));
     expect(m("staffOnly", "staffHours")).toBeGreaterThan(0);
   });
+  it("Book VII §8 arms: neither the scheduler alone nor the resource base alone reproduces the coupled arm", () => {
+    expect(r.main.map((c) => c.condition)).toEqual(["control", "staffOnly", "schedulerOnly", "resourceOnly", "cscs", "cscsDegraded"]);
+    for (const arm of ["schedulerOnly", "resourceOnly"]) {
+      expect(m("cscs", "moveIn")).toBeGreaterThan(m(arm, "moveIn"));
+      expect(m("cscs", "researchAccess")).toBeGreaterThan(m(arm, "researchAccess"));
+    }
+    expect(f("resourceOnly", "assetRemonopolisation")!).toBeLessThan(f("control", "assetRemonopolisation")!);
+  });
   it("one ablation per mechanism, every mechanism has a source", () => {
     expect(r.ablation.map((a) => a.condition)).toEqual(X.MECHANISMS.map((k) => `cscs_without_${k}`));
     for (const k of X.MECHANISMS) expect(X.MECHANISM_SOURCE[k]).toBeTruthy();

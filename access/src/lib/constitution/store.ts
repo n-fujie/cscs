@@ -167,6 +167,20 @@ export async function commit(meId: string, userId: string, resourceId: string, c
     if (again.resource_id !== resourceId || Number(again.amount) !== cm.amount) throw new ApiError(409, "idempotency_key_reused");
     return { id: again.id, repeated: true };
   }
+  // Book IV × Book VII: a draw on a financial pool is a fund transfer. It names the channel that executes it,
+  // and an active fund_transfer restriction on that channel blocks it. The restriction names an alternative
+  // route; it never names or blocks a person. A passed review date does not dissolve the restriction. Checked
+  // before the transaction so that the refused attempt stays on the audit record.
+  const kind = await q1<{ kind: string }>(`select kind from cx_resources where id = $1`, [resourceId]);
+  if (kind?.kind === "financial_pool") {
+    if (!cm.channel) throw new ApiError(422, "channel_required", "A draw on a financial pool names the channel that executes it.");
+    const r = await q1<{ id: string; alternative_route: string }>(
+      `select id, alternative_route from po_restrictions where channel = $1 and scope = 'fund_transfer' and lifted_at is null order by created_at desc limit 1`, [cm.channel]);
+    if (r) {
+      await audit({ actorId: userId, orgId: null, action: "cx.commitment.refused_restricted_channel", targetType: "po_restriction", targetId: r.id, detail: { resourceId, channel: cm.channel } });
+      throw new ApiError(409, "channel_restricted", `This channel is under a fund_transfer restriction. Alternative route: ${r.alternative_route}`);
+    }
+  }
   return tx(async (c) => {
     const res = (await c.query<{ id: string; institution_status: string }>(
       `select r.id, i.status institution_status from cx_resources r join cx_institutions i on i.id = r.institution_id where r.id = $1 for update of r`, [resourceId])).rows[0];
@@ -180,9 +194,9 @@ export async function commit(meId: string, userId: string, resourceId: string, c
     const check = checkCapacity({ available: cert ? Number(cert.available) : null, stale: !!cert?.stale, existing, requested: cm.amount, institutionOperating: res.institution_status === "operating" });
     if (!check.ok) throw new ApiError(409, check.reason, check.detail);
     const { rows } = await c.query<{ id: string }>(
-      `insert into cx_commitments (resource_id, period_start, amount, purpose, opportunity_ref, rule_version, idempotency_key, certificate_id, created_by)
-       values ($1,$2,$3,$4,$5,$6,$7,$8,$9) returning id`,
-      [resourceId, cm.periodStart, cm.amount, cm.purpose, cm.opportunityRef, cm.ruleVersion, cm.idempotencyKey, cert!.id, meId]);
+      `insert into cx_commitments (resource_id, period_start, amount, purpose, opportunity_ref, rule_version, idempotency_key, certificate_id, created_by, channel)
+       values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) returning id`,
+      [resourceId, cm.periodStart, cm.amount, cm.purpose, cm.opportunityRef, cm.ruleVersion, cm.idempotencyKey, cert!.id, meId, cm.channel]);
     await record(c, "cx_commitment", rows[0].id);
     await audit({ actorId: userId, orgId: null, action: "cx.commitment.create", targetType: "cx_commitment", targetId: rows[0].id, detail: { amount: cm.amount } }, c);
     return { id: rows[0].id, remaining: check.remaining };
@@ -334,11 +348,13 @@ async function loadExpiryState(id: string, c?: PoolClient): Promise<{ row: Recor
        from cx_expiry_cases e join cx_institutions i on i.id = e.institution_id left join cx_institutions s on s.id = e.successor_id
        left join rcs_proposals pr on pr.id = e.proposal_id left join rcs_profiles p on p.id = e.created_by where e.id = $1`, [id]))[0];
   if (!row) throw new ApiError(404, "not_found");
-  const [obl, objs, ret, tests] = await Promise.all([
-    run(`select id, kind, description, holder, status, holder_accepted, resolution, updated_at from cx_obligations where case_id = $1 order by created_at`, [id]),
-    run(`select o.id, o.grounds, o.status, o.resolution, o.created_at, a.handle author, r.handle resolved_by from cx_expiry_objections o left join rcs_profiles a on a.id = o.author_id left join rcs_profiles r on r.id = o.resolved_by where o.case_id = $1 order by o.created_at`, [id]),
-    run(`select id, record_class, permission_basis, custodian, retain_until from cx_retention_plans where case_id = $1 order by created_at`, [id]),
-    run(`select t.id, t.phase, t.channel, t.worked, t.note, t.created_at, p.handle tested_by from cx_recourse_tests t left join rcs_profiles p on p.id = t.tested_by where t.case_id = $1 order by t.created_at`, [id]),
+  // One transaction client runs one query at a time; run the four reads in sequence inside a transaction.
+  const all = <T,>(fs: (() => Promise<T>)[]) => (c ? fs.reduce(async (acc, f) => [...(await acc), await f()], Promise.resolve([] as T[])) : Promise.all(fs.map((f) => f())));
+  const [obl, objs, ret, tests] = await all([
+    () => run(`select id, kind, description, holder, status, holder_accepted, resolution, updated_at from cx_obligations where case_id = $1 order by created_at`, [id]),
+    () => run(`select o.id, o.grounds, o.status, o.resolution, o.created_at, a.handle author, r.handle resolved_by from cx_expiry_objections o left join rcs_profiles a on a.id = o.author_id left join rcs_profiles r on r.id = o.resolved_by where o.case_id = $1 order by o.created_at`, [id]),
+    () => run(`select id, record_class, permission_basis, custodian, retain_until from cx_retention_plans where case_id = $1 order by created_at`, [id]),
+    () => run(`select t.id, t.phase, t.channel, t.worked, t.note, t.created_at, p.handle tested_by from cx_recourse_tests t left join rcs_profiles p on p.id = t.tested_by where t.case_id = $1 order by t.created_at`, [id]),
   ]);
   row.obligations = obl; row.objections = objs; row.retention = ret; row.recourseTests = tests;
   const state: ExpiryState = {

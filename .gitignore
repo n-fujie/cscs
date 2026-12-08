@@ -1,0 +1,4 @@
+# Secrets and local deployment state at the repository root (the app has its own access/.gitignore).
+.env*
+!.env.example
+.vercel

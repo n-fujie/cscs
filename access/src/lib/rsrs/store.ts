@@ -375,7 +375,7 @@ export async function assignmentAction(meId: string, userId: string, id: string,
     const made: string[] = [];
     try {
       for (const b of linked) {
-        const r = await cxCommit(meId, userId, b.resource_id, { periodStart: new Date(), amount: as.duration, purpose: `RSRS assignment ${id}`, opportunityRef: null, ruleVersion: "book-v", idempotencyKey: `rs:${id}:${b.id}` });
+        const r = await cxCommit(meId, userId, b.resource_id, { periodStart: new Date(), amount: as.duration, purpose: `RSRS assignment ${id}`, opportunityRef: null, ruleVersion: "book-v", idempotencyKey: `rs:${id}:${b.id}`, channel: null });
         made.push(r.id);
       }
     } catch (e) {

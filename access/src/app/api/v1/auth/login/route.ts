@@ -3,8 +3,10 @@ import { json, parseBody, route } from "@/lib/http";
 import { LoginSchema } from "@/lib/validation";
 import { login, SESSION_COOKIE } from "@/lib/auth/session";
 import { audit } from "@/lib/audit";
+import { clientKey, rateLimit } from "@/lib/rcs/security";
 
 export const POST = route(async (req: NextRequest) => {
+  await rateLimit("login", await clientKey(req));
   const { email, password } = await parseBody(req, LoginSchema);
   const r = await login(email, password, req.headers.get("user-agent"));
   if (!r.ok) return json({ error: r.reason }, r.reason === "locked" ? 423 : 401);
