@@ -2520,7 +2520,8 @@ create unique index if not exists ai_models_name_digest on ai_models(name, coale
 alter table ai_suggestions add column if not exists model_id uuid references ai_models(id) on delete set null;
 do $$ begin
   alter table ai_suggestions drop constraint if exists ai_suggestions_task_check;
-  alter table ai_suggestions add constraint ai_suggestions_task_check check (task in ('structure','evidence_candidates','contribution_candidates','institution_compare','shape_candidates'));
+  alter table ai_suggestions add constraint ai_suggestions_task_check check (task in ('structure','evidence_candidates','contribution_candidates','institution_compare','shape_candidates',
+    'msoi_candidates','rsrs_allocation_candidates','threshold_evidence_candidates','rule_conflict_candidates','falsification_candidates'));
 end $$;
 
 -- Phase 11: ledger record types (end of the Phase 11 section).

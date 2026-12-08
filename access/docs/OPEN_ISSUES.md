@@ -6,12 +6,22 @@
 - Payments. Institutional prices (Basic ¥29,800 / Pro ¥98,000 / Enterprise) are shown as business hypotheses; there is no checkout.
 - Brokerage, legal services, use of credit information, rent-guarantee business — need confirmation of Japanese law, licences and contract terms with experts.
 
+## Phase 12: live AI verification and reproduction closure (2026-12-09)
+
+- **Local AI is verified on real models, and its limits are measured, not hidden.** Ollama 0.40.19 runs on 127.0.0.1 only (started by hand, not a login service); qwen3:4b and gemma3:1b. An 8B model does not fit 8 GB. Neither model passes the held-out challenge: MSOI multi-scale placement and scale relations are 0 for both (a model-capability limit; the output shape allows them), rule-conflict recall is 0.33 (qwen) and 0 (gemma), and gemma's answers are unusable in half the tasks. The institution does not depend on any of it (experiments A–H).
+- **Format is not meaning.** JSON-Schema-constrained decoding gave well-formed answers with less content (qwen MSOI 0.35 vs 0.70 unconstrained; gemma nothing). It is off by default (`LOCAL_AI_STRUCTURED=1` turns it on); answers go through a named shape repair and one retry, and the failure category (syntax / schema / http) is reported, never a semantic verdict.
+- **Epistemic state is read twice** (clause structure and the model's own label); disagreement, ambiguity or a contradicting passage leaves a candidate unresolved for a member. The structure reader is rule-based: it matches the 26-sentence adversarial gold set but will miss constructions outside it; such cases fall to review, not to evidence.
+- **Gold sets are small and single-annotator** (10-sentence paper, 26 adversarial sentences, 20 MSOI items labelled from Book VI Table 1, 3 rule sets). Rates are indicative only; independent annotation is open.
+- **Not measured:** GPU utilisation (needs administrator rights for powermetrics). Memory is process RSS sampled every 250 ms; times are wall-clock per API call.
+- **Originals still missing:** RDT / CDT papers and code, the Recourse reproducibility package. Their rows stay Not Reproducible / Independent Reimplementation with reasons; nothing was tuned toward printed tables.
+- **Federation** survives the stop of any single node and a lost reply (reconciliation added); still loopback only, external exposure not approved.
+- **Test isolation:** each `vitest` run creates and drops its own database; leftover run databases from dead processes are removed at the next start.
+
 ## Phase 11: theoretical fidelity and computational reproduction (2026-12-08)
 
 - **Missing sources** (classified Not Reproducible; nothing guessed): CDT paper; RDT / Xenoscience Political Economy paper; *When Bodies Design Their Successors*; Book II, III, IV code archives (collective_model.py, continuity.py, renewal.py); Book VI model.py / extension.py; Recourse reproducibility package (second-panel records, day-order sensitivity, native allocation algorithms). Supplying any of them lets the registry row move up.
-- **Recourse second panel is an independent reimplementation.** Same structure and printed probabilities; random streams, applicant margins, delayed-release pass and the sponsor-exit reading are this build's. Joint stress net +19.78 (book +19.47) but sponsor exit −2.38 (book +3.40); the split of runs without an effective amendment is 64 / 32 where the book has 32 / 64. Not tuned.
+- **Recourse second panel is an independent reimplementation.** Same structure and printed probabilities; random streams, applicant margins, delayed-release pass and the sponsor-exit reading are this build's. Phase 12: institutional events are drawn per run (they were shared across the 32 scenarios of a seed); the original's stream design could not be checked (package not in hand). Current values and the cause analysis are in the registry row R-panel-2. Not tuned.
 - **Federation runs on loopback only.** Exposing a node beyond 127.0.0.1 needs approval; node succession is recorded in IROS by members, not written automatically from the node.
-- **No real local model has been run.** Installing Ollama or another runtime and downloading a model needs the user's approval; until then only the mock server in tests exercises the path.
 - **Per-feature MS addresses** in the twenty-feature register are this build's hypotheses (the original assigns none) and are labelled so.
 - **Schedule A** produces drafts only; nothing is signed or binding. Real contracts stay Legally Disabled.
 - `backup:check` needs `PG_BIN` pointing at PostgreSQL 17 tools on this Mac (the default `pg_dump` on PATH is 16).

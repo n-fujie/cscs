@@ -3,7 +3,7 @@
  *
  * Independent reimplementation. Same four waves, populations, score model and 32 scenarios as the first
  * panel (core.ts), seeds 0–7, eight institutional profiles and eleven arms. Stage draws are new and
- * independent, conditional on seed, wave and stage. Probabilities printed in §9 are used as printed:
+ * independent, conditional on seed, wave and stage (institutional stages also on the scenario: one history per run). Probabilities printed in §9 are used as printed:
  * participation 0.75, support 0.75, quorum ≥ max(3, half the affected), strict majority, owner 0.65,
  * issuer 0.80, activation one or two waves later (equal), activation failure 0.20; breach 0.65,
  * detection 0.60, restoration 0.55; top-up ¥1.26m per later wave up to ¥3.78m; continuity hazards
@@ -51,6 +51,11 @@ const WAVES = 4;
 const TOPUP = 6 * CAP_YEN; // ¥1.26m
 const STAGE = { vote: 1, assent: 2, activation: 3, breach: 4, detect: 5, restore: 6, continuity: 7, margin: 8 } as const;
 const stream = (seed: number, wave: number, stage: number) => mulberry(((seed + 1) * 1_000_003 + wave * 7_919 + stage * 104_729) >>> 0);
+/** Institutional events (vote, assent, activation, breach, detection, restoration) are drawn per run: one stream
+ * per (seed, scenario, wave, stage), common to every arm so arms stay paired. Person-level draws (margins,
+ * continuity) stay per seed, like the population itself. */
+const scIndex = (sc: Scenario) => +sc.scarce | (+sc.drift << 1) | (+sc.capture << 2) | (+sc.smallFacility << 3) | (+sc.shock << 4);
+const runStream = (seed: number, sc: Scenario, wave: number, stage: number) => mulberry(((seed + 1) * 1_000_003 + (scIndex(sc) + 1) * 15_485_863 + wave * 7_919 + stage * 104_729) >>> 0);
 
 export type AuthTrace = { proposals: number; signatures: number; activations: number; failedActivations: number; pendingAtHorizon: boolean; effective: boolean };
 export type BreachTrace = { breaches: number; detected: number; pausedWaves: number; restored: number; blockedByPause: number };
@@ -94,19 +99,19 @@ export function runArm2(arm: Arm2, profile: Profile, sc: Scenario, seed: number,
     // Political activation scheduled for this wave.
     if (pendingActivation === w) {
       pendingActivation = null;
-      if (stream(seed, w, STAGE.activation)() < 0.2) auth.failedActivations++;
+      if (runStream(seed, sc, w, STAGE.activation)() < 0.2) auth.failedActivations++;
       else { amended = true; auth.activations++; auth.effective = true; }
     }
     // Contract friction: only with capture, previously issued guarantees and direct-route protection.
     let captured = sc.capture && !pw.protect && guaranteesIssuedBefore;
     let paused = false;
     if (inst.contract && sc.capture && guaranteesIssuedBefore && pw.protect) {
-      const r = stream(seed, w, STAGE.breach);
+      const r = runStream(seed, sc, w, STAGE.breach);
       if (breachState === "paused") {
-        if (stream(seed, w, STAGE.restore)() < 0.55) { breachState = "none"; br.restored++; } else breachState = "undetected"; // otherwise the breach persists
+        if (runStream(seed, sc, w, STAGE.restore)() < 0.55) { breachState = "none"; br.restored++; } else breachState = "undetected"; // otherwise the breach persists
       }
       if (breachState === "none" && r() < 0.65) { breachState = "undetected"; br.breaches++; }
-      if (breachState === "undetected" && stream(seed, w, STAGE.detect)() < 0.6) { breachState = "paused"; br.detected++; }
+      if (breachState === "undetected" && runStream(seed, sc, w, STAGE.detect)() < 0.6) { breachState = "paused"; br.detected++; }
       if (breachState === "undetected") captured = true; // the original forced guarantee and fee apply
       if (breachState === "paused") { paused = true; br.pausedWaves++; }
     }
@@ -189,11 +194,11 @@ export function runArm2(arm: Arm2, profile: Profile, sc: Scenario, seed: number,
       if (!inst.political) { amended = true; auth.proposals++; auth.signatures++; auth.activations++; auth.effective = true; }
       else {
         auth.proposals++;
-        const r = stream(seed, w, STAGE.vote);
+        const r = runStream(seed, sc, w, STAGE.vote);
         const affected = proxyWitnesses;
         let votes = 0, yes = 0;
         for (let k = 0; k < affected; k++) if (r() < 0.75) { votes++; if (r() < 0.75) yes++; }
-        const a = stream(seed, w, STAGE.assent);
+        const a = runStream(seed, sc, w, STAGE.assent);
         const passed = votes >= Math.max(3, affected / 2) && yes > votes / 2;
         const owner = a() < 0.65, issuer = a() < 0.8;
         if (passed && owner && issuer) { auth.signatures++; pendingActivation = w + (a() < 0.5 ? 1 : 2); }

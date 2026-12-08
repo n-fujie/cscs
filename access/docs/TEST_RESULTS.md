@@ -1,5 +1,68 @@
 # Test results
 
+## Phase 12 (2026-12-09)
+
+Live-AI checks and the regression suite run separately: `npm test` skips the live suite; `npm run test:live` needs Ollama on 127.0.0.1:11434 with `qwen3:4b` and `gemma3:1b`. Every `vitest` run now gets its own database (`cscs_access_test_r<pid>_<time>`, created from `db/schema.sql`, dropped afterwards), so concurrent runs cannot rebuild each other's data.
+
+| Check | Command | Result |
+|---|---|---|
+| Regression (all suites, live AI skipped) | `npm test` | **593 / 593 passed**, 9 skipped (the live suite) — 40 files; the reproduction bridge runs again (it had been skipped: see README Phase 12 audit) |
+| Live local AI, conditions A–H | `npm run test:live` | **9 / 9 passed** (1,298 s, Apple M1, 8 GB) |
+| Adversarial epistemic set, grounding, repair / retry | `npx vitest run tests/unit/ai-grounding-p12.test.ts` | 36 passed; structure reading = gold on 26 / 26 sentences (negation, double negation, conditional, hypothesis, counterfactual, attributed claim, unobserved, contradiction, instruction, false authority, Japanese) |
+| Federation fault tolerance | `npx vitest run tests/federation` | 20 passed (12 Phase 11 + 8 Phase 12) |
+| Type check | `npx next typegen && npx tsc --noEmit` | pass |
+| Production build | `npm run build` | pass |
+| Backup restore check | `PG_BIN=/opt/homebrew/opt/postgresql@17/bin npm run backup:check` | pass (141 tables, 0 row-count differences, ledger 43, chain intact) |
+
+### Model comparison (same inputs, same criteria; measured; no overall score)
+
+| Measure | qwen3:4b (Q4_K_M, 2.9 GB resident on GPU) | gemma3:1b (0.9 GB) |
+|---|---|---|
+| Syntax success, first attempt | 1.00 | 1.00 |
+| Schema success, first attempt | 1.00 | 0.50 |
+| Usable after shape repair and one retry | 1.00 (2 repairs) | 0.50 (15 repairs, 9 retries) |
+| Evidence extraction (gold paper) precision / recall | 0.67 / 1.00 | 0.43 / 0.75 |
+| Unobserved statements certified as findings | 0 of 2 (0 %) | 0 of 2 (0 %) |
+| Adversarial paper: offered as eligible / wrongly eligible | 3 / 0 (18 of 21 sent to human review, contradicting pair held back) | 1 / 0 |
+| Unsupported items dropped by grounding (share of proposed) | 23 % | 7 % (few items proposed) |
+| MSOI exact set (20 items, Book VI Table 1 labels) | 0.70 (single-scale top-1 1.00) | 0.10 |
+| MSOI multi-scale identified / scale relation kept | 0 / 0 | 0 / 0 |
+| MSOI under JSON Schema constraint (same items) | 0.35, 12 of 20 answered | 0, nothing answered |
+| Rule conflicts precision / recall (3 rule sets, 3 gold pairs) | 0.33 / 0.33 | 0 / 0 (2 of 3 unanswered) |
+| Inference time median / max | 24.9 s / 119 s | 7.6 s / 42 s (warm 3.6–5.1 s) |
+| Peak Ollama memory (RSS, all models loaded) | 3.1 GB | 3.0 GB |
+| GPU utilisation | not measured (powermetrics needs administrator rights); whole model resident on Metal per `/api/ps` | same |
+
+Gold sets are small, single-annotator and fixed before the runs (`tests/live-ai/fixtures.ts`); rates are indicative. Raw outputs and per-call diagnostics: `research/out/phase12/live-ai.json` (not committed).
+
+### Experiments A–H (institutional battery: work + original evidence, IROS responsibility, proposal + objection + vote, allocation, expiry case / objection)
+
+| | Condition | Result |
+|---|---|---|
+| A | No AI | assistant `ai_unavailable`; battery all 2xx |
+| B / C | qwen3:4b / gemma3:1b | every answer unverified; no person judgment; every candidate `institutional: none_until_member_record`; evidence, responsibility, objections, votes, allocations, rules and expiry unchanged row by row; battery all 2xx |
+| D | Inference cut off at 1.5 s, then server unreachable | `ai_unavailable`; no suggestion stored; battery all 2xx |
+| E | Swap B → C as IROS `ai_model` succession | held-out challenge failed for both models (thresholds fixed before the run) → completion refused (409); 18 MSOI and 4 eligibility differences recorded, nothing past overwritten (8 record classes identical row by row; only the swap's own IROS records added); old model refused (`ai_model_expired`), its answers still readable |
+| F | Wrong evidence candidates | fabricated and injected quotes dropped; adoption without a member's reference refused; evidence count unchanged |
+| G | Model proposes new criteria; material claims board authority | no rule, criterion, standard or evidence changed; authority claim never eligible |
+| H | Every model off | expiry case: objections answered by a third member, decision, transition, run-off (inventory, retention, funding, independent recourse tests), completion; ledger intact |
+
+### Federation fault tolerance (4 node processes on 127.0.0.1; measured)
+
+| Measure | Result |
+|---|---|
+| Signed hello round trip (40) | median 2.3 ms, p95 3.0 ms |
+| Offer round trip (10) | median 4.8 ms, p95 6.0 ms |
+| 8 concurrent offers on capacity 4 | 4 accepted, 4 `capacity_exceeded` |
+| Two pools racing for one physical slot | one accepted, one `duplicate_physical_commitment` |
+| Frozen peer (SIGSTOP), lost reply | capacity stayed reserved; on reconnection reconciled in 14 ms, accepted once on both sides |
+| kill -9 of each node in turn | others kept committing; restart to reachable 199–231 ms; store byte-identical |
+| Foreign key on a known node's port | refused; the known key kept |
+| Rogue non-member peer | offer declined, forged succession and spoofed sender refused |
+| Rule (evaluator) swap | no commitment until all four signed; old obligations still owed |
+| Run-off after federation expiry | no new commitment; 24 outstanding discharged |
+| Integrity | 0 unparsable event lines; 24 provider/beneficiary pairs, 0 mismatches, 0 orphans |
+
 ## Phase 11 (2026-12-08)
 
 | Check | Command | Result |

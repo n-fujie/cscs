@@ -4,7 +4,7 @@ import { parseBody, route } from "@/lib/http";
 import { rjson as json } from "@/lib/rcs/http";
 import { requireMember } from "@/lib/rcs/auth";
 import { rateLimit } from "@/lib/rcs/security";
-import { TASKS, localAiConfig } from "@/lib/ai/local";
+import { ITEM_TASKS, TASKS, localAiConfig } from "@/lib/ai/local";
 import { assist, listSuggestions } from "@/lib/ai/suggestions";
 
 const Schema = z.object({
@@ -13,7 +13,7 @@ const Schema = z.object({
   textB: z.string().trim().max(20000).optional(),
   items: z.array(z.string().trim().min(1).max(200)).max(40).optional(),
 }).refine((b) => b.task !== "institution_compare" || (b.textB && b.textB.length >= 20), { path: ["textB"], message: "two institutions are compared" })
-  .refine((b) => b.task !== "contribution_candidates" || (b.items && b.items.length >= 2), { path: ["items"], message: "list at least two items" });
+  .refine((b) => !ITEM_TASKS.includes(b.task) || (b.items && b.items.length >= 2), { path: ["items"], message: "list at least two items" });
 
 export const GET = route(async (req: NextRequest) => {
   const { me } = await requireMember(req);

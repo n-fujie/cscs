@@ -152,7 +152,28 @@ export class FederationNode {
   async ping(id: string) {
     if (!this.state.peers[id]) throw new FederationError("unknown_peer");
     const r = await this.send(id, "hello", {});
-    return { peer: id, reachable: !!r, status: this.state.peers[id].status };
+    const reconciled = r ? await this.reconcile(id) : [];
+    return { peer: id, reachable: !!r, status: this.state.peers[id].status, reconciled };
+  }
+
+  /**
+   * After a communication cut, re-sends every unacknowledged offer to the peer with the same offer id. The
+   * peer answers idempotently: an offer it had already accepted (the reply was lost) becomes a commitment
+   * here too; one it refuses is declined and its reserved capacity is freed. Both sides then agree.
+   */
+  async reconcile(id: string) {
+    const out: { requestId: string; state: string }[] = [];
+    for (const offer of this.state.offers.filter((o) => o.beneficiary === id && o.state === "unacknowledged")) {
+      const reply = await this.send(id, "offer", { offer });
+      if (!reply) break;
+      if (reply.type === "accept" && reply.body.offerId === offer.id) {
+        offer.state = "accepted";
+        if (!this.state.commitments.some((c) => c.id === offer.id)) this.state.commitments.push({ ...offer, status: "outstanding", obligorHistory: [this.state.nodeId] } as Commitment);
+      } else { offer.state = "declined"; offer.reason = String(reply.body.reason ?? "declined"); }
+      this.save({ kind: "offer_reconciled", requestId: offer.requestId, state: offer.state });
+      out.push({ requestId: offer.requestId, state: offer.state });
+    }
+    return out;
   }
 
   setRuleVersion(v: string) { this.state.ruleVersion = v; this.save({ kind: "rule_version", v }); }
@@ -195,13 +216,15 @@ export class FederationNode {
     const blocked = this.selfUsable() ?? this.fedActive() ?? this.peerUsable(x.to);
     if (blocked) throw new FederationError(blocked);
     const prior = this.state.commitments.find((c) => c.requestId === x.requestId) ?? this.state.offers.find((o) => o.requestId === x.requestId);
+    if (prior && "state" in prior && prior.state === "unacknowledged" && !this.peerUsable(x.to)) { await this.reconcile(x.to); return { idempotent: true, ...prior }; }
     if (prior) return { idempotent: true, ...prior }; // same request id: same answer, no second commitment
     const r = this.state.resources[x.resourceId];
     if (!r) throw new FederationError("unknown_resource", 404);
     // Capacity per physical reference and period, across every resource name and every beneficiary.
     const cap = Math.min(...Object.values(this.state.resources).filter((q) => q.physicalRef === r.physicalRef).map((q) => q.capacity));
     const used = this.state.commitments.filter((c) => c.physicalRef === r.physicalRef && c.period === x.period && c.status === "outstanding").reduce((s, c) => s + c.amount, 0)
-      + this.state.offers.filter((o) => o.physicalRef === r.physicalRef && o.period === x.period && o.state === "pending").reduce((s, o) => s + o.amount, 0);
+      // An unacknowledged offer may have been accepted by a peer whose reply was lost: its capacity stays reserved until reconciled.
+      + this.state.offers.filter((o) => o.physicalRef === r.physicalRef && o.period === x.period && (o.state === "pending" || o.state === "unacknowledged")).reduce((s, o) => s + o.amount, 0);
     if (used + x.amount > cap) throw new FederationError("capacity_exceeded");
     const offer: Offer = { id: randomUUID(), requestId: x.requestId, resourceId: r.id, physicalRef: r.physicalRef, period: x.period, amount: x.amount, provider: this.state.nodeId, beneficiary: x.to, ruleVersion: this.state.ruleVersion, state: "pending" };
     this.state.offers.push(offer);
@@ -343,6 +366,8 @@ export class FederationNode {
       case "offer": {
         const o = b.offer as Offer;
         const no = (reason: string) => { this.save({ kind: "offer_declined", from: env.from, reason }); return reply("decline", { offerId: o.id, reason }); };
+        // Already accepted (the reply was lost): the same answer again, whatever has happened since.
+        if (this.state.received.some((c) => c.id === o.id && c.provider === env.from)) return reply("accept", { offerId: o.id, idempotent: true });
         const blocked = this.selfUsable() ?? this.fedActive() ?? this.peerUsable(env.from);
         if (blocked) return no(blocked);
         if (o.ruleVersion !== this.state.ruleVersion || this.state.federation?.ruleVersion !== o.ruleVersion) return no("rule_mismatch");

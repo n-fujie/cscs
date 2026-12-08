@@ -13,7 +13,10 @@ import { groverDensity, TABLE3 } from "@/lib/atlas/core";
 import { keyedBenchmark, pyRepr } from "@/lib/reproduction/keyed";
 import { EXPERIMENTS, reproductionSummary } from "@/lib/reproduction/registry";
 
-const python = spawnSync("python3", ["-c", "import numpy"], { encoding: "utf8" }).status === 0;
+/** The first interpreter that can import NumPy (REPRO_PYTHON overrides): a Homebrew upgrade can move `python3` to a version without it. */
+const PY = [process.env.REPRO_PYTHON, "python3", "python3.14", "python3.13", "python3.12", "/usr/bin/python3"].filter(Boolean)
+  .find((p) => spawnSync(p!, ["-I", "-c", "import numpy"], { encoding: "utf8" }).status === 0) ?? null;
+const python = PY !== null;
 let out = "";
 type Check = { name: string; book: unknown; computed: unknown; ok: boolean };
 let report: { experiments: { id: string; classification: string; all_match: boolean; checks: Check[] }[] };
@@ -27,7 +30,7 @@ function csv(file: string) {
 describe.skipIf(!python)("Python ↔ app reproduction bridge", () => {
   beforeAll(() => {
     out = mkdtempSync(path.join(tmpdir(), "cscs-repro-"));
-    execFileSync("python3", ["-I", path.resolve("research/reproduce.py"), "--out", out], { stdio: "pipe", timeout: 600_000 });
+    execFileSync(PY!, ["-I", path.resolve("research/reproduce.py"), "--out", out], { stdio: "pipe", timeout: 600_000 });
     report = JSON.parse(readFileSync(path.join(out, "report.json"), "utf8"));
   }, 600_000);
   afterAll(() => { if (out) rmSync(out, { recursive: true, force: true }); });

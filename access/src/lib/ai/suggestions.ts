@@ -20,14 +20,14 @@ export async function assist(meId: string, userId: string, input: AssistInput, f
   }
   const r = await runAssist(input, fetchImpl);
   if (r.status === "unavailable") throw new ApiError(503, "ai_unavailable", undefined, { reason: r.reason });
-  if (r.status === "failed") throw new ApiError(502, "ai_failed", undefined, { reason: r.reason });
+  if (r.status === "failed") throw new ApiError(502, "ai_failed", undefined, { reason: r.reason, category: r.category, diagnostics: r.diagnostics });
   const sha = createHash("sha256").update(JSON.stringify([input.text, input.textB ?? "", input.items ?? []])).digest("hex");
   // The material itself is not stored: only its hash, the task and the grounded output.
   const row = await q1<{ id: string; created_at: string }>(
     `insert into ai_suggestions (profile_id, task, model, model_id, input_sha256, output, dropped) values ($1,$2,$3,$4,$5,$6,$7) returning id, created_at`,
     [meId, input.task, r.model, modelId, sha, JSON.stringify(r.output), r.dropped]);
   await audit({ actorId: userId, orgId: null, action: "ai.suggestion.created", targetType: "ai_suggestion", targetId: row!.id, detail: { task: input.task, model: r.model } });
-  return { id: row!.id, status: "unverified" as const, task: input.task, model: r.model, output: r.output, dropped: r.dropped, createdAt: row!.created_at };
+  return { id: row!.id, status: "unverified" as const, task: input.task, model: r.model, output: r.output, dropped: r.dropped, relabelled: r.relabelled ?? 0, diagnostics: r.diagnostics, createdAt: row!.created_at };
 }
 
 export const listSuggestions = (meId: string) =>

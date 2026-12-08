@@ -2,7 +2,7 @@
  * Phase 11 §3: one independent RSRS federation node as a local process. Loopback only (127.0.0.1); the
  * node keeps its own identity, administrator token, event log and registry in its own directory.
  *   FED_ADMIN_TOKEN=<secret> npx tsx scripts/federation-node.mts --dir .federation/a --label A --rule r1 [--port 0]
- * The first line printed is `LISTENING <port> <nodeId>`. Admin calls carry `x-fed-admin: <token>`;
+ * The first line printed is `LISTENING <port> <nodeId> <pid>` (pid of the serving process). Admin calls carry `x-fed-admin: <token>`;
  * peers talk to POST /inbox with signed envelopes. There is no central server and no external exposure.
  */
 import { createServer } from "node:http";
@@ -83,6 +83,6 @@ server.listen(Number(arg("port", "0")), HOST, () => {
   const a = server.address();
   const port = typeof a === "object" && a ? a.port : 0;
   node.url = `http://${HOST}:${port}`;
-  console.log(`LISTENING ${port} ${node.state.nodeId}`);
+  console.log(`LISTENING ${port} ${node.state.nodeId} ${process.pid}`);
 });
 process.on("SIGTERM", () => server.close(() => process.exit(0)));

@@ -9,6 +9,14 @@ class AlphabeticalSequencer extends BaseSequencer {
 }
 import { fileURLToPath } from "node:url";
 
+/**
+ * Each `vitest` invocation gets a database of its own (`<base>_r<pid>_<time>`), created from db/schema.sql by
+ * the global setup and dropped at the end, so two runs (for example the live-AI suite and the regression
+ * suite) never rebuild each other's data. Inside one run, files share it and run in a fixed order.
+ */
+const BASE_DB = process.env.TEST_DATABASE_URL ?? "postgres://cscs@127.0.0.1:54329/cscs_access_test";
+process.env.CSCS_TEST_RUN_DB ??= (() => { const u = new URL(BASE_DB); u.pathname = `${u.pathname}_r${process.pid}_${Date.now().toString(36)}`; return u.toString(); })();
+
 export default defineConfig({
   resolve: {
     alias: {
@@ -20,7 +28,7 @@ export default defineConfig({
     environment: "node",
     globalSetup: ["./tests/global-setup.ts"],
     env: {
-      DATABASE_URL: process.env.TEST_DATABASE_URL ?? "postgres://cscs@127.0.0.1:54329/cscs_access_test",
+      DATABASE_URL: process.env.CSCS_TEST_RUN_DB,
       AI_PROVIDER: "none",
       CRON_SECRET: "test-cron-secret-value",
       // Phase 1 tests create members through open signup; invitation-only signup is tested by switching this per test.
