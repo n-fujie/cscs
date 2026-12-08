@@ -1,0 +1,669 @@
+{
+ "groups": [
+  {
+   "id": "I",
+   "title": {
+    "en": "Book I — Guarantee and recourse foundations",
+    "ja": "第I巻 — 保証と救済の基礎"
+   }
+  },
+  {
+   "id": "II",
+   "title": {
+    "en": "Book II — RCS mechanism comparison",
+    "ja": "第II巻 — RCS 機構比較"
+   }
+  },
+  {
+   "id": "III",
+   "title": {
+    "en": "Book III — WDT (worker displacement threshold)",
+    "ja": "第III巻 — WDT（労働者置換閾値）"
+   }
+  },
+  {
+   "id": "IV",
+   "title": {
+    "en": "Book IV — Protection",
+    "ja": "第IV巻 — 保護"
+   }
+  },
+  {
+   "id": "V",
+   "title": {
+    "en": "Book V — RSRS",
+    "ja": "第V巻 — RSRS"
+   }
+  },
+  {
+   "id": "VI",
+   "title": {
+    "en": "Book VI — MSOI",
+    "ja": "第VI巻 — MSOI"
+   }
+  },
+  {
+   "id": "VII",
+   "title": {
+    "en": "Book VII — Non-conversion constitution",
+    "ja": "第VII巻 — 非転換憲法"
+   }
+  },
+  {
+   "id": "IROS",
+   "title": {
+    "en": "IROS — Institutional resistance and succession",
+    "ja": "IROS — 制度的抵抗と継承"
+   }
+  },
+  {
+   "id": "R",
+   "title": {
+    "en": "Recourse After Approval",
+    "ja": "承認後の救済（Recourse After Approval）"
+   }
+  },
+  {
+   "id": "REF",
+   "title": {
+    "en": "Schedules and reproduction status",
+    "ja": "附則と再現状況"
+   }
+  }
+ ],
+ "modules": [
+  {
+   "id": "sixCase",
+   "op": "recourse.sixCase",
+   "group": "I",
+   "title": {
+    "en": "Six-case illustrative pilot",
+    "ja": "6事例の例示パイロット"
+   },
+   "summary": {
+    "en": "Book I §15 illustrative pilot, recomputed offline.",
+    "ja": "第I巻§15の例示パイロットを端末内で再計算します。"
+   },
+   "args": {},
+   "heavy": false
+  },
+  {
+   "id": "guarantee",
+   "op": "guarantee.simulate",
+   "group": "I",
+   "title": {
+    "en": "Reserve model (no money involved)",
+    "ja": "準備金モデル（金銭は扱いません）"
+   },
+   "summary": {
+    "en": "A numerical model of a mutual reserve. It is not a guarantee, a payment or a loan, and nothing is offered to anyone.",
+    "ja": "相互準備金の数値モデルです。保証・決済・貸付ではなく、誰にも何も提供しません。"
+   },
+   "args": {
+    "poolYen": 4200000,
+    "perCaseCapYen": 300000,
+    "contributors": 10,
+    "cases": 20,
+    "monthlyRentYen": 80000,
+    "monthsGuaranteed": 3,
+    "defaultRate": 0.1,
+    "recoveryRate": 0.3,
+    "lossMode": "reserve_first",
+    "reserveYen": 600000,
+    "perContributorCapYen": 500000
+   },
+   "heavy": false
+  },
+  {
+   "id": "rcs",
+   "op": "rcs.simulate",
+   "group": "II",
+   "title": {
+    "en": "RCS mechanism simulation",
+    "ja": "RCS 機構シミュレーション"
+   },
+   "summary": {
+    "en": "Book II synthetic comparison of the RCS mechanisms with the default configuration; 3 of the 12 seeds on the device.",
+    "ja": "第II巻の RCS 機構を既定設定で合成比較します。端末では12シード中3シード。"
+   },
+   "args": {
+    "ablation": false,
+    "config": {
+     "seeds": [
+      1,
+      2,
+      3
+     ]
+    }
+   },
+   "heavy": true
+  },
+  {
+   "id": "wdt",
+   "op": "wdt.compute",
+   "group": "III",
+   "title": {
+    "en": "WDT for one production setting",
+    "ja": "1つの生産設定の WDT"
+   },
+   "summary": {
+    "en": "Technical retention T, economic advantage E and durability D for one setting. 'terminate' is the strategy that ends the production line, not a dismissal.",
+    "ja": "1つの設定について技術保持T・経済優位E・持続性Dを計算します。terminate は生産ラインを終える戦略の値であり、解雇判断ではありません。"
+   },
+   "args": {
+    "a": [
+     0.98,
+     0.45,
+     0.35
+    ],
+    "wage": 18,
+    "decay": 0.09,
+    "renewal": 0.12,
+    "transition": 2
+   },
+   "heavy": false
+  },
+  {
+   "id": "wdtStudy",
+   "op": "wdt.studyOne",
+   "group": "III",
+   "title": {
+    "en": "Study I (384 worlds)",
+    "ja": "Study I（384世界）"
+   },
+   "summary": {
+    "en": "Book III §11.2 Study I, compared with the printed table.",
+    "ja": "第III巻§11.2 Study I を原本の表と並べて示します。"
+   },
+   "args": {},
+   "heavy": false
+  },
+  {
+   "id": "protA",
+   "op": "protection.studyA",
+   "group": "IV",
+   "title": {
+    "en": "Study A",
+    "ja": "Study A"
+   },
+   "summary": {
+    "en": "Book IV §8 Study A.",
+    "ja": "第IV巻§8 Study A。"
+   },
+   "args": {},
+   "heavy": false
+  },
+  {
+   "id": "rsrsAcc",
+   "op": "rsrs.accounting",
+   "group": "V",
+   "title": {
+    "en": "Accounting model (Table 2)",
+    "ja": "会計モデル（表2）"
+   },
+   "summary": {
+    "en": "Book V §12 Table 2.",
+    "ja": "第V巻§12 表2。"
+   },
+   "args": {},
+   "heavy": false
+  },
+  {
+   "id": "rsrsCmp",
+   "op": "rsrs.compare",
+   "group": "V",
+   "title": {
+    "en": "Scheduler policy comparison",
+    "ja": "スケジューラ方針の比較"
+   },
+   "summary": {
+    "en": "Book V §12 scheduler policies on one keyed instance.",
+    "ja": "第V巻§12 のスケジューラ方針を1つの鍵付きインスタンスで比較します。"
+   },
+   "args": {
+    "seed": 1
+   },
+   "heavy": false
+  },
+  {
+   "id": "atlas",
+   "op": "msoi.atlas",
+   "group": "VI",
+   "title": {
+    "en": "MS0–MS10 atlas and five S",
+    "ja": "MS0–MS10 アトラスと5S"
+   },
+   "summary": {
+    "en": "Book VI Table 1 and the Book IV §5.1 five S, bridge kinds and clocks.",
+    "ja": "第VI巻表1、第IV巻§5.1 の5S、架橋の種類と時計。"
+   },
+   "args": {},
+   "heavy": false
+  },
+  {
+   "id": "relation",
+   "op": "msoi.relation",
+   "group": "VI",
+   "title": {
+    "en": "Check a multi-scale relation",
+    "ja": "多尺度関係の検査"
+   },
+   "summary": {
+    "en": "What a recorded relation still lacks before it may be called supported.",
+    "ja": "記録した関係が「支持」と言えるまでに何が欠けているかを示します。"
+   },
+   "args": {
+    "fromShape": "cell repair",
+    "fromMs": [
+     "MS2"
+    ],
+    "toShape": "line availability",
+    "toMs": [
+     "MS5"
+    ],
+    "kind": "enabling",
+    "status": "supported",
+    "coupling": "spare cells held by the line",
+    "changeTest": "",
+    "rival": "",
+    "fiveS": {},
+    "addressDomain": ""
+   },
+   "heavy": false
+  },
+  {
+   "id": "constRef",
+   "op": "constitution.reference",
+   "group": "VII",
+   "title": {
+    "en": "Registers, thresholds and gates",
+    "ja": "レジスタ・閾値・ゲート"
+   },
+   "summary": {
+    "en": "The registers of the non-conversion constitution, what each may not be converted into, and the governance gates.",
+    "ja": "非転換憲法のレジスタ、それぞれが転換されてはならないもの、統治ゲート。"
+   },
+   "args": {},
+   "heavy": false
+  },
+  {
+   "id": "conversion",
+   "op": "constitution.conversion",
+   "group": "VII",
+   "title": {
+    "en": "Check a conversion",
+    "ja": "転換の検査"
+   },
+   "summary": {
+    "en": "Whether one register may pass a given item to another.",
+    "ja": "あるレジスタが別のレジスタに項目を渡してよいかを判定します。"
+   },
+   "args": {
+    "from": "financial_obligation",
+    "to": "opportunity_delivery",
+    "kind": "reservation_confirmation"
+   },
+   "heavy": false
+  },
+  {
+   "id": "threshold",
+   "op": "constitution.threshold",
+   "group": "VII",
+   "title": {
+    "en": "RDT / WDT / CDT threshold",
+    "ja": "RDT / WDT / CDT 閾値"
+   },
+   "summary": {
+    "en": "Register-by-register reading of a substitution threshold from recorded findings.",
+    "ja": "記録された所見からレジスタごとに置換閾値を読みます。"
+   },
+   "args": {
+    "kind": "CDT",
+    "scope": "local",
+    "findings": [
+     {
+      "register": "T",
+      "disposition": "supported",
+      "created_at": "2026-01-10"
+     },
+     {
+      "register": "D",
+      "disposition": "unresolved",
+      "created_at": "2026-01-12"
+     }
+    ]
+   },
+   "heavy": false
+  },
+  {
+   "id": "rdtCdt",
+   "op": "constitution.rdtCdt",
+   "group": "VII",
+   "title": {
+    "en": "Reading RDT and CDT together",
+    "ja": "RDT と CDT の併読"
+   },
+   "summary": {
+    "en": "What the four combinations of RDT and CDT do and do not mean. Neither is a decision to exclude anyone.",
+    "ja": "RDT と CDT の4つの組合せが意味すること・しないこと。いずれも排除の決定ではありません。"
+   },
+   "args": {
+    "rdt": true,
+    "cdt": false
+   },
+   "heavy": false
+  },
+  {
+   "id": "timeDividend",
+   "op": "constitution.timeDividend",
+   "group": "VII",
+   "title": {
+    "en": "Time dividend",
+    "ja": "時間配当"
+   },
+   "summary": {
+    "en": "Discretionary time gained, with necessary work moved to others counted as work.",
+    "ja": "裁量時間の増加を、他者へ移された必要労働も労働として数えて評価します。"
+   },
+   "args": {
+    "entries": [
+     {
+      "phase": "before",
+      "category": "execution",
+      "bearer": "self",
+      "hours": 30
+     },
+     {
+      "phase": "before",
+      "category": "discretionary",
+      "bearer": "self",
+      "hours": 10
+     },
+     {
+      "phase": "after",
+      "category": "execution",
+      "bearer": "self",
+      "hours": 20
+     },
+     {
+      "phase": "after",
+      "category": "execution",
+      "bearer": "unpaid_participant",
+      "hours": 6
+     },
+     {
+      "phase": "after",
+      "category": "discretionary",
+      "bearer": "self",
+      "hours": 16,
+      "supportAdequate": true,
+      "outputRequired": false
+     }
+    ]
+   },
+   "heavy": false
+  },
+  {
+   "id": "gates",
+   "op": "constitution.gates",
+   "group": "VII",
+   "title": {
+    "en": "Joint governance gates",
+    "ja": "共同統治ゲート"
+   },
+   "summary": {
+    "en": "Latest report per gate. No overall score; a failed mandatory gate restricts operation whatever else holds.",
+    "ja": "ゲートごとの最新報告。総合点はなく、必須ゲートの不合格は他の結果にかかわらず運用を制限します。"
+   },
+   "args": {
+    "reports": [
+     {
+      "gate": "reach_existence",
+      "status": "met",
+      "created_at": "2026-02-01"
+     },
+     {
+      "gate": "authority",
+      "status": "unresolved",
+      "created_at": "2026-02-01"
+     },
+     {
+      "gate": "refusal_restoration",
+      "status": "not_met",
+      "created_at": "2026-02-03",
+      "harmed": 2
+     }
+    ]
+   },
+   "heavy": false
+  },
+  {
+   "id": "expiry",
+   "op": "constitution.expiry",
+   "group": "VII",
+   "title": {
+    "en": "Institutional expiry",
+    "ja": "制度の失効"
+   },
+   "summary": {
+    "en": "The next step of an expiry case and what still blocks it: collective decision, objections, obligations, funded run-off and recourse before, during and after.",
+    "ja": "失効事案の次の段階と阻害要因：集団的決定、異議、債務、資金付きランオフ、移行前・中・後の救済。"
+   },
+   "args": {
+    "status": "transition",
+    "kind": "replace",
+    "hasSuccessor": true,
+    "proposalStatus": "adopted",
+    "objectionUntil": "2026-01-01",
+    "openObjections": 0,
+    "criteria": {
+     "basic_provision": {
+      "retained": true,
+      "how": "documented in the transition plan"
+     },
+     "research_freedom": {
+      "retained": true,
+      "how": "documented in the transition plan"
+     },
+     "independent_verification": {
+      "retained": true,
+      "how": "documented in the transition plan"
+     },
+     "safe_refusal": {
+      "retained": true,
+      "how": "documented in the transition plan"
+     },
+     "funded_obligations": {
+      "retained": true,
+      "how": "documented in the transition plan"
+     },
+     "rule_revision_power": {
+      "retained": true,
+      "how": "documented in the transition plan"
+     }
+    },
+    "obligationsDeclared": true,
+    "obligations": [
+     {
+      "status": "outstanding",
+      "holderAccepted": null
+     }
+    ],
+    "retentionPlans": 1,
+    "recourse": [
+     {
+      "phase": "before",
+      "worked": true
+     }
+    ],
+    "runoffFunding": "",
+    "runoffUntil": null
+   },
+   "heavy": false
+  },
+  {
+   "id": "integration",
+   "op": "integration.compare",
+   "group": "VII",
+   "title": {
+    "en": "Integrated institution comparison",
+    "ja": "統合制度比較"
+   },
+   "summary": {
+    "en": "Book VII §8 synthetic comparison of control, staff-only, full and degraded CSCS. A research design, not evidence of real effects.",
+    "ja": "第VII巻§8：対照・職員のみ・完全・劣化 CSCS の合成比較。研究設計であり、現実の効果の証拠ではありません。"
+   },
+   "args": {
+    "seeds": 2
+   },
+   "heavy": true
+  },
+  {
+   "id": "irosRef",
+   "op": "iros.reference",
+   "group": "IROS",
+   "title": {
+    "en": "Capacities and equivalence conditions",
+    "ja": "能力と同等性条件"
+   },
+   "summary": {
+    "en": "What a successor reviewer must show; speed and accuracy on an inherited score are not grounds.",
+    "ja": "後継審査者が示すべきこと。速度や継承スコアでの精度は根拠になりません。"
+   },
+   "args": {},
+   "heavy": false
+  },
+  {
+   "id": "irosFinding",
+   "op": "iros.finding",
+   "group": "IROS",
+   "title": {
+    "en": "IROS finding",
+    "ja": "IROS 所見"
+   },
+   "summary": {
+    "en": "Whether institutional resistance to an intervention is established.",
+    "ja": "介入に対する制度的抵抗が成立しているかを判定します。"
+   },
+   "args": {
+    "interventionFailed": true,
+    "comparisonContract": "matched comparison with the same route",
+    "contribution": "supported",
+    "intervenerHadRoute": true
+   },
+   "heavy": false
+  },
+  {
+   "id": "migration",
+   "op": "iros.migrationGate",
+   "group": "IROS",
+   "title": {
+    "en": "Succession (model swap) gate",
+    "ja": "継承（モデル交代）ゲート"
+   },
+   "summary": {
+    "en": "Whether an evaluator or AI model may be replaced; held-out challenges before and after are required.",
+    "ja": "評価者や AI モデルを交代してよいか。交代前後の保留課題が必要です。"
+   },
+   "args": {
+    "kind": "ai_model",
+    "challenges": [
+     {
+      "phase": "before",
+      "kind": "held_out_challenge",
+      "outcome": "pass"
+     },
+     {
+      "phase": "after",
+      "kind": "held_out_challenge",
+      "outcome": "fail"
+     }
+    ],
+    "criteria": [
+     {
+      "coverageGaps": null,
+      "oldPassTransfers": true
+     }
+    ],
+    "capacities": [],
+    "equivalence": [],
+    "shapes": [
+     {
+      "disposition": "inherited"
+     }
+    ],
+    "responsibility": [],
+    "individuationOpen": 0
+   },
+   "heavy": false
+  },
+  {
+   "id": "panel1",
+   "op": "recourse.panel1",
+   "group": "R",
+   "title": {
+    "en": "Panel 1 (§3–§7)",
+    "ja": "パネル1（§3–§7）"
+   },
+   "summary": {
+    "en": "Independent reimplementation; 2 seeds on the device (the web build runs the full panel).",
+    "ja": "独立再実装。端末では2シード（ウェブ版は全パネル）。"
+   },
+   "args": {
+    "seeds": 2
+   },
+   "heavy": true
+  },
+  {
+   "id": "panel2",
+   "op": "recourse.panel2",
+   "group": "R",
+   "title": {
+    "en": "Panel 2 (§8–§12)",
+    "ja": "パネル2（§8–§12）"
+   },
+   "summary": {
+    "en": "Independent reimplementation with per-run institutional streams; 1 seed, two profiles on the device. Not tuned to Table 7.",
+    "ja": "実行ごとの制度ストリームを持つ独立再実装。端末では1シード・2プロファイル。表7に合わせた調整はしていません。"
+   },
+   "args": {
+    "seeds": 1,
+    "profiles": [
+     "ideal",
+     "joint_stress"
+    ]
+   },
+   "heavy": true
+  },
+  {
+   "id": "schedules",
+   "op": "schedules",
+   "group": "REF",
+   "title": {
+    "en": "Schedules A–B",
+    "ja": "附則A–B"
+   },
+   "summary": {
+    "en": "Reference text of the schedules (not binding).",
+    "ja": "附則の参照テキスト（拘束力なし）。"
+   },
+   "args": {},
+   "heavy": false
+  },
+  {
+   "id": "registry",
+   "op": "registry",
+   "group": "REF",
+   "title": {
+    "en": "Reproduction registry",
+    "ja": "再現レジストリ"
+   },
+   "summary": {
+    "en": "Which experiments are reproduced exactly, independently reimplemented or not reproducible. Originals that are missing stay Not Reproducible.",
+    "ja": "各実験が完全再現・独立再実装・再現不能のどれか。原本がないものは再現不能のままです。"
+   },
+   "args": {},
+   "heavy": false
+  }
+ ]
+}

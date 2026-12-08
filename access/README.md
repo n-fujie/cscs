@@ -150,6 +150,17 @@ Extraction depth: in Phase 11 the integrated monograph (front matter, Books I–
 | **Missing social validation** | No field pilot (Books I, III, IV, Recourse); no real succession, federation agreement between real institutions, or adopted amendment has been observed; invitees and operator details outstanding |
 | **Pure software gap** | Book V compositional candidate search; federation over a non-loopback network (deliberately not exposed); App. B physical-trace fields of Book VI; transaction clocks outside housing cases; running the assistant against a real local model (needs an install approved by the user) |
 
+### iOS app audit (2026-12-09)
+
+Native SwiftUI app in [../ios](../ios/README.md): research mode over the same `src/lib` code (bundled into JavaScriptCore), local records with SHA-256, Files / Share Sheet, PDF / JSON export, Keychain, Face ID lock, English and Japanese, iPhone and iPad. The web build is unchanged.
+
+- **Comprehensive:** 25 / 25 module presets run in Node and in the app; 22 / 22 Swift unit tests pass on the macOS host; simulator walk-through of research, records, integrity, restart, background resume, connection states and delete-all (details in ios/README.md). XCTest on the simulator is blocked by this Mac's environment; no physical device was used.
+- **Regression:** web suite unchanged — 593 passed, 9 skipped; `tsc --noEmit` clean. No file under `access/` was changed for the app.
+- **Theory consistency:** Books I–VII, IROS and Recourse modules are the web's own functions; results are labelled research simulations; every result passes the person-decision guard, with two named aggregate exemptions (`wdt.compute.terminate`, `integration.compare.workerDiscards`); WDT Study I equals the printed table; reproduction classes are shown, nothing tuned.
+- **Connection:** no server, database, Ollama or AI needed. The optional connection reports only what a self-hosted server says; no public server is claimed; `http` only for local addresses; iPhone `localhost` ≠ Mac explained in the app.
+- **Security:** no data collected or sent; privacy manifest declares none; store and files under data protection, files excluded from backup; Keychain holds only a session token; delete-all clears records, files, token and address.
+- **App Store judgment:** **not ready to submit.** Operator name, contact, support and privacy-policy URLs are placeholders; the name needs a 5.1.1(ix) decision; screenshot sets incomplete; no physical-device test. Enrolment, certificates, TestFlight and submission await the operator's approval; none done.
+
 ### Phase 12 audit (2026-12-09)
 
 - **Comprehensive:** nine AI tasks run on two real local models; A–H pass; federation faults pass; Recourse cause analysis recorded. See docs/TEST_RESULTS.md (Phase 12).
@@ -231,4 +242,5 @@ Next.js 16 (App Router, Cache Components) · TypeScript · Tailwind CSS 4 · Pos
 - [docs/DEPLOY.md](docs/DEPLOY.md) — deployment steps
 - [docs/TEST_RESULTS.md](docs/TEST_RESULTS.md) — test results
 - [docs/OPEN_ISSUES.md](docs/OPEN_ISSUES.md) — unresolved issues
+- [../ios/README.md](../ios/README.md) — iPhone / iPad app: design, build, tests, signing and TestFlight steps, release gate
 - Paper: https://philpapers.org/rec/FUJCSC

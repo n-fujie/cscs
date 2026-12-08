@@ -1,5 +1,15 @@
 # Test results
 
+## iOS app (2026-12-09)
+
+| Check | Command | Result |
+|---|---|---|
+| Engine presets in Node | `node ios/Engine/check-presets.mjs` | 25 / 25 pass |
+| Swift unit tests (macOS host) | `cd ios && swift test` | 22 / 22 pass |
+| Simulator XCTest | `xcodebuild test -scheme CSCS` | not run: environment failure (test runner hung before connecting) |
+| Web regression | `npx tsc --noEmit -p . && npx vitest run` | 593 passed, 9 skipped (unchanged) |
+| Manual, iPhone 17 Pro / iPad 13" simulators, iOS 26.3.1 | — | research run, record, integrity mismatch, restart, resume, connection states, delete-all pass; see ios/README.md. **No physical device.** |
+
 ## Phase 12 (2026-12-09)
 
 Live-AI checks and the regression suite run separately: `npm test` skips the live suite; `npm run test:live` needs Ollama on 127.0.0.1:11434 with `qwen3:4b` and `gemma3:1b`. Every `vitest` run now gets its own database (`cscs_access_test_r<pid>_<time>`, created from `db/schema.sql`, dropped afterwards), so concurrent runs cannot rebuild each other's data.

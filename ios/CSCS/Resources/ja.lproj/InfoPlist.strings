@@ -1,0 +1,3 @@
+"CFBundleDisplayName" = "CSCS";
+"NSFaceIDUsageDescription" = "端末内の研究記録のロック解除にFace IDを使用します。";
+"NSLocalNetworkUsageDescription" = "アドレスを入力した場合に限り、ローカルネットワーク上の研究サーバーに接続します。";

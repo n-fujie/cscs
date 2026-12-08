@@ -6,6 +6,15 @@
 - Payments. Institutional prices (Basic ¥29,800 / Pro ¥98,000 / Enterprise) are shown as business hypotheses; there is no checkout.
 - Brokerage, legal services, use of credit information, rent-guarantee business — need confirmation of Japanese law, licences and contract terms with experts.
 
+## iOS app 1.0 (2026-12-09)
+
+- **Not submitted, not signed.** Apple Developer enrolment, certificates, TestFlight upload and App Store submission wait for the operator's final approval.
+- **Operator details missing:** name, contact, support URL, hosted privacy-policy URL (placeholders in `ios/CSCS/Resources/privacy.*.txt`, `terms.*.txt`, `ios/AppStore/*.md`).
+- **Name review risk:** "Credit Score Communism System" may be treated as a financial / credit product under Guideline 5.1.1(ix); the metadata states no score is computed. Individual vs. organization account undecided.
+- **Not verified on a physical device:** Face ID, Files picker, JSC performance without JIT. Simulator XCTest blocked here (test runner fails to connect; matching runtime does not fit on disk); unit tests run on the macOS host instead; UI tests written but not run.
+- **Screenshots incomplete:** 6.9" and iPad 13" have one screen each; two 6.3" English shots predate text fixes.
+- **Out of the app by design:** AI, collaboration, posting, federation, governance votes; finance, payments, lending, real estate, legal, employment / credit screening, criminal-risk features.
+
 ## Phase 12: live AI verification and reproduction closure (2026-12-09)
 
 - **Local AI is verified on real models, and its limits are measured, not hidden.** Ollama 0.40.19 runs on 127.0.0.1 only (started by hand, not a login service); qwen3:4b and gemma3:1b. An 8B model does not fit 8 GB. Neither model passes the held-out challenge: MSOI multi-scale placement and scale relations are 0 for both (a model-capability limit; the output shape allows them), rule-conflict recall is 0.33 (qwen) and 0 (gemma), and gemma's answers are unusable in half the tasks. The institution does not depend on any of it (experiments A–H).

@@ -1,0 +1,18 @@
+CSCS — Terms of use (app version 1.0)
+
+1. Purpose. CSCS is a research tool for studying the theory of the seven-book CSCS monograph and Recourse After Approval. It computes research simulations, reference material and rule checks on your device.
+
+2. Not a decision. Every result is a research simulation or a research check. It is not an institutional decision, not legal, financial, employment or credit advice, and never a decision about any person. Do not use results to score, rank, screen, exclude or punish anyone.
+
+3. Not offered. The app offers no financial guarantee, payment, lending, real-estate brokerage, legal service, employment or credit screening, or individual criminal-risk judgement.
+
+4. Reproduction status. Some computations are independent reimplementations of the original studies, not exact reproductions; the registry in the app states the status of each. Results that do not match a printed table are reported as they are.
+
+5. Your material. You are responsible for the files you import and for what you choose to share. The app does not publish anything.
+
+6. Self-hosted servers. A server you connect to is operated by you or your organisation, under its own terms.
+
+7. No warranty. The app is provided free of charge and as is, to the extent permitted by law.
+
+Operator: [OPERATOR NAME AND LEGAL ENTITY — to be entered by the operator before submission]
+Contact: [SUPPORT EMAIL OR URL — to be entered by the operator before submission]

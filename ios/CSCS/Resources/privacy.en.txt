@@ -1,0 +1,28 @@
+CSCS — Privacy policy (app version 1.0)
+
+Summary: the app collects no data. Nothing you enter or import leaves your device unless you send it yourself.
+
+1. What stays on your device
+• Research records, notes, imported files and saved simulation results are stored only in the app's own storage on this device. Imported files are protected by iOS data protection (unreadable while the device is locked) and are excluded from iCloud backup by the app.
+• Simulations run on the device. No server, account or AI model is used for them.
+• If you turn on the app lock, Face ID / Touch ID / passcode is checked by iOS. The app never receives biometric data.
+
+2. What the app sends, and only when you ask
+• If you enter the address of a research server that you or your organisation operate, the app contacts only that address: it asks the server for its status and, if you sign in, sends your email and password to that server once. Only the session token the server returns is kept, in the iOS Keychain on this device. The password is not stored.
+• Exports (PDF, JSON) go only where you send them with the Share Sheet or the Files app.
+
+3. What the app never does
+• No analytics, advertising, tracking or third-party SDKs.
+• No credit score, ranking, crime prediction, surveillance, automatic exclusion or automatic punishment of any person.
+
+4. Deletion
+Settings › “Delete all data on this device” deletes every record, file, saved result, the server address and the session token. Deleting the app also deletes them. An account on a self-hosted server is managed and deleted by the organisation that operates that server.
+
+5. Children
+The app is a research tool and is not directed at children.
+
+6. Contact
+Operator: [OPERATOR NAME AND LEGAL ENTITY — to be entered by the operator before submission]
+Contact: [SUPPORT EMAIL OR URL — to be entered by the operator before submission]
+
+Changes to this policy will be shown in the app and on the support page.

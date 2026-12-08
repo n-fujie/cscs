@@ -1,0 +1,3 @@
+"CFBundleDisplayName" = "CSCS";
+"NSFaceIDUsageDescription" = "CSCS uses Face ID to unlock your local research records.";
+"NSLocalNetworkUsageDescription" = "CSCS connects to a research server on your local network only when you enter its address.";
