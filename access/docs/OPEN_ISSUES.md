@@ -30,7 +30,7 @@ Spec §13. Results are kept here and in the README map; no separate audit files.
 3. No mail provider (a paid contract needs approval), so email codes are passed on by hand.
 4. Backups: the restore check works, but nothing schedules it and no copy leaves the machine.
 5. Not tested on physical phones; no live AI call has been made; no real invitee has used the beta.
-6. The two moderate dependency advisories above.
+6. The two moderate dependency advisories above (fixed in v1.0.0-rc.1).
 
 An invitation-only closed beta with fictional or synthetic data is technically possible after blockers 1, 3 and 4 are resolved, and only with the owner's approval.
 
@@ -38,7 +38,7 @@ An invitation-only closed beta with fictional or synthetic data is technically p
 
 Phase 10 (stabilisation). Kept here and in the README map; no separate audit files.
 
-**Dependencies.** `npm audit`: 2 moderate advisories, `@stablelib/ed25519` ≤ 2.0.2 (signature malleability, GHSA-x3ff-w252-2g7j) via `@anthropic-ai/sdk` → `standardwebhooks` 1.4.1. Reachability: `standardwebhooks` is used only by the SDK's webhook signature verification (`beta.webhooks`); this app never calls it (only `beta.messages.create` for appeal polishing), so the flaw is not reachable here. The fix is a patch update to `standardwebhooks` 1.4.2 within the SDK's range. Not applied: `npm audit fix --dry-run`, `npm audit fix` and `npm update` were refused by this session's permission settings. `--force` was not used. A `package-lock.json` changed today in the home folder (`/Users/user`), not in this project, which is probably where an earlier `npm audit fix` ran; it was left untouched.
+**Dependencies.** `npm audit` reported 2 moderate advisories: `@stablelib/ed25519` ≤ 2.0.2 (signature malleability, GHSA-x3ff-w252-2g7j) via `@anthropic-ai/sdk` → `standardwebhooks` 1.4.1. They were not reachable here (only the SDK's webhook signature verification uses it, and this app never calls that). Fixed on 2026-12-08: the owner ran `npm audit fix` (no `--force`) in `access`; `standardwebhooks` 1.4.2 drops the `@stablelib/*` and `fast-sha256` packages (9 removed, 1 changed, `package.json` unchanged); `npm audit` reports 0 vulnerabilities; 491 tests, typecheck, build and the restore check pass afterwards.
 
 **Regression.** 29 → 31 test files, 470 → 491 tests; all 470 earlier tests pass, and none was deleted or weakened (one helper filters outbox messages by kind, and the test helper accepts extra headers). Typecheck and production build pass; the backup restore check passes on the test database (123 tables, 197 ledger entries, chain intact, 0 mismatches).
 
@@ -53,11 +53,10 @@ Phase 10 (stabilisation). Kept here and in the README map; no separate audit fil
 **Decision: release candidate for a local or invitation-only beta with fictional or synthetic data; not ready for Public Service.** Not merged, not deployed, no contract made.
 
 Remaining, developer-solvable:
-1. Apply the `standardwebhooks` 1.4.2 patch (needs package changes allowed in this environment), then re-run tests and `npm audit`.
-2. Run the AI assistance against a real local model (needs a local runtime such as Ollama and a model to be installed; a download, so it needs approval).
-3. Operator screen for two-person admin actions (API only).
-4. RDT/CDT studies are not linked automatically to RSRS rounds, exclusion records or Book VI readings; Appendix A–B schedules not implemented; other restriction scopes outside Book IV.
-5. Moderation workflow for anonymous reports; push reminders; token auth for native apps.
+1. Run the AI assistance against a real local model (needs a local runtime such as Ollama and a model to be installed; a download, so it needs approval).
+2. Operator screen for two-person admin actions (API only).
+3. RDT/CDT studies are not linked automatically to RSRS rounds, exclusion records or Book VI readings; Appendix A–B schedules not implemented; other restriction scopes outside Book IV.
+4. Moderation workflow for anonymous reports; push reminders; token auth for native apps.
 
 Remaining, operator decisions:
 1. Operator details (`OPERATOR_*`) and a legal review of the privacy policy and terms (checklist in docs/DEPLOY.md §8); then `CSCS_LEGAL_REVIEW_REF`.

@@ -152,7 +152,7 @@ Spec §13: comprehensive, regression, theory-consistency, connection and securit
 Phase 10: stabilisation, no new theory. Details and the remaining items, split into developer work and operator decisions, are in [docs/OPEN_ISSUES.md](docs/OPEN_ISSUES.md#release-candidate-v100-rc1-2026-12-08).
 
 - Added: service modes; mail flows over SMTP with a local capture server; encrypted, restore-verified backups with retention and erasure re-application; PWA hardening; local-only AI research assistance; operator and Japanese legal checklist (docs/DEPLOY.md §5–§8).
-- 31 test files, 491 tests (the 470 earlier ones unchanged and passing); typecheck and production build pass; backup restore check passes.
+- 31 test files, 491 tests (the 470 earlier ones unchanged and passing); typecheck and production build pass; backup restore check passes; `npm audit` reports 0 vulnerabilities.
 - **Decision: a release candidate for a local or invitation-only beta, not a public service.** Public Service and Regulated Services cannot be entered in this build without operator details and a recorded legal review, and Regulated Services not at all. Nothing merged to main, nothing deployed, no contract made.
 
 ## Quick start (local)

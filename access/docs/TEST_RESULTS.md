@@ -9,7 +9,7 @@
 | Production build | `npm run build` | pass |
 | Backup restore check | `npm run backup:check` | pass (123 tables, ledger 197, 0 mismatches) |
 | Encrypted backup | `npm run backup -- run / restore / prune` | pass; tampered file and wrong key refused; erased account not restored; restored sessions ended |
-| Dependency audit | `npm audit` | 2 moderate (unreachable here; fix not applied, see OPEN_ISSUES) |
+| Dependency audit | `npm audit` | 0 vulnerabilities (after `npm audit fix`, `standardwebhooks` 1.4.2) |
 | Browser | in-app browser, desktop and Android emulation | see OPEN_ISSUES "Release candidate"; not physical devices |
 
 ## Phase 1 (2026-12-03)
