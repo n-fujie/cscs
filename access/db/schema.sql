@@ -1459,3 +1459,251 @@ do $$ begin
   alter table rcs_rdt_observations add constraint rcs_rdt_observations_axis_check check (axis in
     ('technical_substitutability','economic_incentive','institutional_authority','durability','actual_exclusion'));
 end $$;
+
+-- ===================================================================================================
+-- Book V — Research Operational-Shape Redistribution System (RSRS), Phase 4.
+-- Operations are allocated to bundles of material components. No table here holds a person-level
+-- score or ranking; refusal and exit leave no adverse mark; allocation never starts a bodily
+-- intervention, an augmentation or instrument control without an adopted approval.
+-- ===================================================================================================
+insert into cx_institutions (code, name, kind, purpose) values
+  ('RSRS', 'Research Operational-Shape Redistribution System', 'module', 'Research allocation and capability formation across heterogeneous bodies (Book V).')
+on conflict (code) do nothing;
+
+create table if not exists rs_problems (
+  id uuid primary key default gen_random_uuid(),
+  code text not null unique check (code ~ '^[A-Z][A-Z0-9-]{1,40}$'),
+  title text not null,
+  question text not null,
+  budget numeric not null check (budget >= 0),
+  interval_start timestamptz not null,
+  interval_end timestamptz not null,
+  authority text not null,
+  authority_id uuid references rcs_profiles(id) on delete set null,
+  policy text not null default 'integration_first' check (policy in ('cost_first','integration_first','replication_first','identifier')),
+  contract_code text,
+  status text not null default 'active' check (status in ('active','reviewing','closed','suspended')),
+  data_kind text not null default 'synthetic' check (data_kind in ('synthetic','fictional','real')),
+  created_by uuid references rcs_profiles(id) on delete set null,
+  created_at timestamptz not null default now(),
+  check (interval_end > interval_start)
+);
+
+create table if not exists rs_operations (
+  id uuid primary key default gen_random_uuid(),
+  problem_id uuid not null references rs_problems(id) on delete cascade,
+  code text not null check (code ~ '^[A-Z][A-Z0-9-]{1,40}$'),
+  title text not null,
+  patterns text[] not null check (cardinality(patterns) > 0 and patterns <@ array['repetition','optimisation','discrimination','composition','invention','method_revision','criterion_revision','augmentation','governance']),
+  input_contract text not null,
+  output_contract text not null,
+  failure_conditions text not null,
+  caps text[] not null check (cardinality(caps) > 0),
+  duration int not null check (duration between 1 and 1000),
+  depends_on uuid[] not null default '{}',
+  replicates_id uuid references rs_operations(id),
+  hazard text not null default 'none' check (hazard in ('none','instrument_control','body_intervention')),
+  exploratory boolean not null default false,
+  status text not null default 'proposed' check (status in ('proposed','validated','allocated','running','checking','completed','cancelled','retired')),
+  evidence text,
+  evidence_valid_until timestamptz,
+  residual_functions text,
+  closing_reason text,
+  data_kind text not null default 'synthetic' check (data_kind in ('synthetic','fictional','real')),
+  created_by uuid references rcs_profiles(id) on delete set null,
+  created_at timestamptz not null default now(),
+  unique (problem_id, code),
+  -- Legally and ethically disabled: no real bodily intervention is registered at all (§9).
+  check (hazard <> 'body_intervention' or data_kind <> 'real'),
+  check (status <> 'retired' or coalesce(trim(residual_functions),'') <> '')
+);
+
+create table if not exists rs_bearers (
+  id uuid primary key default gen_random_uuid(),
+  code text not null unique check (code ~ '^[A-Z][A-Z0-9-]{1,40}$'),
+  name text not null,
+  kind text not null check (kind in ('human','ai','robot','instrument','sensor','compute','calibration','composite')),
+  owner text not null,
+  failure_domains text[] not null default '{}',
+  capacity numeric not null check (capacity > 0),
+  cost_per_unit numeric not null check (cost_per_unit >= 0),
+  profile_id uuid references rcs_profiles(id) on delete cascade,
+  resource_id uuid references cx_resources(id),
+  data_kind text not null default 'synthetic' check (data_kind in ('synthetic','fictional','real')),
+  created_by uuid references rcs_profiles(id) on delete set null,
+  created_at timestamptz not null default now(),
+  -- A human bearer is always a member registering themself; nobody registers another person.
+  check ((kind = 'human') = (profile_id is not null)),
+  check (kind <> 'human' or created_by = profile_id)
+);
+
+create table if not exists rs_capabilities (
+  id uuid primary key default gen_random_uuid(),
+  bearer_id uuid not null references rs_bearers(id) on delete cascade,
+  cap text not null,
+  claim_kind text not null default 'ordinary' check (claim_kind in ('ordinary','augmentation')),
+  description text not null,
+  status text not null default 'proposed' check (status in ('proposed','testing','verified','not_established','expired')),
+  valid_until timestamptz,
+  claimed_by uuid references rcs_profiles(id) on delete set null,
+  created_at timestamptz not null default now(),
+  verified_at timestamptz
+);
+create table if not exists rs_capability_tests (
+  id uuid primary key default gen_random_uuid(),
+  capability_id uuid not null references rs_capabilities(id) on delete cascade,
+  kind text not null check (kind in ('performance','calibration','retention','transfer')),
+  outcome text not null check (outcome in ('pass','fail')),
+  evidence text not null,
+  tested_by uuid references rcs_profiles(id) on delete set null,
+  created_at timestamptz not null default now()
+);
+
+-- §9: "verified" needs an independent passing test of every required kind (augmentation: performance,
+-- retention and transfer). The rule is also in the code; the database refuses a shortcut.
+create or replace function rs_capability_guard() returns trigger language plpgsql as $$
+declare k text; req text[]; human uuid;
+begin
+  if new.status = 'verified' then
+    req := case when new.claim_kind = 'augmentation' then array['performance','retention','transfer'] else array['performance'] end;
+    select profile_id into human from rs_bearers where id = new.bearer_id;
+    foreach k in array req loop
+      if not exists (select 1 from rs_capability_tests t where t.capability_id = new.id and t.kind = k and t.outcome = 'pass'
+                      and t.tested_by is distinct from new.claimed_by and t.tested_by is distinct from human) then
+        raise exception 'rs_capability_unverified: % needs an independent passing % test', new.cap, k;
+      end if;
+    end loop;
+  end if;
+  return new;
+end $$;
+drop trigger if exists rs_capability_guard on rs_capabilities;
+create trigger rs_capability_guard before insert or update on rs_capabilities for each row execute function rs_capability_guard();
+
+create table if not exists rs_participation (
+  id uuid primary key default gen_random_uuid(),
+  problem_id uuid not null references rs_problems(id) on delete cascade,
+  bearer_id uuid not null references rs_bearers(id) on delete cascade,
+  state text not null default 'active' check (state in ('active','refused','exited','appeal_pending','eligible')),
+  updated_at timestamptz not null default now(),
+  unique (problem_id, bearer_id)
+);
+create table if not exists rs_participation_events (
+  id uuid primary key default gen_random_uuid(),
+  participation_id uuid not null references rs_participation(id) on delete cascade,
+  from_state text,
+  to_state text not null,
+  action text not null,
+  reason text not null,
+  actor_id uuid references rcs_profiles(id) on delete set null,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists rs_rounds (
+  id uuid primary key default gen_random_uuid(),
+  problem_id uuid not null references rs_problems(id) on delete cascade,
+  policy text not null,
+  contract_id uuid,
+  result jsonb not null,
+  comparison jsonb not null,
+  created_by uuid references rcs_profiles(id) on delete set null,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists rs_assignments (
+  id uuid primary key default gen_random_uuid(),
+  round_id uuid not null references rs_rounds(id) on delete cascade,
+  operation_id uuid not null references rs_operations(id) on delete cascade,
+  bearer_ids uuid[] not null check (cardinality(bearer_ids) > 0),
+  domains text[] not null default '{}',
+  cost numeric not null check (cost >= 0),
+  human_time numeric not null check (human_time >= 0),
+  needs_approval boolean not null,
+  status text not null default 'proposed' check (status in ('proposed','reserved','running','checking','completed','failed','withdrawn','cancelled')),
+  approval_proposal_id uuid references rcs_proposals(id),
+  commitment_ids uuid[] not null default '{}',
+  started_by uuid references rcs_profiles(id) on delete set null,
+  verified_by uuid references rcs_profiles(id) on delete set null,
+  note text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index if not exists rs_assignments_op on rs_assignments(operation_id);
+create table if not exists rs_consents (
+  assignment_id uuid not null references rs_assignments(id) on delete cascade,
+  bearer_id uuid not null references rs_bearers(id) on delete cascade,
+  decision text not null check (decision in ('consent','refuse')),
+  created_at timestamptz not null default now(),
+  primary key (assignment_id, bearer_id)
+);
+
+-- §9, §13: no proposal or allocation starts an augmentation, a bodily intervention or instrument control
+-- by itself. Starting one needs an adopted collective approval, checked here as well as in code.
+create or replace function rs_assignment_guard() returns trigger language plpgsql as $$
+begin
+  if new.status in ('running','checking','completed') and new.needs_approval then
+    if new.approval_proposal_id is null or not exists (select 1 from rcs_proposals p where p.id = new.approval_proposal_id and p.status = 'adopted') then
+      raise exception 'rs_approval_required: this operation needs an adopted approval before it starts';
+    end if;
+  end if;
+  if new.status = 'completed' and (new.verified_by is null or new.verified_by = new.started_by
+      or exists (select 1 from rs_bearers b where b.id = any(new.bearer_ids) and b.profile_id = new.verified_by)) then
+    raise exception 'rs_verification_not_independent';
+  end if;
+  new.updated_at := now();
+  return new;
+end $$;
+drop trigger if exists rs_assignment_guard on rs_assignments;
+create trigger rs_assignment_guard before insert or update on rs_assignments for each row execute function rs_assignment_guard();
+
+create table if not exists rs_events (
+  id uuid primary key default gen_random_uuid(),
+  problem_id uuid references rs_problems(id) on delete set null,
+  kind text not null check (kind in ('substitution','exclusion','retention','new_generation','inheritance','standard_revision','effective_access')),
+  fields jsonb not null default '{}',
+  evidence text not null check (trim(evidence) <> ''),
+  data_kind text not null default 'synthetic' check (data_kind in ('synthetic','fictional','real')),
+  recorded_by uuid references rcs_profiles(id) on delete set null,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists rs_reviews (
+  id uuid primary key default gen_random_uuid(),
+  problem_id uuid not null references rs_problems(id) on delete cascade,
+  justified text not null check (justified in ('yes','partly','no')),
+  reasons text not null,
+  unmet int not null check (unmet >= 0),
+  created_by uuid references rcs_profiles(id) on delete set null,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists rs_contracts (
+  id uuid primary key default gen_random_uuid(),
+  code text not null check (code ~ '^[A-Z][A-Z0-9-]{1,40}$'),
+  version int not null check (version >= 1),
+  policy text not null check (policy in ('cost_first','integration_first','replication_first','identifier')),
+  criteria text not null,
+  evidence text not null,
+  affected text not null,
+  resource_consequences text not null,
+  status text not null default 'trial' check (status in ('proposed','trial','adopted','rejected','superseded')),
+  trial_until timestamptz not null,
+  cross_version jsonb,
+  probe jsonb,
+  floors text[] not null default '{}',
+  lost_capacities text,
+  proposal_id uuid references rcs_proposals(id),
+  closing_reason text,
+  created_by uuid references rcs_profiles(id) on delete set null,
+  created_at timestamptz not null default now(),
+  unique (code, version),
+  check (status <> 'adopted' or proposal_id is not null)
+);
+create unique index if not exists rs_contracts_one_adopted on rs_contracts(code) where status = 'adopted';
+
+do $$ begin
+  alter table rcs_ledger drop constraint if exists rcs_ledger_record_type_check;
+  alter table rcs_ledger add constraint rcs_ledger_record_type_check check (record_type in
+    ('evidence','version','verification','vote','proposal','rule_version','attribution','relation_claim','audit_item','pledge','rdt_observation','participation',
+     'cx_attestation','cx_reference','cx_threshold_finding','cx_expiry_case','cx_gate_report','cx_commitment',
+     'rs_operation','rs_capability_test','rs_assignment','rs_event','rs_contract','rs_round'));
+end $$;

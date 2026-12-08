@@ -45,10 +45,22 @@ Schema and library code exist; the parts below are not wired up, so they are not
 ## Book VII common base (Phase 3)
 
 - Rights on productive resources are recorded and granted by adopted decision, but are not yet checked on every operation (commitments, suspensions).
-- The eight-stage transaction and its separate clocks (§3) are not modelled yet; they come with RSRS (Phase 4) and Recourse After Approval (Phase 6).
+- The eight-stage transaction and its separate clocks (§3) are not modelled yet; RSRS (Phase 4) did not need them, so they move to Recourse After Approval (Phase 6).
 - The constructed CDT panels the text cites are not reproduced: the separate Capital Discard Threshold paper is not in hand.
 - The four/five-arm coupled comparison of §8 is a research design; it is not run (Phase 10 simulator).
 - Constitution pages are in the RCS research area and need an RCS member account; role-separated screens come in Phase 9.
+
+## Book V RSRS (Phase 4)
+
+- The scheduler is a finite greedy heuristic on the ready batch. The exact reference is exponential and declines above nine ready operations.
+- Bearer capacity is one number per cycle; there is no calendar. Human time is never reserved as a Book VII commitment (a body is not a productive resource); machine components linked to a certified resource are.
+- Book VII resource rights (use, stop, …) are still not checked when RSRS reserves or starts work.
+- The §12.1–§12.11 and §12.13–§12.15 experiments are not re-executed: the book's Python scripts are not in hand. Only Table 2 is reproduced exactly; the §12.12 design runs on this project's own seeds (27/64 positive regret vs the book's 29/64).
+- The successor probe is a witnessed record. An automated sandbox replay (incumbent vs challenge on the same feasible set) is not built.
+- No federation between nodes (§10); compositional question generation is a `new_generation` record without candidate search (§10.1).
+- RDT/CDT studies (Book VII) are not linked automatically to RSRS rounds or exclusion records.
+- The §13 pilot with a real research group has not been run. Starting a hazardous operation only checks an adopted `RSRS-APPROVAL-…` decision; there is no clinical or ethics review workflow, so real bodily intervention stays impossible to register.
+- The agreed scientific coverage floor (§14) is not computed; a review must judge it.
 
 ## Not verified
 

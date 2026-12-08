@@ -5,7 +5,8 @@ import type { PoolClient } from "pg";
 
 export type RecordType = "evidence" | "version" | "verification" | "vote" | "proposal" | "rule_version"
   | "attribution" | "relation_claim" | "audit_item" | "pledge" | "rdt_observation" | "participation"
-  | "cx_attestation" | "cx_reference" | "cx_threshold_finding" | "cx_expiry_case" | "cx_gate_report" | "cx_commitment";
+  | "cx_attestation" | "cx_reference" | "cx_threshold_finding" | "cx_expiry_case" | "cx_gate_report" | "cx_commitment"
+  | "rs_operation" | "rs_capability_test" | "rs_assignment" | "rs_event" | "rs_contract" | "rs_round";
 export const GENESIS = "0".repeat(64);
 const LOCK_KEY = 7_202_612;
 
@@ -55,6 +56,13 @@ export const LEDGER_SQL: Record<RecordType, string> = {
   cx_expiry_case: `select id::text, institution_id, kind, successor_id, successor_description, reason, criteria, proposal_id, objection_until, created_by, created_at from cx_expiry_cases`,
   cx_gate_report: `select id::text, institution_id, gate, status, finding, uncertainty, helped, harmed, displaced, evidence, data_kind, created_by, created_at from cx_gate_reports`,
   cx_commitment: `select id::text, resource_id, period_start, amount, purpose, opportunity_ref, rule_version, idempotency_key, certificate_id, created_by, created_at from cx_commitments`,
+  // Book V: status columns are left out so lifecycle transitions do not rewrite history; each transition is audited.
+  rs_operation: `select id::text, problem_id, code, title, patterns, input_contract, output_contract, failure_conditions, caps, duration, depends_on, replicates_id, hazard, exploratory, data_kind, created_by, created_at from rs_operations`,
+  rs_capability_test: `select id::text, capability_id, kind, outcome, evidence, tested_by, created_at from rs_capability_tests`,
+  rs_assignment: `select id::text, round_id, operation_id, bearer_ids, domains, cost, human_time, needs_approval, created_at from rs_assignments`,
+  rs_event: `select id::text, problem_id, kind, fields, evidence, data_kind, recorded_by, created_at from rs_events`,
+  rs_contract: `select id::text, code, version, policy, criteria, evidence, affected, resource_consequences, trial_until, created_by, created_at from rs_contracts`,
+  rs_round: `select id::text, problem_id, policy, contract_id, result, comparison, created_by, created_at from rs_rounds`,
 };
 
 /** Columns added after records were first ledgered. Left out of the hash while empty, so older entries still verify. */

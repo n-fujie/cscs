@@ -4,8 +4,8 @@ const en = {
   name: "Research Credit Sharing",
   short: "Research Credit",
   question: "Can researchers collectively transform the conditions under which their contributions are recognized?",
-  banner: "Research build of CSCS (Phases 1–3: Books I, II and VII). Demo records and simulation results are fictional or synthetic; nothing here detects real misconduct or shows social effect.",
-  nav: { dashboard: "Dashboard", registry: "Research Registry", evidence: "Evidence Vault", graph: "Contribution Graph", audit: "Utilization Audit", verification: "Collective Verification", opportunities: "Research Opportunities", guarantees: "Collective Guarantees", governance: "Rule Governance", profile: "Researcher Profile", privacy: "Privacy and Data Control", rdt: "Discard Threshold (RDT)", simulator: "Institution Simulator", transparency: "Security and Transparency", constitution: "Constitution (Book VII)" },
+  banner: "Research build of CSCS (Phases 1–4: Books I, II, VII and V). Demo records and simulation results are fictional or synthetic; nothing here detects real misconduct or shows social effect.",
+  nav: { dashboard: "Dashboard", registry: "Research Registry", evidence: "Evidence Vault", graph: "Contribution Graph", audit: "Utilization Audit", verification: "Collective Verification", opportunities: "Research Opportunities", guarantees: "Collective Guarantees", governance: "Rule Governance", profile: "Researcher Profile", privacy: "Privacy and Data Control", rdt: "Discard Threshold (RDT)", simulator: "Institution Simulator", transparency: "Security and Transparency", constitution: "Constitution (Book VII)", rsrs: "Research allocation (Book V)" },
   phase2: "Not implemented",
   phase2Text: "This screen describes a planned function. Nothing on it works yet, and no data is collected for it.",
   landing: {
@@ -108,8 +108,8 @@ const ja: RcsDict = {
   name: "研究信用共有",
   short: "研究信用",
   question: "研究者は、自らの貢献が承認される条件そのものを共同で変容させられるか。",
-  banner: "CSCSの研究用ビルドです（フェーズ1〜3：第I・II・VII巻）。デモの記録とシミュレーション結果は架空または合成データであり、実際の研究不正の検出や社会的有効性の実証ではありません。",
-  nav: { dashboard: "ダッシュボード", registry: "研究成果登録", evidence: "証拠保管庫", graph: "貢献グラフ", audit: "利用監査", verification: "共同検証", opportunities: "研究機会", guarantees: "共同保証", governance: "規則ガバナンス", profile: "研究者プロフィール", privacy: "プライバシーとデータ管理", rdt: "研究者廃棄閾値（RDT）", simulator: "制度比較シミュレーター", transparency: "セキュリティと透明性", constitution: "制度基盤（第VII巻）" },
+  banner: "CSCSの研究用ビルドです（フェーズ1〜4：第I・II・VII・V巻）。デモの記録とシミュレーション結果は架空または合成データであり、実際の研究不正の検出や社会的有効性の実証ではありません。",
+  nav: { dashboard: "ダッシュボード", registry: "研究成果登録", evidence: "証拠保管庫", graph: "貢献グラフ", audit: "利用監査", verification: "共同検証", opportunities: "研究機会", guarantees: "共同保証", governance: "規則ガバナンス", profile: "研究者プロフィール", privacy: "プライバシーとデータ管理", rdt: "研究者廃棄閾値（RDT）", simulator: "制度比較シミュレーター", transparency: "セキュリティと透明性", constitution: "制度基盤（第VII巻）", rsrs: "研究の再配分（第V巻）" },
   phase2: "未実装",
   phase2Text: "この画面は計画中の機能の説明です。まだ何も動作せず、この機能のためのデータも収集していません。",
   landing: {
