@@ -196,6 +196,10 @@ input:focus, select:focus, textarea:focus { border-color: var(--strong-line); }
 .rcs-head { margin-bottom: 4px; }
 .rcs-kicker { font-size: .78rem; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
 .rcs-nav { margin: 12px 0 24px; }
+/* Spec §11: audience views above, the current view's sections below. */
+.rcs-audiences { margin: 12px 0 0; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+.rcs-audiences .chip { font-weight: 600; }
+.rcs-audiences .chip[aria-current], .rcs-nav .chip[aria-current="page"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
 .rcs-nav .rcs-p2 { border-style: dashed; color: var(--muted); }
 .rcs-form-title { margin-top: 0; }
 .rcs-inline { display: inline-flex; flex-wrap: wrap; align-items: end; gap: 8px; margin: 4px 0; }

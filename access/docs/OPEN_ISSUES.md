@@ -31,16 +31,23 @@ Details in [RCS.md](RCS.md) §2 and §6.
 - Simulator results are synthetic and its parameters are not fitted to data.
 - Not built: external research infrastructure, automated similarity detection, any money or financial guarantee.
 
-## Closed-beta security (started, not finished — deferred to Phase 9)
+## Closed-beta security (Phase 9)
 
-Schema and library code exist; the parts below are not wired up, so they are not counted as working.
+Working: email confirmation and consent (`/rcs/account`), beta gates (on by default in production, `RCS_BETA_GATES=on|off` overrides), session list and revocation, invitation withdrawal, ledger checkpoints with a verify route, two-person operator actions (API), security headers, idle-session expiry and ending sessions on role or password change.
 
-- Email verification and consent (`RCS_BETA_GATES`): no route or page lets a member confirm an address or give consent. The gates are therefore off unless `RCS_BETA_GATES=on`; switching them on now blocks every write.
-- Two-person approval of role changes (`rcs_admin_actions`): table and trigger exist; no tool proposes or approves actions.
-- Outbox delivery, backups and restore checks: no scripts exist.
-- Ledger checkpoints: `createCheckpoint` / `verifyCheckpoint` exist; no route.
-- Session list and revocation, invitation revocation: library functions only, no route.
-- Working: idle-session expiry (120 min) and ending all sessions when a role or password changes (database trigger, tested).
+- No mail provider is connected (a paid contract; needs approval). Codes wait in `rcs_outbox`; an operator passes them on by hand (`npm run outbox`).
+- Two-person operator actions have an API (`/api/v1/platform/admin-actions`) but no screen.
+- `npm run backup:check` proves a dump restores; nothing schedules it and no dump leaves the machine. Off-site storage would be a contract.
+- The Content-Security-Policy keeps `'unsafe-inline'` for scripts because Next.js emits inline bootstrap scripts; nonce-based CSP would make every page dynamic.
+- Fixed in passing: a ledger checkpoint recorded the wrong head once the ledger passed 99 entries (ordering by a text column).
+- The beta has not been run with real invitees. Rate limits are per account or address and do not identify people.
+
+## Integrated comparison and role views (Phase 9)
+
+- The integrated model (`cscs-integrated-1.0`) was designed for this build; the monograph does not specify a combined model. Mechanisms are simplified to one effect each, and failure thresholds are stipulated.
+- Under its assumptions the collective guarantee is classed in most seeds (burden falls on lower-wealth guarantors) even with full CSCS; no mechanism in the model counters this. Rule revision and the expiry review change nothing once non-conversion holds. These are reported, not tuned away.
+- Book IV enters only as scoped vs broad restriction; Book VI only as provider dependency and outage. Neither book's own experiments are re-run inside the integrated model.
+- Role views are navigation, not permissions: any member can open any view. Housing users and organisation staff use the existing non-RCS pages.
 
 ## Book VII common base (Phase 3)
 

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
-import { RcsNav } from "@/components/rcs/rcs-nav";
+import { RcsNav, type NavGroup } from "@/components/rcs/rcs-nav";
 import { rcsLang } from "@/lib/rcs/ui";
+import { AUDIENCES, AUDIENCE_ITEMS, rolesDict } from "@/lib/rcs/roles";
 
 export async function generateMetadata({ params }: LayoutProps<"/[lang]/rcs">): Promise<Metadata> {
   const { t } = await rcsLang(params);
@@ -10,13 +11,9 @@ export async function generateMetadata({ params }: LayoutProps<"/[lang]/rcs">): 
 
 export default async function RcsLayout({ children, params }: LayoutProps<"/[lang]/rcs">) {
   const { lang, t } = await rcsLang(params);
-  const n = t.nav;
-  const items = [
-    { key: "dashboard", label: n.dashboard }, { key: "registry", label: n.registry }, { key: "evidence", label: n.evidence }, { key: "graph", label: n.graph },
-    { key: "verification", label: n.verification }, { key: "audit", label: n.audit }, { key: "opportunities", label: n.opportunities },
-    { key: "guarantees", label: n.guarantees }, { key: "rdt", label: n.rdt }, { key: "governance", label: n.governance }, { key: "constitution", label: n.constitution }, { key: "rsrs", label: n.rsrs }, { key: "production", label: n.production }, { key: "protection", label: n.protection }, { key: "atlas", label: n.atlas }, { key: "simulator", label: n.simulator },
-    { key: "profile", label: n.profile }, { key: "privacy", label: n.privacy }, { key: "transparency", label: n.transparency },
-  ];
+  const r = rolesDict(lang);
+  const label: Record<string, string> = { ...t.nav, technician: r.technicianHome, operator: r.operatorHome, "research-mode": r.researchHome, integration: r.integration, account: r.account };
+  const groups: NavGroup[] = AUDIENCES.map((a) => ({ key: a, label: r.aud_[a], items: AUDIENCE_ITEMS[a].map((key) => ({ key, label: label[key] ?? key })) }));
   return (
     <div className="rcs">
       <div className="spread rcs-head">
@@ -24,7 +21,7 @@ export default async function RcsLayout({ children, params }: LayoutProps<"/[lan
         <span className="badge">{t.common.synthetic}</span>
       </div>
       <p className="notice small" role="note">{t.banner}</p>
-      <RcsNav lang={lang} items={items} p2={t.phase2} />
+      <RcsNav lang={lang} groups={groups} p2={t.phase2} note={r.audNote} />
       {children}
     </div>
   );

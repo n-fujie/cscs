@@ -30,6 +30,9 @@ This is **not** a live service. It does not issue guarantees, broker housing, gi
 | **Recourse After Approval (Phase 6)**: per-case access stages with evidence and clocks, the eight-stage transaction, platform vs staffed-only route funnel, bounded guarantor reserve with run-off and recorded denials, eleven-arm simulator — `/en/org/recourse` | Working (synthetic; no real guarantee or money) |
 | **Book IV protective operations (Phase 7)**: operation cases with MSOI evidence addresses, the nine candidates, a responsibility profile, scoped and reviewable restrictions with separate historical / present / restoration / obligation clocks and kept refusals; lab with Study A (exact), separation witnesses and Study B — `/en/rcs/protection` | Working (constructed; no person, score or prediction) |
 | **Book VI quantum-age atlas (Phase 8)**: investigations with a target service and technology contrast, dependencies at MS0–MS10 with a one-at-a-time withdrawal reading, claims on the twenty features C01–C20 (presence / retention / expiration, each with its own evidence rule) and a register reading that never sums; lab reproducing Experiments Q, P, T, E, B, S, the light-delay check and the RDT witness exactly — `/en/rcs/atlas` | Working (constructed; classical simulation only, no quantum hardware) |
+| **Integrated institution comparison (Phase 9, spec §10)**: eleven mechanisms from Books I–VII and the Recourse supplement in one synthetic environment with common random numbers; control, staff-only, full CSCS and a degraded CSCS; ablation of every mechanism; one-at-a-time sensitivity; eight detectors for how CSCS itself fails; stored runs replay by hash — `/en/rcs/integration` | Working (synthetic; not evidence of real effects) |
+| **Role-separated views (Phase 9, spec §11)**: researcher, technician, institution operation and research mode, each with its own sections and home; housing users keep the theory-free housing pages | Working |
+| **Invitation-only closed beta (Phase 9)**: email confirmation and consent (gates on by default in production), session list and revocation, invitation withdrawal, ledger checkpoints, two-person operator actions, security headers (CSP, frame-deny), outbox tool, backup-and-restore check — `/en/rcs/account` | Working (no mail provider; no scheduled backups) |
 
 See [docs/OPEN_ISSUES.md](docs/OPEN_ISSUES.md) for what is not done.
 
@@ -125,6 +128,9 @@ Extraction depth: Book VII (Phase 3), Book V (Phase 4), Book III (Phase 5), the 
 | Recourse | Eleven-arm simulator over 32 conditions (scarce stock, drift, capture, small facility, shock) | — | `panel`, `runArm` | `/org/recourse/sim` | `/org/recourse` | yes (own seeds) | unit | Research Only (own seeds; Table 3 not reproduced exactly) |
 | Recourse | Second panel, day-order sensitivity, native allocation algorithms, global recourse reference | — | — | — | — | — | — | Source Missing |
 | **General Conclusion** | Institutional contract before an application; common research register; self-subtraction programme | partly `cx_*` | — | — | — | — | — | Partial |
+| **Spec §10** (Phase 9) | Integrated comparison: credit state, research resources, productive assets, labour time, guarantee burden, research opportunities and rule-revision authority kept apart; mechanisms from Books I, II, III, IV, V, VI, VII and Recourse; control, staff-only, ablation, sensitivity, multiple seeds; detectors for new credit capital, classed guarantee, asset re-monopolisation, fixed opportunity, free-time recapture, concentrated rule-making, non-human dependency, CSCS expiry | `ix_runs` | `integration/sim.ts` (`cscs-integrated-1.0`) | `/api/v1/integration/simulate`, `/runs`, `/runs/[id]` | `/rcs/integration` | yes | unit + `rcs_phase9` | Research Only (model designed for this build; thresholds stipulated). Under its assumptions the collective guarantee is classed in most seeds, and rule revision and expiry review are redundant once non-conversion holds |
+| **Spec §11** (Phase 9) | Screens separated for housing users, researchers, technicians, institution operators and research-simulator users; no single person score, ranking or permanent disqualification | — | `rcs/roles.ts` | — | RCS nav, `/rcs/technician`, `/rcs/operator`, `/rcs/research-mode` | — | `roles.test.ts` | Implemented (views, not permissions; every member sees every view) |
+| **Closed beta** (Phase 9) | Invitation-only signup, email confirmation, consent, beta gates, sessions, checkpoints, two-person operator actions, security headers, backup-and-restore check | `rcs_email_tokens`, `rcs_outbox`, `rcs_consents`, `rcs_admin_actions`, `rcs_ledger_checkpoints` | `rcs/security.ts`, `platform/admin-actions.ts` | `/api/v1/rcs/onboarding*`, `/sessions`, `/ledger/checkpoints*`, `/api/v1/platform/admin-actions*` | `/rcs/account` | — | `rcs_phase9` | Partial (no mail provider; no operator UI for admin actions — API only; backups not scheduled) |
 
 ## Quick start (local)
 
@@ -155,6 +161,8 @@ Demo logins are `admin-a@demo.cscs.test`, `caseworker-a@…`, `viewer-a@…`, `a
 | `npm run check:links` | Checks every external link still responds |
 | `npm run db:migrate` / `db:seed` / `db:seed:rcs` | Apply `db/schema.sql`; seed synthetic demo data |
 | `./scripts/start-local.sh [--seed] [--dev]` | Start database, migrate, build and serve on a Mac |
+| `npm run outbox [-- --show ID \| --mark ID \| --deliver-dev]` | List or hand-deliver waiting confirmation messages (no mail provider is connected) |
+| `npm run backup:check [-- --out DIR]` | Dump the database, restore it into a scratch database and verify row counts, ledger head and hash chain (`PG_BIN` if the client tools are older than the server) |
 
 ## Stack
 
