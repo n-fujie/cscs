@@ -8,7 +8,8 @@ export type RecordType = "evidence" | "version" | "verification" | "vote" | "pro
   | "cx_attestation" | "cx_reference" | "cx_threshold_finding" | "cx_expiry_case" | "cx_gate_report" | "cx_commitment"
   | "rs_operation" | "rs_capability_test" | "rs_assignment" | "rs_event" | "rs_contract" | "rs_round"
   | "pr_wdt_run" | "pr_observation" | "pr_line_action" | "pr_time_account"
-  | "po_evidence" | "po_restriction" | "po_review" | "po_finding" | "po_delivery" | "po_obligation";
+  | "po_evidence" | "po_restriction" | "po_review" | "po_finding" | "po_delivery" | "po_obligation"
+  | "qa_investigation" | "qa_claim" | "qa_dependency";
 export const GENESIS = "0".repeat(64);
 const LOCK_KEY = 7_202_612;
 
@@ -76,6 +77,9 @@ export const LEDGER_SQL: Record<RecordType, string> = {
   po_finding: `select id::text, restriction_id, status, evidence, created_by, created_at from po_findings`,
   po_delivery: `select id::text, restriction_id, kind, adequacy, evidence, created_by, created_at from po_deliveries`,
   po_obligation: `select id::text, case_id, bearer, description, due_on, created_by, created_at from po_obligations`,
+  qa_investigation: `select id::text, code, target_service, technology_contrast, task, interval_label, boundary, quantum_execution, data_kind, created_by, created_at from qa_investigations`,
+  qa_claim: `select id::text, investigation_id, feature, kind, status, ms, evidence, baseline, perturbation, renewed_observation, previous_positive, withdrawal, rivals_excluded, created_by, created_at from qa_claims`,
+  qa_dependency: `select id::text, investigation_id, ms, description, accessible, contractual, physical_necessity, replaceable, shared_root, valid_until, evidence_quality, evidence, created_by, created_at from qa_dependencies`,
 };
 
 /** Columns added after records were first ledgered. Left out of the hash while empty, so older entries still verify. */

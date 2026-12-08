@@ -93,6 +93,16 @@ Schema and library code exist; the parts below are not wired up, so they are not
 - The 14-day review limit reuses Book VII §3; Book IV gives no number.
 - Re-running `db/schema.sql` on a database that already held later ledger record types failed since Phase 3; fixed by adding the superseded constraint copies `not valid`.
 
+## Book VI quantum-age atlas (Phase 8)
+
+- No quantum processor is used anywhere. Experiment Q is exact linear algebra for an idealised depolarising channel, computed on a classical computer. Investigations may declare only `none` or `classical_simulation`; `hardware` is refused by the schema. Nothing is labelled quantum-tested.
+- Experiments P, T, E, B, S and the RDT witness are reconstructed from the published numbers (model.py, extension.py and verify.py are not in hand). Every published count and mean reproduces exactly, but the book's own functions may differ in cases it does not report.
+- Table 3 is displayed with ties rounded to even: the exact n = 3, λ = 0 value 0.9453125 is printed 0.945312 as in the book.
+- C05 (surplus-value appropriation), C07 (competitive accumulation) and other features marked U stay unresolved: the module records claims but does not supply the value-form, labour or competition analysis they need.
+- MS9 and MS10 readings are always marked hypothetical; there is no way to record that actual institutions and effects were documented.
+- Appendix B physical-trace fields (instrument and interface versions, time uncertainty, calibration, raw observations) are not modelled.
+- The §15 joint quantum-research pilot and ON10 practice are not run. Register readings are not linked to Book VII CDT studies automatically.
+
 ## Not verified
 
 - Operator details and contact address for the privacy policy (not supplied).

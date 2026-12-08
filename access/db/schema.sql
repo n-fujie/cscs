@@ -2037,5 +2037,82 @@ do $$ begin
      'cx_attestation','cx_reference','cx_threshold_finding','cx_expiry_case','cx_gate_report','cx_commitment',
      'rs_operation','rs_capability_test','rs_assignment','rs_event','rs_contract','rs_round',
      'pr_wdt_run','pr_observation','pr_line_action','pr_time_account',
-     'po_evidence','po_restriction','po_review','po_finding','po_delivery','po_obligation'));
+     'po_evidence','po_restriction','po_review','po_finding','po_delivery','po_obligation')) not valid;
+end $$;
+
+-- ===================================================================================================
+-- Book VI: The Invariance of Capitalist Operational Shapes in the Quantum Age (Phase 8).
+-- An investigation addresses a service and a technology contrast across MS0–MS10 with the twenty-feature
+-- register C01–C20. Features are supported / contradicted / unresolved per claim; nothing is summed into a
+-- score of a person, an institution or a capital. No quantum processor is used by this build: an
+-- investigation's quantum execution can only be 'none' or 'classical_simulation'. A hardware run is not
+-- accepted until one is actually performed and independently evidenced.
+-- ===================================================================================================
+insert into cx_institutions (code, name, kind, purpose) values
+  ('ATLAS', 'Operational-Shape Atlas', 'module', 'MS0–MS10 extraction atlas and the twenty-feature register (Book VI).')
+on conflict (code) do nothing;
+
+create table if not exists qa_investigations (
+  id uuid primary key default gen_random_uuid(),
+  code text not null unique check (code ~ '^[A-Z][A-Z0-9-]{1,40}$'),
+  target_service text not null check (trim(target_service) <> ''),
+  technology_contrast text not null check (trim(technology_contrast) <> ''),
+  task text not null check (trim(task) <> ''),
+  interval_label text not null check (trim(interval_label) <> ''),
+  boundary text not null check (trim(boundary) <> ''),
+  quantum_execution text not null default 'none' check (quantum_execution in ('none','classical_simulation')),
+  data_kind text not null default 'constructed' check (data_kind in ('constructed','fictional')),
+  created_by uuid references rcs_profiles(id) on delete set null,
+  created_at timestamptz not null default now()
+);
+
+-- §3, §5: one claim about one feature. Retention and expiration have their own evidential requirements.
+create table if not exists qa_claims (
+  id uuid primary key default gen_random_uuid(),
+  investigation_id uuid not null references qa_investigations(id) on delete cascade,
+  feature text not null check (feature ~ '^C(0[1-9]|1[0-9]|20)$'),
+  kind text not null check (kind in ('presence','retention','expiration')),
+  status text not null check (status in ('supported','contradicted','unresolved')),
+  ms text check (ms in ('MS0','MS1','MS2','MS3','MS4','MS5','MS6','MS7','MS8','MS9','MS10')),
+  evidence text,
+  baseline text, perturbation text, renewed_observation text,
+  previous_positive text, withdrawal text,
+  rivals_excluded text[] not null default '{}' check (rivals_excluded <@ array['invisibility','inactivity','displacement']),
+  created_by uuid references rcs_profiles(id) on delete set null,
+  created_at timestamptz not null default now(),
+  check (status = 'unresolved' or (coalesce(trim(evidence),'') <> '' and ms is not null)),
+  check (kind <> 'retention' or status <> 'supported' or (coalesce(trim(baseline),'') <> '' and coalesce(trim(perturbation),'') <> '' and coalesce(trim(renewed_observation),'') <> '')),
+  check (kind <> 'expiration' or status <> 'supported' or (coalesce(trim(previous_positive),'') <> '' and coalesce(trim(withdrawal),'') <> ''
+         and rivals_excluded @> array['invisibility','inactivity','displacement']))
+);
+create index if not exists qa_claims_inv on qa_claims(investigation_id, feature, created_at);
+
+-- Appendix B: a dependency record per address. Inaccessible addresses are marked, never filled in.
+create table if not exists qa_dependencies (
+  id uuid primary key default gen_random_uuid(),
+  investigation_id uuid not null references qa_investigations(id) on delete cascade,
+  ms text not null check (ms in ('MS0','MS1','MS2','MS3','MS4','MS5','MS6','MS7','MS8','MS9','MS10')),
+  description text not null check (trim(description) <> ''),
+  accessible boolean not null default true,
+  contractual boolean,
+  physical_necessity boolean,
+  replaceable text not null default 'unresolved' check (replaceable in ('yes','no','unresolved')),
+  shared_root boolean not null default false,
+  valid_until text,
+  evidence_quality text not null default 'unresolved' check (evidence_quality in ('direct','indirect','stipulated','unresolved')),
+  evidence text,
+  created_by uuid references rcs_profiles(id) on delete set null,
+  created_at timestamptz not null default now(),
+  check (accessible or (contractual is null and physical_necessity is null and replaceable = 'unresolved'))
+);
+
+do $$ begin
+  alter table rcs_ledger drop constraint if exists rcs_ledger_record_type_check;
+  alter table rcs_ledger add constraint rcs_ledger_record_type_check check (record_type in
+    ('evidence','version','verification','vote','proposal','rule_version','attribution','relation_claim','audit_item','pledge','rdt_observation','participation',
+     'cx_attestation','cx_reference','cx_threshold_finding','cx_expiry_case','cx_gate_report','cx_commitment',
+     'rs_operation','rs_capability_test','rs_assignment','rs_event','rs_contract','rs_round',
+     'pr_wdt_run','pr_observation','pr_line_action','pr_time_account',
+     'po_evidence','po_restriction','po_review','po_finding','po_delivery','po_obligation',
+     'qa_investigation','qa_claim','qa_dependency'));
 end $$;
