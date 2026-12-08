@@ -27,7 +27,7 @@ Source of truth: [`db/schema.sql`](../db/schema.sql). Plain PostgreSQL; no ORM.
 | `guarantee_allocations` | Simulated allocations | `unique (org_id, idempotency_key)`; caps checked under row lock |
 | `cost_records` | Marx Machine | who funded, bore loss, gained, decided; new dependencies; persistence conditions |
 | `governance_items`, `governance_steps` | Arendt Machine | proposal → objection → response → authorization → promise → decision → enforcement → repair; enforcement requires a decision |
-| `mheg_assessments`, `mheg_items` | MHEG structure | 12 items; `basis` separates current law, contract, proposed norm; texts not yet supplied |
+| `mheg_assessments`, `mheg_items`, `mheg_findings` | MHEG (Book I Schedule C) | screening and fund decisions kept apart; high-impact determination with reasons; 12 named guarantees, each with criterion, responsible actor, evidence, challenge, finding (established / contradicted / unestablished) and next review; `mheg_findings` keeps every finding; three dated closing answers |
 | `survey_responses` | Anonymous survey | no IP or account; date only; salted SHA-256 dedupe hash |
 | `issue_reports` | Anonymous institutional-problem reports | only counts are public |
 | `demo_requests` | Partnership/demo requests | consent timestamp; deleted after 1 year |

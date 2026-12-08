@@ -202,8 +202,8 @@ create table if not exists governance_steps (
   created_by uuid references users(id) on delete set null
 );
 
--- MHEG: 12 minimum guarantee conditions. The condition texts are not yet supplied,
--- so items start as 'not_configured'. Basis separates law, contract and proposed norm.
+-- MHEG: the twelve guarantees of Book I (Schedule C). Each starts unestablished; basis separates law,
+-- contract and proposed norm. The Schedule C fields and finding history are added further down.
 create table if not exists mheg_assessments (
   id uuid primary key default gen_random_uuid(),
   org_id uuid not null references organizations(id) on delete cascade,
@@ -217,7 +217,7 @@ create table if not exists mheg_items (
   org_id uuid not null references organizations(id) on delete cascade,
   condition_no int not null check (condition_no between 1 and 12),
   basis text not null default 'proposed_norm' check (basis in ('current_law','contract','proposed_norm')),
-  status text not null default 'not_configured' check (status in ('met','not_met','unknown','not_configured')),
+  status text not null default 'unestablished' check (status in ('established','contradicted','unestablished')),
   note text,
   primary key (assessment_id, condition_no)
 );
@@ -2144,3 +2144,49 @@ do $$ begin
      'po_evidence','po_restriction','po_review','po_finding','po_delivery','po_obligation',
      'qa_investigation','qa_claim','qa_dependency','ix_run'));
 end $$;
+
+-- ===================================================================================================
+-- Final audit: MHEG brought into line with Book I Schedule C. Separate records for the screening decision
+-- and any consequential decision of the fund; the high-impact determination with reasons; per guarantee the
+-- criterion, responsible actor, evidence, challenge to it, finding and next review date; three findings
+-- (established, contradicted, unestablished); every finding kept, so a later repair cannot erase an earlier
+-- loss; and three dated closing answers (the person, the rule, the next similarly situated person).
+-- ===================================================================================================
+alter table mheg_assessments add column if not exists decision_kind text not null default 'screening' check (decision_kind in ('screening','fund_consequential'));
+alter table mheg_assessments add column if not exists treatment text;
+alter table mheg_assessments add column if not exists decision_date date;
+alter table mheg_assessments add column if not exists opportunity text;
+alter table mheg_assessments add column if not exists jurisdiction text;
+alter table mheg_assessments add column if not exists authority text;
+alter table mheg_assessments add column if not exists high_impact boolean;
+alter table mheg_assessments add column if not exists high_impact_reason text;
+alter table mheg_assessments add column if not exists access_answer text;
+alter table mheg_assessments add column if not exists access_answered_on date;
+alter table mheg_assessments add column if not exists rule_answer text;
+alter table mheg_assessments add column if not exists rule_answered_on date;
+alter table mheg_assessments add column if not exists next_answer text;
+alter table mheg_assessments add column if not exists next_answered_on date;
+alter table mheg_items add column if not exists criterion text;
+alter table mheg_items add column if not exists responsible text;
+alter table mheg_items add column if not exists evidence text;
+alter table mheg_items add column if not exists evidence_challenge text;
+alter table mheg_items add column if not exists next_review date;
+do $$ begin
+  alter table mheg_items drop constraint if exists mheg_items_status_check;
+  update mheg_items set status = case status when 'met' then 'established' when 'not_met' then 'contradicted' else 'unestablished' end
+   where status not in ('established','contradicted','unestablished');
+  alter table mheg_items alter column status set default 'unestablished';
+  alter table mheg_items add constraint mheg_items_status_check check (status in ('established','contradicted','unestablished'));
+end $$;
+create table if not exists mheg_findings (
+  id uuid primary key default gen_random_uuid(),
+  assessment_id uuid not null references mheg_assessments(id) on delete cascade,
+  org_id uuid not null references organizations(id) on delete cascade,
+  condition_no int not null check (condition_no between 1 and 12),
+  basis text not null check (basis in ('current_law','contract','proposed_norm')),
+  status text not null check (status in ('established','contradicted','unestablished')),
+  criterion text, responsible text, evidence text, evidence_challenge text, next_review date, note text,
+  recorded_by uuid references users(id) on delete set null,
+  recorded_at timestamptz not null default now()
+);
+create index if not exists mheg_findings_item on mheg_findings(assessment_id, condition_no, recorded_at);

@@ -12,6 +12,7 @@ function useMutate(t: T, c: C) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
+  const [code, setCode] = useState("");
   async function run(path: string, method: string, body: unknown, onOk?: (data: Record<string, unknown>) => void) {
     setBusy(true);
     setErr("");
@@ -33,10 +34,11 @@ function useMutate(t: T, c: C) {
       constraint: t.legalStages.needsMoveIn,
       validation: c.errorValidation,
     };
+    setCode(r.error ?? "");
     setErr(r.status === 0 ? c.errorNetwork : map[r.error] ?? c.errorGeneric);
     return false;
   }
-  return { busy, err, run };
+  return { busy, err, code, run };
 }
 
 const Err = ({ e }: { e: string }) => (e ? <p className="error-text" role="alert">{e}</p> : null);
@@ -303,26 +305,89 @@ export function StepForm({ t, c, itemId }: { t: T; c: C; itemId: string }) {
 }
 
 export function MhegCreate({ t, c }: { t: T; c: C }) {
-  const [subject, setSubject] = useState("");
+  const blank = { subject: "", decisionKind: "screening", treatment: "", decisionDate: "", opportunity: "", jurisdiction: "", authority: "" };
+  const [f, setF] = useState(blank);
   const m = useMutate(t, c);
+  const F = t.mhegF;
+  const field = (k: "treatment" | "opportunity" | "jurisdiction" | "authority") => (
+    <label className="field"><span>{F[k]}</span><input type="text" maxLength={500} value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} /></label>
+  );
   return (
-    <form className="row" onSubmit={async (e) => { e.preventDefault(); if (await m.run("/api/v1/org/mheg", "POST", { subject })) setSubject(""); }}>
-      <input type="text" required maxLength={200} placeholder={t.labels.subject} aria-label={t.labels.subject} value={subject} onChange={(e) => setSubject(e.target.value)} style={{ width: "auto", flex: 1 }} />
+    <form className="card" onSubmit={async (e) => {
+      e.preventDefault();
+      const body = { ...f, treatment: f.treatment || null, decisionDate: f.decisionDate || null, opportunity: f.opportunity || null, jurisdiction: f.jurisdiction || null, authority: f.authority || null };
+      if (await m.run("/api/v1/org/mheg", "POST", body)) setF(blank);
+    }}>
+      <div className="grid grid-2">
+        <label className="field"><span>{t.labels.subject}</span><input type="text" required maxLength={200} value={f.subject} onChange={(e) => setF({ ...f, subject: e.target.value })} /></label>
+        <label className="field"><span>{F.decisionKind}</span><select value={f.decisionKind} onChange={(e) => setF({ ...f, decisionKind: e.target.value })}>{Object.entries(t.mhegKind).map(([a, b]) => <option key={a} value={a}>{b}</option>)}</select></label>
+        {field("treatment")}
+        <label className="field"><span>{F.decisionDate}</span><input type="date" value={f.decisionDate} onChange={(e) => setF({ ...f, decisionDate: e.target.value })} /></label>
+        {field("opportunity")}{field("jurisdiction")}{field("authority")}
+      </div>
       <button className="btn sm" disabled={m.busy}>{t.newAssessment}</button>
       <Err e={m.err} />
     </form>
   );
 }
 
-export function MhegItemEditor({ t, c, assessmentId, item }: { t: T; c: C; assessmentId: string; item: { condition_no: number; basis: string; status: string } }) {
+export function MhegDetermination({ t, c, assessmentId }: { t: T; c: C; assessmentId: string }) {
+  const [f, setF] = useState({ highImpact: "", reason: "" });
   const m = useMutate(t, c);
-  const save = (patch: { basis?: string; status?: string }) => m.run(`/api/v1/org/mheg/${assessmentId}`, "PATCH", { conditionNo: item.condition_no, basis: patch.basis ?? item.basis, status: patch.status ?? item.status, note: null });
+  const F = t.mhegF;
   return (
-    <span className="row">
-      <select value={item.basis} disabled={m.busy} onChange={(e) => save({ basis: e.target.value })} style={{ width: "auto" }} aria-label="basis">{Object.entries(t.mhegBasis).map(([a, b]) => <option key={a} value={a}>{b}</option>)}</select>
-      <select value={item.status} disabled={m.busy} onChange={(e) => save({ status: e.target.value })} style={{ width: "auto" }} aria-label="status">{Object.entries(t.mhegStatus).map(([a, b]) => <option key={a} value={a}>{b}</option>)}</select>
-      <Err e={m.err} />
-    </span>
+    <form className="row" onSubmit={async (e) => { e.preventDefault(); await m.run(`/api/v1/org/mheg/${assessmentId}/determination`, "POST", { highImpact: f.highImpact === "yes", reason: f.reason }); }}>
+      <select required value={f.highImpact} onChange={(e) => setF({ ...f, highImpact: e.target.value })} style={{ width: "auto" }} aria-label={F.highImpact}>
+        <option value="">{F.highImpact}</option><option value="yes">{F.yes}</option><option value="no">{F.no}</option>
+      </select>
+      <input type="text" required maxLength={2000} placeholder={F.reason} aria-label={F.reason} value={f.reason} onChange={(e) => setF({ ...f, reason: e.target.value })} style={{ width: "auto", flex: 1 }} />
+      <button className="btn sm" disabled={m.busy}>{F.determine}</button>
+      <Err e={m.err ? (t.mhegErr[m.code] ?? m.err) : ""} />
+    </form>
+  );
+}
+
+type MhegItem = { condition_no: number; basis: string; status: string; criterion: string | null; responsible: string | null; evidence: string | null; evidence_challenge: string | null; next_review: string | null };
+export function MhegItemEditor({ t, c, assessmentId, item }: { t: T; c: C; assessmentId: string; item: MhegItem }) {
+  const init = { basis: item.basis, status: item.status, criterion: item.criterion ?? "", responsible: item.responsible ?? "", evidence: item.evidence ?? "", evidenceChallenge: item.evidence_challenge ?? "", nextReview: item.next_review ?? "" };
+  const [f, setF] = useState(init);
+  const m = useMutate(t, c);
+  const F = t.mhegF;
+  const txt = (k: "criterion" | "responsible" | "evidence" | "evidenceChallenge") => (
+    <label className="field"><span>{F[k]}</span><textarea rows={2} maxLength={2000} value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} /></label>
+  );
+  return (
+    <details>
+      <summary className="small">{F.edit}</summary>
+      <form onSubmit={async (e) => {
+        e.preventDefault();
+        const o = (v: string) => v || null;
+        await m.run(`/api/v1/org/mheg/${assessmentId}`, "PATCH", { conditionNo: item.condition_no, basis: f.basis, status: f.status, criterion: o(f.criterion), responsible: o(f.responsible), evidence: o(f.evidence), evidenceChallenge: o(f.evidenceChallenge), nextReview: o(f.nextReview), note: null });
+      }}>
+        <div className="grid grid-2">
+          <label className="field"><span>{t.labels.status}</span><select value={f.status} onChange={(e) => setF({ ...f, status: e.target.value })}>{Object.entries(t.mhegStatus).map(([a, b]) => <option key={a} value={a}>{b}</option>)}</select></label>
+          <label className="field"><span>{F.basis}</span><select value={f.basis} onChange={(e) => setF({ ...f, basis: e.target.value })}>{Object.entries(t.mhegBasis).map(([a, b]) => <option key={a} value={a}>{b}</option>)}</select></label>
+          {txt("criterion")}{txt("responsible")}{txt("evidence")}{txt("evidenceChallenge")}
+          <label className="field"><span>{F.nextReview}</span><input type="date" value={f.nextReview} onChange={(e) => setF({ ...f, nextReview: e.target.value })} /></label>
+        </div>
+        <button className="btn sm" disabled={m.busy}>{F.record}</button>
+        <Err e={m.err ? (t.mhegErr[m.code] ?? m.err) : ""} />
+      </form>
+    </details>
+  );
+}
+
+export function MhegClosingForm({ t, c, assessmentId, question }: { t: T; c: C; assessmentId: string; question: string }) {
+  const [f, setF] = useState({ answer: "", answeredOn: "" });
+  const m = useMutate(t, c);
+  const F = t.mhegF;
+  return (
+    <form className="row" onSubmit={async (e) => { e.preventDefault(); await m.run(`/api/v1/org/mheg/${assessmentId}/closing`, "POST", { question, ...f }); }}>
+      <input type="text" required maxLength={2000} placeholder={F.answer} aria-label={F.answer} value={f.answer} onChange={(e) => setF({ ...f, answer: e.target.value })} style={{ width: "auto", flex: 1 }} />
+      <input type="date" required aria-label={F.answeredOn} value={f.answeredOn} onChange={(e) => setF({ ...f, answeredOn: e.target.value })} style={{ width: "auto" }} />
+      <button className="btn sm" disabled={m.busy}>{F.give}</button>
+      <Err e={m.err ? (t.mhegErr[m.code] ?? m.err) : ""} />
+    </form>
   );
 }
 

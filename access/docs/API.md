@@ -44,8 +44,10 @@ Roles: `org_admin` (everything in the org), `caseworker` (cases, deadlines, hold
 | GET/POST | `/org/costs` | read / write | Marx Machine record |
 | GET/POST | `/org/governance` | read / write | returns `accepted` and `implemented` separately |
 | POST | `/org/governance/{id}/steps` | write | `enforcement` before `decision` → `422` |
-| GET/POST | `/org/mheg` | read / write | creates 12 items, `not_configured` |
-| PATCH | `/org/mheg/{id}` | write | `{conditionNo, basis, status, note?}` |
+| GET/POST | `/org/mheg` | read / write | `{subject, decisionKind: screening\|fund_consequential, treatment?, decisionDate?, opportunity?, jurisdiction?, authority?}`; creates 12 guarantees, all `unestablished`; GET returns each record's `verdict` and finding `history` |
+| POST | `/org/mheg/{id}/determination` | write | `{highImpact, reason}` (Schedule C high-impact condition) |
+| PATCH | `/org/mheg/{id}` | write | `{conditionNo, basis, status: established\|contradicted\|unestablished, criterion?, responsible?, evidence?, evidenceChallenge?, nextReview?, note?}`; before a determination → `409 determine_high_impact_first`; not high-impact → `409 not_high_impact`; every finding is appended to the history |
+| POST | `/org/mheg/{id}/closing` | write | `{question: access\|rule\|next, answer, answeredOn}`; an answered question → `409 already_answered` |
 | GET/POST | `/org/members` | admin | add member with initial password (12+) |
 | GET | `/org/audit` | admin | `?download=1` → attachment |
 | GET | `/org/stats` | read | aggregates only |

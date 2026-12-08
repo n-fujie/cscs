@@ -151,12 +151,22 @@ export const GovernanceStepSchema = z.object({
   actorLabel: optText(120),
 });
 
-export const MhegCreateSchema = z.object({ subject: text(200).min(1), caseId: z.string().uuid().optional().nullable() });
+export const MhegCreateSchema = z.object({
+  subject: text(200).min(1), caseId: z.string().uuid().optional().nullable(),
+  // Schedule C: a separate record for the screening decision and for any consequential decision of the fund.
+  decisionKind: z.enum(["screening", "fund_consequential"]).default("screening"),
+  treatment: optText(500), decisionDate: optDate, opportunity: optText(300), jurisdiction: optText(200), authority: optText(500),
+});
 export const MhegItemSchema = z.object({
   conditionNo: z.number().int().min(1).max(12),
   basis: z.enum(["current_law", "contract", "proposed_norm"]),
-  status: z.enum(["met", "not_met", "unknown", "not_configured"]),
-  note: optText(1000),
+  status: z.enum(["established", "contradicted", "unestablished"]),
+  criterion: optText(1000), responsible: optText(200), evidence: optText(2000), evidenceChallenge: optText(2000),
+  nextReview: optDate, note: optText(1000),
+});
+export const MhegDeterminationSchema = z.object({ highImpact: z.boolean(), reason: text(2000).min(1) });
+export const MhegClosingSchema = z.object({
+  question: z.enum(["access", "rule", "next"]), answer: text(2000).min(1), answeredOn: isoDate,
 });
 
 export const MemberSchema = z.object({
