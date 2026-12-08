@@ -127,14 +127,14 @@ export async function transparency() {
     checkpoints,
     outboxWaiting: outbox?.n ?? 0,
     sessionPolicy: { hours: 8, idleMinutes: 120, endsOnRoleOrPasswordChange: true },
-    backups: { configured: false, note: "This research build makes no backups. A backup and restore-check procedure is planned for the invitation-only beta (Phase 9)." },
+    backups: { configured: false, note: "No scheduled backups run in this research build. scripts/backup-check.mts makes a dump and proves it restores (row counts and ledger head match); scheduling it is an operator decision." },
     rateLimits: LIMITS,
     limits: [
       "noindex / noai / noimageai headers and robots tags ask crawlers and AI developers not to index or train on these pages. They are requests that well-behaved parties honour; they do not technically prevent copying or collection by anyone who ignores them.",
       "A database administrator can read and change rows directly. Changes to ledgered records are detected by the ledger check; changes of role or account status are logged by a database trigger. Neither can stop a superuser who disables the triggers.",
       "Deleting an account removes or anonymises records in this database. Copies already made by others are not recalled.",
-      "The database records whether a role or account-status change belonged to an approved two-person action. No tool for proposing and approving such actions exists yet, so every change shown here is currently unapproved; a database superuser can always make changes, and this only shows them.",
-      "No mail provider is connected and email confirmation is not yet available; codes that are created wait in a local outbox.",
+      "The database records whether a role or account-status change belonged to an approved two-person action (proposed by one platform admin, approved by another, via /api/v1/platform/admin-actions). A database superuser can still make changes directly; those show here as unapproved.",
+      "No mail provider is connected (that would be a paid contract and needs approval). Confirmation codes wait in a local outbox that an operator delivers by hand; members enter them on the Account page.",
       "Rate limits are per account or per client address. Addresses can be shared or changed; the limits slow abuse, they do not identify people.",
     ],
   };
@@ -148,12 +148,15 @@ export async function transparency() {
  * exporting, deleting the account, giving or withdrawing consent and managing sessions are never gated:
  * leaving must always be possible.
  *
- * NOT FINISHED (deferred to Phase 9, invitation-only beta): no route or page yet lets a member confirm
- * an email address or give consent, so the gates are off unless explicitly switched on. Switching them
- * on now would block every write.
+ * Phase 9: members confirm the address and give consent at /rcs/account (routes under
+ * /api/v1/rcs/onboarding). The gates are on by default in production and off in development and tests;
+ * RCS_BETA_GATES=on|off overrides either way.
  */
 export function betaGatesOn() {
-  return process.env.RCS_BETA_GATES === "on";
+  const v = process.env.RCS_BETA_GATES;
+  if (v === "on") return true;
+  if (v === "off") return false;
+  return process.env.NODE_ENV === "production";
 }
 
 export const CONSENT_VERSION = "rcs-closed-beta-2026-12";
@@ -167,7 +170,8 @@ const tokenHash = (t: string) => createHash("sha256").update(`rcs-email:${t}`).d
 
 /**
  * Creates an email verification token. No mail provider is connected to this build: the message is
- * placed in rcs_outbox. No delivery tool exists yet (Phase 9). The token is stored hashed.
+ * placed in rcs_outbox; scripts/outbox.mts lists it (and, outside production, prints and marks it
+ * delivered). Connecting a real mail provider is a paid contract and needs approval. The token is stored hashed.
  */
 export async function issueEmailVerification(c: PoolClient | null, userId: string, email: string) {
   const token = randomBytes(24).toString("base64url");
@@ -235,13 +239,14 @@ export async function assertParticipant(meId: string, userId: string) {
  * anyone can check that the ledger still contains that exact entry, which detects history rewritten
  * before the checkpoint. It does not prevent rewriting, and it says nothing about entries added later.
  */
+// Order by the bigint column: an output column named seq (text) would sort "99" after "193".
 export async function createCheckpoint(meId: string, userId: string) {
-  const h = await q1<{ seq: string; entry_hash: string; n: number }>(`select seq::text, entry_hash, (select count(*)::int from rcs_ledger) n from rcs_ledger order by seq desc limit 1`);
+  const h = await q1<{ seq: string; entry_hash: string; n: number }>(`select l.seq::text seq, l.entry_hash, (select count(*)::int from rcs_ledger) n from rcs_ledger l order by l.seq desc limit 1`);
   if (!h) throw new ApiError(409, "ledger_empty");
   const r = await q<{ id: string; created_at: Date }>(`insert into rcs_ledger_checkpoints (seq, head_hash, entries, created_by) values ($1,$2,$3,$4) returning id, created_at`, [h.seq, h.entry_hash, h.n, meId]);
   await audit({ actorId: userId, orgId: null, action: "rcs.ledger.checkpoint", targetType: "rcs_ledger_checkpoint", targetId: r[0].id });
   return { kind: "rcs-ledger-checkpoint", seq: Number(h.seq), headHash: h.entry_hash, entries: h.n, createdAt: r[0].created_at,
-    howToCheck: "Compare with the entry of this sequence number in a later ledger export (verifyCheckpoint() does this; no public route yet)." };
+    howToCheck: "Keep this JSON outside the service. Later, POST it to /api/v1/rcs/ledger/checkpoints/verify (or use the Account page) to check that the ledger still contains this exact entry." };
 }
 
 /** Checks a checkpoint kept outside the database against the current ledger. */

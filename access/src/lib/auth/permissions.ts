@@ -16,7 +16,8 @@ export type Action =
   | "audit:read"
   | "org_research:read"
   | "platform_research:read"
-  | "platform_inbox:read";
+  | "platform_inbox:read"
+  | "accounts:manage";
 
 const ORG_READ: Action[] = ["case:read", "guarantee:read", "governance:read", "org_research:read"];
 
@@ -38,7 +39,8 @@ const GRANTS: Record<Role, Action[]> = {
   ],
   // Researchers see aggregated, anonymised data only — never case details.
   researcher: ["platform_research:read"],
-  platform_admin: ["platform_research:read", "platform_inbox:read"],
+  // Account changes need a second platform admin's approval (src/lib/platform/admin-actions.ts).
+  platform_admin: ["platform_research:read", "platform_inbox:read", "accounts:manage"],
   // Research Credit Sharing members act only inside /rcs; see src/lib/rcs/auth.ts.
   rcs_member: [],
 };

@@ -15,7 +15,9 @@
     "db:stop": "pg_ctl -D .pgdata stop",
     "db:seed:rcs": "tsx --env-file=.env.local scripts/seed-rcs.mts",
     "sim": "tsx scripts/run-sim.mts",
-    "ts:verify": "tsx --env-file=.env.local scripts/verify-timestamp.mts"
+    "ts:verify": "tsx --env-file=.env.local scripts/verify-timestamp.mts",
+    "outbox": "tsx --env-file=.env.local scripts/outbox.mts",
+    "backup:check": "tsx --env-file=.env.local scripts/backup-check.mts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.16.0",
