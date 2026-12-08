@@ -40,7 +40,7 @@ async function login(email: string, password: string) {
   return (r.res.headers.get("set-cookie") ?? "").split(";")[0];
 }
 const codeFor = async (email: string) => {
-  const m = await q1<{ body: string }>(`select body from rcs_outbox where to_address = $1 order by id desc limit 1`, [email]);
+  const m = await q1<{ body: string }>(`select body from rcs_outbox where to_address = $1 and kind = 'verify_email' order by id desc limit 1`, [email]);
   return m!.body.split("\n").map((l) => l.trim()).find((l) => /^[A-Za-z0-9_-]{24,}$/.test(l))!;
 };
 const inv = (code: string) => ({ code, targetService: "S", technologyContrast: "T", task: "K", intervalLabel: "I", boundary: "B" });

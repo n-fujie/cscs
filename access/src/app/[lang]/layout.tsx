@@ -6,6 +6,8 @@ import { dict, isLang, LANGS, otherLang } from "@/lib/i18n";
 import { TopNav, BottomNav, LangSwitch } from "@/components/nav";
 import { PwaRegister } from "@/components/pwa";
 import { rcsDict } from "@/lib/rcs/i18n";
+import { Suspense } from "react";
+import { ModeBanner } from "@/components/mode-banner";
 
 export function generateStaticParams() {
   return LANGS.map((lang) => ({ lang }));
@@ -20,6 +22,8 @@ export async function generateMetadata({ params }: LayoutProps<"/[lang]">): Prom
     description: d.meta.description,
     manifest: "/manifest.webmanifest",
     icons: { icon: "/icons/icon-192.png", apple: "/icons/apple-touch-icon.png" },
+    appleWebApp: { capable: true, title: "CSCS Access", statusBarStyle: "default" },
+    formatDetection: { telephone: false },
     alternates: { languages: { ja: "/ja", en: "/en" } },
   };
 }
@@ -27,6 +31,7 @@ export async function generateMetadata({ params }: LayoutProps<"/[lang]">): Prom
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
+  viewportFit: "cover",
   themeColor: [
     { media: "(prefers-color-scheme: light)", color: "#f7f7f4" },
     { media: "(prefers-color-scheme: dark)", color: "#0f1110" },
@@ -59,6 +64,7 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[la
           </div>
         </header>
         <div className="banner" role="note"><div>{d.common.researchBanner}</div></div>
+        <Suspense fallback={null}><ModeBanner lang={lang} /></Suspense>
         <main id="main" className="page">{children}</main>
         <footer className="footer">
           <div className="footer-inner">

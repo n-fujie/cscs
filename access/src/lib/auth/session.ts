@@ -3,6 +3,8 @@ import { cookies } from "next/headers";
 import { q, q1 } from "@/lib/db";
 import { newToken, sha256, verifyPassword } from "./password";
 import type { Role } from "./permissions";
+import { NOTICES, notifySecurity } from "@/lib/mail";
+import { noteDevice } from "./recovery";
 
 export const SESSION_COOKIE = "cscs_session";
 const SESSION_HOURS = 8;
@@ -70,12 +72,13 @@ export async function login(email: string, password: string, userAgent?: string 
   if (row.locked_until && row.locked_until > new Date()) return { ok: false, reason: "locked" };
   const ok = await verifyPassword(password, row.password_hash);
   if (!ok) {
-    await q(
+    const locked = await q<{ id: string }>(
       `update users set failed_logins = failed_logins + 1,
               locked_until = case when failed_logins + 1 >= $2 then now() + ($3 || ' minutes')::interval else locked_until end
-        where id = $1`,
+        where id = $1 returning case when failed_logins = $2 then id end as id`,
       [row.id, MAX_FAILED, String(LOCK_MINUTES)],
     );
+    if (locked[0]?.id) await notifySecurity(row.id, NOTICES.locked);
     return { ok: false, reason: "invalid" };
   }
   await q(`update users set failed_logins = 0, locked_until = null where id = $1`, [row.id]);
@@ -83,6 +86,7 @@ export async function login(email: string, password: string, userAgent?: string 
   const expires = new Date(Date.now() + SESSION_HOURS * 3600_000);
   await q(`insert into sessions (token_hash, user_id, expires_at, user_agent) values ($1, $2, $3, $4)`, [sha256(token), row.id, expires, userAgent ? userAgent.slice(0, 200) : null]);
   await q(`delete from sessions where expires_at < now()`);
+  await noteDevice(row.id, userAgent);
   return { ok: true, token, user: toUser(row), expires };
 }
 
@@ -105,5 +109,6 @@ export async function revokeSessions(userId: string, currentToken: string | null
   const r = id === "others"
     ? await q(`delete from sessions where user_id = $1 and token_hash <> $2 returning 1`, [userId, cur])
     : await q(`delete from sessions where user_id = $1 and left(token_hash, 16) = $2 returning 1`, [userId, id]);
+  if (id === "others" && r.length) await notifySecurity(userId, NOTICES.sessionsEnded);
   return r.length;
 }

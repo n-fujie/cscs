@@ -8,6 +8,13 @@ export function PwaRegister() {
     if ("serviceWorker" in navigator && process.env.NODE_ENV === "production") {
       navigator.serviceWorker.register("/sw.js", { scope: "/", updateViaCache: "none" }).catch(() => {});
     }
+    // A signed-in page restored from the back/forward cache (e.g. Back after logout, or reopening the
+    // home-screen app) is reloaded, so the server decides again whether it may be shown.
+    const onShow = (e: PageTransitionEvent) => {
+      if (e.persisted && /^\/(ja|en)\/(rcs|org|research)(\/|$)/.test(location.pathname)) location.reload();
+    };
+    window.addEventListener("pageshow", onShow);
+    return () => window.removeEventListener("pageshow", onShow);
   }, []);
   return null;
 }

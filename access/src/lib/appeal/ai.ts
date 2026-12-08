@@ -1,12 +1,14 @@
 import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
 import { redact } from "./redact";
+import { localAiConfig } from "@/lib/ai/local";
 
 /**
  * Swappable AI adapter. The app works fully without it: templates are the source of truth,
  * and the AI may only polish wording. Providers:
  *   AI_PROVIDER=none       (default) no external call
- *   AI_PROVIDER=anthropic  Claude via the official SDK (ANTHROPIC_API_KEY)
+ *   AI_PROVIDER=anthropic  Claude via the official SDK (ANTHROPIC_API_KEY; a paid contract)
+ *   AI_PROVIDER=local      a model on this machine (LOCAL_AI_URL, LOCAL_AI_MODEL; loopback only, see lib/ai/local.ts)
  * Add a provider by implementing PolishProvider and registering it in providerFor().
  */
 
@@ -59,8 +61,29 @@ class AnthropicProvider implements PolishProvider {
   }
 }
 
+class LocalProvider implements PolishProvider {
+  constructor(private cfg: { url: string; model: string }) {}
+  async polish(text: string, lang: "ja" | "en") {
+    try {
+      const res = await fetch(`${this.cfg.url}/chat/completions`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ model: this.cfg.model, temperature: 0.2, stream: false,
+          messages: [{ role: "system", content: SYSTEM }, { role: "user", content: `Language: ${lang}\n\n<draft>\n${text}\n</draft>` }] }),
+        signal: AbortSignal.timeout(120_000),
+      });
+      if (!res.ok) return { status: "failed" as const };
+      const out = ((await res.json()) as { choices?: { message?: { content?: string } }[] }).choices?.[0]?.message?.content?.trim();
+      return out ? { status: "polished" as const, text: out } : { status: "failed" as const };
+    } catch {
+      return { status: "failed" as const };
+    }
+  }
+}
+
 function providerFor(name: string | undefined): PolishProvider | null {
   if (name === "anthropic") return new AnthropicProvider();
+  if (name === "local") { const cfg = localAiConfig(); return "error" in cfg ? null : new LocalProvider(cfg); }
   return null;
 }
 

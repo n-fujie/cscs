@@ -395,12 +395,19 @@ export function MemberForm({ t, c }: { t: T; c: C }) {
   const [f, setF] = useState({ email: "", displayName: "", role: "caseworker", password: "" });
   const m = useMutate(t, c);
   return (
-    <form className="card" onSubmit={async (e) => { e.preventDefault(); if (await m.run("/api/v1/org/members", "POST", f)) setF({ email: "", displayName: "", role: "caseworker", password: "" }); }}>
+    <form className="card" onSubmit={async (e) => {
+      e.preventDefault();
+      // No initial password: the member is invited by email and chooses their own (Phase 10).
+      const ok = f.password
+        ? await m.run("/api/v1/org/members", "POST", f)
+        : await m.run("/api/v1/org/members/invitations", "POST", { email: f.email, displayName: f.displayName, role: f.role });
+      if (ok) setF({ email: "", displayName: "", role: "caseworker", password: "" });
+    }}>
       <div className="grid grid-2">
         <label className="field"><span>{t.labels.email}</span><input type="email" required value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></label>
         <label className="field"><span>{t.labels.name}</span><input type="text" required maxLength={100} value={f.displayName} onChange={(e) => setF({ ...f, displayName: e.target.value })} /></label>
         <label className="field"><span>{t.labels.role}</span><select value={f.role} onChange={(e) => setF({ ...f, role: e.target.value })}>{(["org_admin", "caseworker", "viewer"] as const).map((r) => <option key={r} value={r}>{t.roles[r]}</option>)}</select></label>
-        <label className="field"><span>{t.labels.initialPassword}</span><input type="password" required minLength={12} autoComplete="new-password" value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} /></label>
+        <label className="field"><span>{t.labels.initialPassword}</span><input type="password" minLength={12} autoComplete="new-password" value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} /></label>
       </div>
       <button className="btn sm" disabled={m.busy}>{t.addMember}</button>
       <Err e={m.err} />

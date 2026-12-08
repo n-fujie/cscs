@@ -1,9 +1,9 @@
 "use client";
+import { signOut } from "@/components/logout-button";
 import Link from "next/link";
 import { Suspense } from "react";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import type { Lang } from "@/lib/i18n";
-import { api } from "@/lib/client-api";
 
 type Props = { lang: Lang; labels: Record<"dashboard" | "cases" | "guarantees" | "recourse" | "governance" | "research" | "settings", string>; logout: string };
 
@@ -16,7 +16,6 @@ function OrgNavLive(props: Props) {
 }
 
 function OrgNavView({ lang, labels, logout, p }: Props & { p: string }) {
-  const router = useRouter();
   const base = `/${lang}/org`;
   const items: [string, string][] = [
     [base, labels.dashboard],
@@ -33,7 +32,7 @@ function OrgNavView({ lang, labels, logout, p }: Props & { p: string }) {
         const active = href === base ? p === base : p === href || p.startsWith(href + "/");
         return <Link key={href} href={href} className="chip" aria-current={active ? "page" : undefined} aria-pressed={active}>{label}</Link>;
       })}
-      <button className="chip" onClick={async () => { await api("/api/v1/auth/logout", { method: "POST", body: {} }); router.push(`/${lang}/login`); router.refresh(); }}>{logout}</button>
+      <button className="chip" onClick={() => signOut(lang)}>{logout}</button>
     </nav>
   );
 }

@@ -2198,3 +2198,86 @@ create table if not exists rcs_rate_salts (
 -- Counters keyed by a raw address (before the final audit) are removed.
 delete from rcs_rate_limits where key ~ '^signup:' and key !~ '^signup:c:';
 create index if not exists mheg_findings_item on mheg_findings(assessment_id, condition_no, recorded_at);
+
+-- Phase 10 §6: mail. Every message goes through rcs_outbox; delivery (SMTP or by hand) is separate.
+alter table rcs_outbox add column if not exists kind text not null default 'verify_email'
+  check (kind in ('verify_email','password_reset','member_invite','security_notice'));
+alter table rcs_outbox add column if not exists attempts int not null default 0;
+alter table rcs_outbox add column if not exists last_error text;
+alter table rcs_outbox add column if not exists sent_via text;
+do $$ begin
+  alter table rcs_email_tokens drop constraint if exists rcs_email_tokens_purpose_check;
+  alter table rcs_email_tokens add constraint rcs_email_tokens_purpose_check check (purpose in ('verify_email','password_reset','member_invite'));
+end $$;
+-- Browsers an account has signed in from (hashed with the account id); a new one triggers a notice.
+create table if not exists known_devices (
+  user_id uuid not null references users(id) on delete cascade,
+  device_hash text not null,
+  first_seen_at timestamptz not null default now(),
+  last_seen_at timestamptz not null default now(),
+  primary key (user_id, device_hash)
+);
+
+-- Phase 10 §5: backups must not bring erased people back. Every deleted account and housing case leaves a
+-- hash of its id here (never the id or any content); restoring an older backup re-applies these
+-- erasures (scripts/backup.mts restore), and backups are kept only for BACKUP_RETENTION_DAYS.
+create table if not exists erasure_log (
+  subject_type text not null check (subject_type in ('user','case')),
+  subject_hash text not null,
+  erased_at timestamptz not null default now(),
+  primary key (subject_type, subject_hash)
+);
+create or replace function cscs_erasure_hash(kind text, id uuid) returns text language sql immutable as $$
+  select encode(sha256(convert_to('erasure:' || kind || ':' || id::text, 'UTF8')), 'hex')
+$$;
+create or replace function cscs_log_erasure() returns trigger language plpgsql as $$
+begin
+  insert into erasure_log (subject_type, subject_hash) values (tg_argv[0], cscs_erasure_hash(tg_argv[0], old.id))
+    on conflict do nothing;
+  return old;
+end $$;
+drop trigger if exists users_erasure on users;
+create trigger users_erasure after delete on users for each row execute function cscs_log_erasure('user');
+drop trigger if exists cases_erasure on cases;
+create trigger cases_erasure after delete on cases for each row execute function cscs_log_erasure('case');
+
+-- Phase 10 §4: suggestions from a local AI model. Kept apart from evidence and from every verified
+-- record: a suggestion is never evidence. A member may dismiss it, or mark it adopted after creating the
+-- real record through the ordinary forms (adopted_ref names that record). Only the member sees their own.
+create table if not exists ai_suggestions (
+  id uuid primary key default gen_random_uuid(),
+  profile_id uuid not null references rcs_profiles(id) on delete cascade,
+  task text not null check (task in ('structure','evidence_candidates','contribution_candidates','institution_compare')),
+  model text not null,
+  input_sha256 text not null,
+  output jsonb not null,
+  dropped int not null default 0,
+  status text not null default 'unverified' check (status in ('unverified','dismissed','adopted')),
+  adopted_ref text,
+  created_at timestamptz not null default now(),
+  decided_at timestamptz,
+  check (status <> 'adopted' or adopted_ref is not null)
+);
+create index if not exists ai_suggestions_profile on ai_suggestions(profile_id, created_at desc);
+
+-- Phase 10 §8: Public Synthetic Demo. The application passes its service mode to every database session
+-- (cscs.mode). In synthetic_demo nothing can be stored as real or observational: the label is forced to
+-- synthetic (or constructed) on every table that carries data_kind, whatever the request said.
+create or replace function cscs_demo_data_kind() returns trigger language plpgsql as $$
+begin
+  if coalesce(current_setting('cscs.mode', true), '') = 'synthetic_demo' then
+    if new.data_kind = 'real' then new.data_kind := 'synthetic';
+    elsif new.data_kind = 'observational' then new.data_kind := 'constructed';
+    end if;
+  end if;
+  return new;
+end $$;
+do $$ declare t text;
+begin
+  for t in select c.table_name from information_schema.columns c join information_schema.tables tb
+             on tb.table_schema = c.table_schema and tb.table_name = c.table_name and tb.table_type = 'BASE TABLE'
+            where c.table_schema = 'public' and c.column_name = 'data_kind' loop
+    execute format('drop trigger if exists cscs_demo_data_kind on %I', t);
+    execute format('create trigger cscs_demo_data_kind before insert or update of data_kind on %I for each row execute function cscs_demo_data_kind()', t);
+  end loop;
+end $$;

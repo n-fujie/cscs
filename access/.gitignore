@@ -45,3 +45,6 @@ sim-out/
 
 # local database dumps (scripts/backup-check.mts)
 /.backups/
+
+# local mail capture (scripts/mail-sink.mts)
+/.mail/

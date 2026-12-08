@@ -351,7 +351,7 @@ export const ja = {
     logout: "ログアウト",
   },
   org: {
-    labels: { status: "状態", type: "種類", name: "名前", title: "件名", category: "分類", description: "説明", termEnd: "保証期間の終了日", initialPassword: "初期パスワード（12文字以上）", subject: "評価の対象", note: "メモ", email: "メールアドレス", role: "権限" },
+    labels: { status: "状態", type: "種類", name: "名前", title: "件名", category: "分類", description: "説明", termEnd: "保証期間の終了日", initialPassword: "初期パスワード（12文字以上。空欄ならメールで招待し、本人が設定）", subject: "評価の対象", note: "メモ", email: "メールアドレス", role: "権限" },
     eventKinds: { created: "作成", updated: "更新", stage: "段階を記録", stage_undo: "段階を取消", access: "アクセス段階" },
     allocStatus: { active: "有効", released: "解除", claimed: "請求済み" },
     nav: { dashboard: "ダッシュボード", cases: "案件", guarantees: "保証", recourse: "承認後の救済", governance: "制度変更", research: "研究", settings: "設定" },

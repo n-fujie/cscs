@@ -1,6 +1,6 @@
 {
   "name": "cscs-access",
-  "version": "0.1.0",
+  "version": "1.0.0-rc.1",
   "private": true,
   "scripts": {
     "dev": "next dev -p 3020",
@@ -17,7 +17,9 @@
     "sim": "tsx scripts/run-sim.mts",
     "ts:verify": "tsx --env-file=.env.local scripts/verify-timestamp.mts",
     "outbox": "tsx --env-file=.env.local scripts/outbox.mts",
-    "backup:check": "tsx --env-file=.env.local scripts/backup-check.mts"
+    "backup:check": "tsx --env-file=.env.local scripts/backup-check.mts",
+    "backup": "tsx --env-file=.env.local scripts/backup.mts",
+    "mail:sink": "tsx scripts/mail-sink.mts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.16.0",

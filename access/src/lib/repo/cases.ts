@@ -5,6 +5,7 @@ import { audit } from "@/lib/audit";
 import { ApiError } from "@/lib/http";
 import type { CaseCreateSchema, CasePatchSchema, DeadlineSchema, Stage } from "@/lib/validation";
 import { CLOCK_OF, type DeadlineKind } from "@/lib/clocks";
+import { modeAllows } from "@/lib/mode";
 
 export type CaseRow = {
   id: string;
@@ -56,6 +57,8 @@ async function mustGet(orgId: string, id: string): Promise<CaseRow> {
 }
 
 export async function createCase(orgId: string, userId: string, input: z.infer<typeof CaseCreateSchema>): Promise<CaseRow> {
+  // Public Synthetic Demo: housing-screening records are not accepted (Phase 10 §8).
+  if (!modeAllows().housingIntake) throw new ApiError(403, "mode_refuses_housing_intake");
   return tx(async (c) => {
     const { rows } = await c.query<CaseRow>(
       `insert into cases (org_id, ref_code, screening_body, applied_on, refused_on, reason_status, refusal_reason,

@@ -1,5 +1,6 @@
 import "server-only";
 import { Pool, type PoolClient, type QueryResultRow } from "pg";
+import { dbModeSetting } from "./mode";
 
 const globalForPg = globalThis as unknown as { cscsPool?: Pool };
 
@@ -10,6 +11,8 @@ function makePool(): Pool {
     connectionString,
     max: Number(process.env.DB_POOL_MAX ?? 5),
     ssl: process.env.DATABASE_SSL === "require" ? { rejectUnauthorized: false } : undefined,
+    // The service mode reaches the database so the data_kind guard (schema.sql) applies to every write.
+    options: `-c cscs.mode=${dbModeSetting()}`,
   });
 }
 

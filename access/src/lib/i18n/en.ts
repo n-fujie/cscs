@@ -353,7 +353,7 @@ export const en: typeof ja = {
     logout: "Log out",
   },
   org: {
-    labels: { status: "Status", type: "Type", name: "Name", title: "Title", category: "Category", description: "Description", termEnd: "Guarantee ends on", initialPassword: "Initial password (12+ characters)", subject: "What is assessed", note: "Note", email: "Email", role: "Role" },
+    labels: { status: "Status", type: "Type", name: "Name", title: "Title", category: "Category", description: "Description", termEnd: "Guarantee ends on", initialPassword: "Initial password (12+ characters; leave empty to invite by email so they set their own)", subject: "What is assessed", note: "Note", email: "Email", role: "Role" },
     eventKinds: { created: "Created", updated: "Updated", stage: "Stage recorded", stage_undo: "Stage undone", access: "Access stage" },
     allocStatus: { active: "Active", released: "Released", claimed: "Claimed" },
     nav: { dashboard: "Dashboard", cases: "Cases", guarantees: "Guarantees", recourse: "Recourse", governance: "Governance", research: "Research", settings: "Settings" },

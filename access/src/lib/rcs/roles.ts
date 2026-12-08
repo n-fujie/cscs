@@ -13,7 +13,7 @@ export const AUDIENCE_ITEMS: Record<Audience, string[]> = {
   researcher: ["dashboard", "registry", "evidence", "graph", "verification", "audit", "opportunities", "profile", "account", "privacy"],
   technician: ["technician", "rsrs", "production"],
   operator: ["operator", "guarantees", "governance", "constitution", "protection", "transparency"],
-  research: ["research-mode", "rdt", "atlas", "simulator", "integration"],
+  research: ["research-mode", "rdt", "atlas", "simulator", "integration", "ai-assist"],
 };
 
 export function audienceOf(path: string, lang: Lang): Audience {

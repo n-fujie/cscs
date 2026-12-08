@@ -175,3 +175,4 @@ export const MemberSchema = z.object({
   role: z.enum(["org_admin", "caseworker", "viewer"]),
   password: z.string().min(12).max(200),
 });
+export const MemberInviteSchema = MemberSchema.omit({ password: true });

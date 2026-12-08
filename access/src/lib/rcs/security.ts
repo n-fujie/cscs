@@ -6,14 +6,22 @@ import { q, q1 } from "@/lib/db";
 import { audit } from "@/lib/audit";
 import { ApiError } from "@/lib/http";
 import { PHASE2_DEFAULTS } from "./constants";
+import { modeAllows } from "@/lib/mode";
+import { appBaseUrl } from "@/lib/mail";
 
 // ---------- registration mode ----------
 
-/** RCS_SIGNUP: "invite" (default), "open" (local development only) or "closed". */
+/**
+ * RCS_SIGNUP: "invite", "open" or "closed". Unset, the service mode decides: open in the Public Synthetic
+ * Demo and Public Service, invitation-only otherwise. "open" in a production build is honoured only in
+ * those two modes; anywhere else it falls back to invitation-only.
+ */
 export function signupMode(): "invite" | "open" | "closed" {
   const m = process.env.RCS_SIGNUP;
-  if (m === "open" && process.env.NODE_ENV !== "production") return "open";
+  const modeOpen = modeAllows().openSignup;
   if (m === "closed") return "closed";
+  if (m === "open" && (process.env.NODE_ENV !== "production" || modeOpen)) return "open";
+  if (!m && modeOpen) return "open";
   return "invite";
 }
 
@@ -72,6 +80,10 @@ export const LIMITS = {
   login: { max: 30, windowSec: 900 },
   // Appeal letters sent to the AI provider for polishing (cost and abuse).
   aiPolish: { max: 20, windowSec: 3600 },
+  // Password-reset requests per client (each account is also limited to three an hour).
+  reset: { max: 10, windowSec: 3600 },
+  // Local AI research assistance (machine time).
+  aiAssist: { max: 30, windowSec: 3600 },
   write: { max: 300, windowSec: 3600 },
 } as const;
 
@@ -189,8 +201,8 @@ export async function issueEmailVerification(c: PoolClient | null, userId: strin
   const token = randomBytes(24).toString("base64url");
   const run = (sql: string, p: unknown[]) => (c ? c.query(sql, p) : q(sql, p));
   await run(`insert into rcs_email_tokens (token_hash, user_id, purpose, expires_at) values ($1,$2,'verify_email', now() + interval '3 days')`, [tokenHash(token), userId]);
-  await run(`insert into rcs_outbox (to_address, subject, body) values ($1,$2,$3)`, [email, "CSCS research build: confirm your email address",
-    `Enter this code on the onboarding page within 3 days:\n\n${token}\n\nIf you did not sign up, ignore this message.`]);
+  await run(`insert into rcs_outbox (to_address, subject, body, kind) values ($1,$2,$3,'verify_email')`, [email, "CSCS: メールアドレスの確認 / Confirm your email address",
+    `アカウント画面（${appBaseUrl()}/ja/rcs/account）で、3日以内に次のコードを入力してください。\nEnter this code on the account page (${appBaseUrl()}/en/rcs/account) within 3 days:\n\n${token}\n\n登録した覚えがない場合は無視してください。If you did not sign up, ignore this message.`]);
   return token;
 }
 

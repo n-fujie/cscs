@@ -85,5 +85,10 @@ export async function purgeExpired(): Promise<Record<string, number>> {
   out.sessions = s.length;
   const a = await q(`delete from audit_logs where at < now() - interval '2 years' returning 1`);
   out.audit_logs = a.length;
+  // Message bodies may carry a code or link: gone after seven days, delivered or not.
+  const o = await q(`delete from rcs_outbox where created_at < now() - interval '7 days' returning 1`);
+  out.rcs_outbox = o.length;
+  const t = await q(`delete from rcs_email_tokens where expires_at < now() - interval '7 days' returning 1`);
+  out.rcs_email_tokens = t.length;
   return out;
 }

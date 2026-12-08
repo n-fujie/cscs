@@ -15,7 +15,7 @@ import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { Client } from "pg";
-import { contentHash, entryHash, fieldsOf, GENESIS, LEDGER_SQL, type RecordType } from "../src/lib/rcs/ledger-core";
+import { compareRestore } from "./lib/restore-verify";
 
 const url = process.env.DATABASE_URL;
 if (!url) throw new Error("DATABASE_URL is not set");
@@ -38,46 +38,14 @@ const scratchUrl = (() => { const u = new URL(url); u.pathname = `/${scratch}`; 
 let ok = false;
 try {
   execFileSync(bin("pg_restore"), ["--no-owner", "--exit-on-error", "--dbname", scratchUrl, file], { stdio: "inherit" });
-  const src = new Client({ connectionString: url }), dst = new Client({ connectionString: scratchUrl });
-  await src.connect(); await dst.connect();
-  try {
-    const tables = (await src.query<{ t: string }>(`select tablename t from pg_tables where schemaname = 'public' order by 1`)).rows.map((r) => r.t);
-    const diff: string[] = [];
-    for (const t of tables) {
-      const [a, b] = await Promise.all([src.query(`select count(*)::bigint n from "${t}"`), dst.query(`select count(*)::bigint n from "${t}"`)]);
-      if (a.rows[0].n !== b.rows[0].n) diff.push(`${t}: ${a.rows[0].n} → ${b.rows[0].n}`);
-    }
-    const head = async (c: Client) => (await c.query(`select count(*)::int n, (select entry_hash from rcs_ledger order by seq desc limit 1) h from rcs_ledger`)).rows[0];
-    const [hs, hd] = await Promise.all([head(src), head(dst)]);
-    const v = await verify(dst);
-    console.log(`tables ${tables.length}, row-count differences ${diff.length}${diff.length ? `: ${diff.join("; ")}` : ""}`);
-    console.log(`ledger source ${hs.n} / ${hs.h}\nledger restore ${hd.n} / ${hd.h}`);
-    console.log(`restored chain intact ${v.chainIntact}, records checked ${v.records}, mismatches ${v.mismatches}`);
-    ok = diff.length === 0 && hs.n === hd.n && hs.h === hd.h && v.chainIntact && v.mismatches === 0;
-  } finally { await src.end(); await dst.end(); }
+  const r = await compareRestore(url, scratchUrl);
+  console.log(`tables ${r.tables}, row-count differences ${r.diff.length}${r.diff.length ? `: ${r.diff.join("; ")}` : ""}`);
+  console.log(`ledger source ${r.ledger.source.n} / ${r.ledger.source.h}\nledger restore ${r.ledger.restored.n} / ${r.ledger.restored.h}`);
+  console.log(`restored chain intact ${r.chainIntact}, records checked ${r.records}, mismatches ${r.mismatches}`);
+  ok = r.ok;
 } finally {
   if (!args.includes("--keep-db")) await admin.query(`drop database if exists ${scratch}`);
   await admin.end();
 }
 console.log(ok ? "RESTORE CHECK PASSED" : "RESTORE CHECK FAILED");
 process.exit(ok ? 0 : 1);
-
-async function verify(c: Client) {
-  const es = (await c.query(`select seq, record_type, record_id, content_hash, prev_hash, entry_hash, at, record_deleted from rcs_ledger order by seq`)).rows;
-  let prev = GENESIS, chainIntact = true;
-  const latest = new Map<string, { content: string; deleted: boolean }>();
-  for (const e of es) {
-    if (e.prev_hash !== prev || e.entry_hash !== entryHash(prev, e.record_type, e.record_id, e.content_hash, e.at.toISOString(), e.record_deleted)) chainIntact = false;
-    prev = e.entry_hash;
-    latest.set(`${e.record_type}:${e.record_id}`, { content: e.content_hash, deleted: e.record_deleted });
-  }
-  let records = 0, mismatches = 0;
-  for (const type of Object.keys(LEDGER_SQL) as RecordType[]) {
-    for (const row of (await c.query(LEDGER_SQL[type])).rows) {
-      records++;
-      const l = latest.get(`${type}:${String(row.id)}`);
-      if (!l || l.deleted || l.content !== contentHash(type, fieldsOf(row))) mismatches++;
-    }
-  }
-  return { chainIntact, records, mismatches };
-}

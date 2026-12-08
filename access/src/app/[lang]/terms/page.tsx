@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { pageLang } from "@/lib/page";
+import { OperatorSection } from "@/components/mode-banner";
 
 export async function generateMetadata({ params }: PageProps<"/[lang]/terms">): Promise<Metadata> {
   const { d } = await pageLang(params);
@@ -31,6 +33,7 @@ export default async function TermsPage({ params }: PageProps<"/[lang]/terms">) 
     <div className="narrow">
       <h1>{d.legal.terms}</h1>
       <p className="notice warn small">{lang === "ja" ? "草案（法的確認前）" : "Draft (not yet legally reviewed)"}</p>
+      <Suspense fallback={null}><OperatorSection lang={lang} /></Suspense>
       {C[lang].map(([h, p]) => <section key={h}><h2>{h}</h2><p>{p}</p></section>)}
     </div>
   );

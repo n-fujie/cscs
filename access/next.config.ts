@@ -39,7 +39,14 @@ const nextConfig: NextConfig = {
   partialPrefetching: true,
   poweredByHeader: false,
   async headers() {
-    return [{ source: "/:path*", headers: SECURITY_HEADERS }];
+    // Phase 10 §8: simulator answers say, on every response, that they are not assessments of people.
+    const SIM = [{ key: "X-CSCS-Use-Restriction", value: "research-simulation; not-for-credit-tenancy-guarantee-or-employment-decisions" }];
+    return [
+      { source: "/:path*", headers: SECURITY_HEADERS },
+      { source: "/api/v1/rcs/simulations/:path*", headers: SIM },
+      { source: "/api/v1/rcs/simulations", headers: SIM },
+      { source: "/api/v1/integration/:path*", headers: SIM },
+    ];
   },
   turbopack: {
     rules: {

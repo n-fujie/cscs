@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { pageLang } from "@/lib/page";
+import Link from "next/link";
 import { LoginForm } from "@/components/login-form";
 
 export async function generateMetadata({ params }: PageProps<"/[lang]/login">): Promise<Metadata> {
@@ -14,6 +15,7 @@ export default async function LoginPage({ params }: PageProps<"/[lang]/login">) 
       <p><span className="badge">{d.common.demoBadge}</span></p>
       <h1>{d.login.title}</h1>
       <LoginForm lang={lang} t={d.login} common={d.common} />
+      <p className="small"><Link href={`/${lang}/login/reset`}>{lang === "ja" ? "パスワードを忘れた場合" : "Forgot your password?"}</Link></p>
     </div>
   );
 }

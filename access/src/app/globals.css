@@ -237,3 +237,8 @@ fieldset.rcs-multi .check { display: block; margin: 2px 0; }
   .rcs-nav .chip { white-space: nowrap; flex: 0 0 auto; }
   .rcs .table { display: block; overflow-x: auto; max-width: 100%; }
 }
+.mode-banner { background: #24443a; }
+.mode-banner[data-mode="synthetic_demo"] { background: #5a3d12; }
+/* Home-screen app on notched phones (viewport-fit=cover): keep content clear of the status bar and sides. */
+.topbar { padding-top: env(safe-area-inset-top); }
+.topbar-inner, .page { padding-left: max(20px, env(safe-area-inset-left)); padding-right: max(20px, env(safe-area-inset-right)); }

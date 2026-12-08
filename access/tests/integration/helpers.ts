@@ -8,8 +8,8 @@ export const PASSWORD = "integration-test-password";
 type Handler = (req: NextRequest, ctx: { params: Promise<Record<string, string>> }) => Promise<Response>;
 
 /** Calls a route handler the way Next.js would. */
-export async function call(handler: unknown, opts: { method?: string; body?: unknown; cookie?: string; params?: Record<string, string>; origin?: string | null; path?: string; rawBody?: string } = {}) {
-  const headers: Record<string, string> = { host: "localhost:3020" };
+export async function call(handler: unknown, opts: { method?: string; body?: unknown; cookie?: string; params?: Record<string, string>; origin?: string | null; path?: string; rawBody?: string; headers?: Record<string, string> } = {}) {
+  const headers: Record<string, string> = { host: "localhost:3020", ...opts.headers };
   if (opts.origin !== null) headers.origin = opts.origin ?? ORIGIN;
   if (opts.cookie) headers.cookie = opts.cookie;
   if (opts.body !== undefined || opts.rawBody !== undefined) headers["content-type"] = "application/json";
