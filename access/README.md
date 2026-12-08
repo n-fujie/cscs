@@ -23,9 +23,54 @@ This is **not** a live service. It does not issue guarantees, broker housing, gi
 | Privacy policy, terms (drafts), open problems page, link to the paper | Working |
 | **Research Credit Sharing (RCS) Phase 1**: research registry with local hashes, append-only evidence vault with hash-chain ledger, contribution graph, collective verification, credit dimensions as states (no scores), rule governance, privacy export/deletion — `/en/rcs` | Working (fictional demo data) |
 | **RCS Phase 2**: six attribution relations incl. non-human contributors, separate similarity/access/use claims, evidence facets, individual measurements, utilization audit, collective guarantee (no money), opportunity preservation, discard threshold (RDT), rules whose parameters take effect, institution simulator (synthetic), invitations, rate limits, privilege log | Working (fictional demo data, synthetic simulation) |
-| RCS not built: timestamp-token verification, external research infrastructure, automated similarity detection, any money | Not implemented |
+| RCS not built: external research infrastructure, automated similarity detection, any money | Not implemented |
+| **Book VII common base (Phase 3)**: registers and scoped references, capacity commitments, mandates, RDT/WDT/CDT studies, time dividend, falsification gates, institutional expiry and replacement — `/en/rcs/constitution` | Working (synthetic data) |
 
 See [docs/OPEN_ISSUES.md](docs/OPEN_ISSUES.md) for what is not done.
+
+## Monograph implementation map
+
+Top-level specification: *Credit Score Communism System* (Naoto Fujie, P/A Institute, 7 December 2026), Books I–VII and the research supplement *Recourse After Approval*. This table is the single place that tracks how far the software follows the text. A theory written in a document is not counted as implemented: an item is **Implemented** only when it has database model, domain logic, API, UI and tests.
+
+Statuses: **Implemented** · **Partial** · **Not Implemented** · **Research Only** (synthetic or constructed studies; no real-world claim) · **Legally Disabled** (stopped until legal review) · **Source Missing** (the text needed is not in hand).
+
+Extraction depth: Book VII was read in full for Phase 3. Each other book is read in full at the start of its phase; until then its rows are at chapter level.
+
+| Source | Item | DB | Logic | API | UI | Sim | Tests | Status |
+|---|---|---|---|---|---|---|---|---|
+| **Book VII** §2 | Non-Conversion Constitution: 8 registers, prohibited inferences, 5 dispositions | `cx_attestations` | `constitution/core.ts` `checkConversion`, `dispositionProblems` | `/api/v1/constitution/attestations` | `/rcs/constitution` | — | unit + `rcs_phase3` | Implemented |
+| VII §3 | Scoped references: 6 transmissions, field scoping, refused attempts kept | `cx_references` | `scopeFields`, `requestReference` | `/constitution/references` | `/rcs/constitution` | — | unit + integration | Implemented |
+| VII §3 | Capacity: A(k,t) and B − E ≥ g, no unit conversion, stale certificate blocks new commitments, one registration per physical resource, idempotent requests | `cx_resources`, `cx_capacity_certificates`, `cx_commitments` | `checkCapacity`, `commit` (row lock) | `/constitution/resources/*`, `/commitments/[id]` | `/rcs/constitution/resources` | — | unit + integration | Implemented (synthetic resources) |
+| VII §3 | Real financial pool | check constraint | — | — | — | — | integration | Legally Disabled |
+| VII §3 | Emergency suspension of one unsafe operation, surviving route, review ≤ 14 days, lifted by another member | `cx_suspensions` | `suspend`, `liftSuspension` | `/resources/[id]/suspensions`, `/suspensions/[id]` | resources page | — | integration | Implemented |
+| VII §3 | Eight-stage transaction and separate clocks (application … renewal) | — | — | — | — | — | — | Not Implemented (Phase 4/6) |
+| VII §4 | RDT: T ∧ E ∧ I ∧ D, economic RDT = E, X observed apart | `rcs_rdt_observations` (5 axes), `cx_threshold_*` | `evaluateThreshold`, `rdtThreshold` | `/rcs/rdt`, `/constitution/thresholds` | `/rcs/rdt`, thresholds page | — | unit + integration | Implemented (corrected from 3 axes) |
+| VII §4 | CDT: local T ∧ D ∧ G ∧ V, wider + S, capital-discard event ≠ finding | `cx_threshold_*` | `evaluateThreshold` | `/constitution/thresholds` | thresholds page | — | unit + integration | Implemented (records only; no CDT model run) |
+| VII §4 | RDT × CDT reading within one declared relation | — | `interpretRdtCdt`, `interpretPair` | `GET /constitution/thresholds?rdt&cdt` | — | — | unit + integration | Partial (no UI) |
+| VII §4 | Creditor-class safeguards: separated, bounded mandates by adopted decision; incidence report | `cx_mandates` (+ trigger) | `mandateProblems`, `creditorClassReport` | `/constitution/mandates` | expiry page | — | unit + integration | Implemented |
+| VII §4 | Constructed CDT panels (216 configurations; 144 matched worlds) | — | — | — | — | — | — | Source Missing (separate CDT paper) |
+| VII §5 | IROS, responsibility across succession, evaluator migration | — | — | — | — | — | — | Not Implemented (Phase 7/8) |
+| VII §6 | MS0–MS10 addresses, Five-S contract, quantum infrastructure map | `rcs_attributions.msoi_interval` | `msoi.ts` (not routed) | — | — | — | — | Partial (Phase 7/8) |
+| VII §7 | Autonomous Science Time Dividend: incidence of 8 time categories, shifted work, recapture, supported discretionary time | `cx_time_entries` | `timeDividend` | `/constitution/time` | `/rcs/constitution/time` | — | unit + integration | Implemented (self-reported) |
+| VII §7 | ON10 controlled design; Alien Sensor Realism; refusal of translation | — | — | — | — | — | — | Research Only (no app function planned) |
+| VII §8 | Eight falsification gates, reported separately, mandatory gates never cancelled, helped vs harmed | `cx_gate_reports` | `gateSummary` | `/constitution/gates` | `/rcs/constitution` | — | unit + integration | Implemented |
+| VII §8 | Four/five-arm coupled comparison (incumbent, staffed, scheduler, coupled, resource-only) | — | — | — | — | — | — | Not Implemented (Phase 10 simulator) |
+| VII §9 | Institutional expiry, transformation, replacement: collective decision, objection window ≥ 14 days, six criteria, obligations inventory, retention, funded run-off, recourse tested before/during/after by someone other than the proposer; status changes only through a case (DB trigger) | `cx_institutions`, `cx_expiry_*`, `cx_obligations`, `cx_retention_plans`, `cx_recourse_tests` | `expiryNext`, `expiryAction` | `/constitution/expiry` | `/rcs/constitution/expiry` | — | unit + integration | Implemented |
+| VII §1 | Collective governance (one member one vote, trial then confirmation, affected-majority, appeals) | `rcs_proposals`, `rcs_votes` | `rcs/governance.ts` | `/rcs/proposals` | `/rcs/governance` | — | Phase 2 tests | Implemented (RCS only; CSCS Access governance separate) |
+| VII | Collective control of productive resources: seven distinct rights granted by adopted decision | `cx_resource_rights` | `hasRight`, `grantRight` | `/resources/[id]/rights` | resources page | — | unit + integration | Partial (rights recorded; not yet enforced on every operation) |
+| **Book I** I–II | Scored person, four transitions and three clocks, Marx Machine, Arendt Machine | org tables | `lib/clocks`, governance | `/api/v1/org/*` | `/housing`, `/cases`, `/org/governance` | guarantee sim | unit + `api` | Implemented (research build) |
+| I III §10–12 | AI Legal Logic, four challenges, evidence without a permanent file | org case tables | appeal drafting | `/api/v1/appeal` | `/appeal` | — | unit | Partial |
+| I Sched. C | MHEG: twelve guarantees, three findings, three dated closing answers | `mheg_items` (numbered 1–12) | — | `/org/mheg` | `/org/governance` | — | — | Partial: item texts are now available in Schedule C and are not yet in the software |
+| I IV §13–16 | Collective guarantee and appeal infrastructure; financing the capacity to undertake risk | `guarantees` (simulation only) | guarantee sim | `/org/*` | `/guarantee` | yes | unit | Implemented as simulation · real guarantees Legally Disabled |
+| I Appendix A–B | Contract and case audit schedules | — | — | — | — | — | — | Not Implemented |
+| **Book II** | RCS: research credit vector, evidence commons, AI-utilization audit, joint control, comparative synthetic mechanism study | `rcs_*` | `lib/rcs/*` | `/api/v1/rcs/*` | `/rcs/*` | `simulator.ts` 2.0 | Phase 1–2 tests | Implemented (fictional data) |
+| II §11 | Deployment roadmap and institutional business model | — | — | — | — | — | — | Legally Disabled (payments) |
+| **Book III** | Autonomous production, WDT, twelve industries, productive assets, ghost-workerization, time returned to workers | `cx_threshold_studies` (kind WDT, `industry`) | `evaluateThreshold("WDT")` | `/constitution/thresholds` | thresholds page | — | unit | Partial (common WDT interface only; Phase 5) |
+| **Book IV** | MSOI MS0–MS10, nine candidates, responsibility without permanent disqualification, case contract | `msoi.ts` | — | — | — | — | — | Partial (library only; Phase 7). Crime prediction, person monitoring, permanent blacklists, automated punishment: never built |
+| **Book V** | RSRS: allocation cycle, operational taxonomy, formal allocation model, researcher discard, succession | — | — | — | — | — | — | Not Implemented (Phase 4) |
+| **Book VI** | Atlas MS0–MS10, 20-feature register, cross-substrate transplantation, factorial model | — | — | — | — | — | — | Not Implemented (Phase 8). No quantum computation is run; nothing is labelled as quantum-tested |
+| **Recourse After Approval** | Approval ≠ access: approval, available unit, contract, move-in, continued residence; staffed-only control arm; run-off | — | — | — | — | — | — | Not Implemented (Phase 6) |
+| **General Conclusion** | Institutional contract before an application; common research register; self-subtraction programme | partly `cx_*` | — | — | — | — | — | Partial |
 
 ## Quick start (local)
 

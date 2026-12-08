@@ -4,7 +4,8 @@ import type { PoolClient } from "pg";
 /** Pure ledger functions and the append step. No server-only import, so scripts (seed) can use it. */
 
 export type RecordType = "evidence" | "version" | "verification" | "vote" | "proposal" | "rule_version"
-  | "attribution" | "relation_claim" | "audit_item" | "pledge" | "rdt_observation" | "participation";
+  | "attribution" | "relation_claim" | "audit_item" | "pledge" | "rdt_observation" | "participation"
+  | "cx_attestation" | "cx_reference" | "cx_threshold_finding" | "cx_expiry_case" | "cx_gate_report" | "cx_commitment";
 export const GENESIS = "0".repeat(64);
 const LOCK_KEY = 7_202_612;
 
@@ -48,6 +49,12 @@ export const LEDGER_SQL: Record<RecordType, string> = {
   pledge: `select id::text, guarantee_id, guarantor_id, commitment, hours_per_month, replaces_id, created_at from rcs_guarantee_pledges`,
   rdt_observation: `select id::text, subject_id, axis, context, institution, status, evidence_level, description, stated_reason, occurred_at, recorded_by, created_at from rcs_rdt_observations`,
   participation: `select id::text, opportunity_id, profile_id, path, guarantee_id, assisted_by, created_at from rcs_participations`,
+  cx_attestation: `select id::text, register, subject_ref, claim, scope, authority, valid_from, valid_until, disposition, evidence, disposition_reason, fields, issued_by, data_kind, created_at from cx_attestations`,
+  cx_reference: `select id::text, attestation_id, kind, from_register, to_register, purpose, outcome, carried, dropped, refusal_reason, requested_by, created_at from cx_references`,
+  cx_threshold_finding: `select id::text, study_id, register, disposition, experiment, evidence, reason, created_by, created_at from cx_threshold_findings`,
+  cx_expiry_case: `select id::text, institution_id, kind, successor_id, successor_description, reason, criteria, proposal_id, objection_until, created_by, created_at from cx_expiry_cases`,
+  cx_gate_report: `select id::text, institution_id, gate, status, finding, uncertainty, helped, harmed, displaced, evidence, data_kind, created_by, created_at from cx_gate_reports`,
+  cx_commitment: `select id::text, resource_id, period_start, amount, purpose, opportunity_ref, rule_version, idempotency_key, certificate_id, created_by, created_at from cx_commitments`,
 };
 
 /** Columns added after records were first ledgered. Left out of the hash while empty, so older entries still verify. */

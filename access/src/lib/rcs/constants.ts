@@ -54,7 +54,8 @@ export const AUDIT_CONCERNS = ["uncredited_use", "appropriation", "contribution_
 export const AUDIT_ASPECTS = ["similarity", "priority", "accessibility", "actual_access", "independent_discovery", "causal_dependence", "actual_use", "attribution", "return", "exclusion_event"] as const;
 export const OPPORTUNITY_KINDS = ["instrument_time", "compute", "dataset_access", "collaboration", "review_slot", "mentoring"] as const;
 export const GUARANTEE_KINDS = ["endorsement", "resource", "verification_support"] as const;
-export const RDT_AXES = ["technical_substitutability", "economic_incentive", "actual_exclusion"] as const;
+/** Book VII §4: T, E, I, D are the feasibility registers; X (actual exclusion) is observed apart. */
+export const RDT_AXES = ["technical_substitutability", "economic_incentive", "institutional_authority", "durability", "actual_exclusion"] as const;
 export const METRICS = ["reproduction_support_ratio", "independent_verifications_given", "verification_exclusion_ratio", "counterevidence_median_response_days", "confirmed_contributions"] as const;
 
 const DAY = 86_400_000;

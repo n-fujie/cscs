@@ -8,7 +8,7 @@
 
 ## Not implemented
 
-- MHEG condition texts: the 12-item structure exists; the texts were not supplied.
+- MHEG condition texts: the 12-item structure exists. The texts are now in hand (Book I, Schedule C, 7 Dec 2026 monograph) but are not yet in the software.
 - AI agents acting for people in institutions.
 - Extension to employment, social security, finance (architecture allows it).
 - Long-term measurement of whether rule changes last (only recording exists).
@@ -41,6 +41,14 @@ Schema and library code exist; the parts below are not wired up, so they are not
 - Ledger checkpoints: `createCheckpoint` / `verifyCheckpoint` exist; no route.
 - Session list and revocation, invitation revocation: library functions only, no route.
 - Working: idle-session expiry (120 min) and ending all sessions when a role or password changes (database trigger, tested).
+
+## Book VII common base (Phase 3)
+
+- Rights on productive resources are recorded and granted by adopted decision, but are not yet checked on every operation (commitments, suspensions).
+- The eight-stage transaction and its separate clocks (§3) are not modelled yet; they come with RSRS (Phase 4) and Recourse After Approval (Phase 6).
+- The constructed CDT panels the text cites are not reproduced: the separate Capital Discard Threshold paper is not in hand.
+- The four/five-arm coupled comparison of §8 is a research design; it is not run (Phase 10 simulator).
+- Constitution pages are in the RCS research area and need an RCS member account; role-separated screens come in Phase 9.
 
 ## Not verified
 

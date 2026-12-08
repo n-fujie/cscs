@@ -76,12 +76,12 @@ const en = {
   },
   rdt: {
     title: "Researcher Discard Threshold (RDT)",
-    intro: "Three separate axes. That AI can technically do parts of someone's work, or that an institution has an economic reason to drop them, does not mean they were excluded. Exclusion is recorded as established only for a documented event with its date. Observations are private unless you share them.",
-    axes: "Axes", observations: "Observations", established: "Exclusion established (documented event)", notEstablished: "Exclusion not established",
+    intro: "Five separate registers (Book VII §4). Feasibility of discard needs T, E, I and D together. That AI can technically do parts of someone's work, or that an institution has an economic reason to drop them, does not mean they were excluded. Exclusion is recorded as established only for a documented event with its date. Observations are private unless you share them.",
+    axes: "Registers", feasibility: "Feasibility (T ∧ E ∧ I ∧ D)", economic: "Economic RDT (E)", feas_: { established: "Established", not_established: "Not established", contradicted: "Contradicted" }, observations: "Observations", established: "Exclusion established (documented event)", notEstablished: "Exclusion not established",
     preserved: "Opportunities kept open, shown beside the axes", viaGuarantee: "Via guarantee", viaAssistance: "Via assistance", resumed: "Resumed after a pause", byCriteria: "Via stated criteria", rules: "Rule changes in effect",
     add: "Record an observation about yourself", axis: "Axis", context: "Context", institution: "Institution (optional)", status: "Status", level: "Evidence level", description: "Description", reason: "Reason stated by the institution (optional)", occurred: "Date of the event", visibility: "Visibility",
     vis_: { private: "Only me", members: "Members" },
-    axis_: { technical_substitutability: "Technical substitutability", economic_incentive: "Economic incentive to discard", actual_exclusion: "Actual institutional exclusion" },
+    axis_: { technical_substitutability: "T · Technical retention after withdrawal", economic_incentive: "E · Economic advantage of substitution", institutional_authority: "I · Operative institutional authority", durability: "D · Durability", actual_exclusion: "X · Observed exclusion (recorded apart)" },
   },
   sim: {
     title: "Institution comparison simulator",
@@ -203,12 +203,12 @@ const ja: P2Dict = {
   },
   rdt: {
     title: "研究者廃棄閾値（RDT）",
-    intro: "3つの軸は互いに独立しています。AIが研究作業の一部を技術的に代替できること、あるいは機関に切り捨ての経済的誘因があることは、排除が起きたことを意味しません。排除は、日付のある文書化された事実がある場合にのみ「確立」と記録します。観察は共有しない限り非公開です。",
-    axes: "軸", observations: "観察", established: "排除が確立（文書化された事実）", notEstablished: "排除は確立していない",
+    intro: "5つの登録区分は互いに独立しています（第VII巻§4）。廃棄の実行可能性には T・E・I・D がすべて必要です。AIが研究作業の一部を技術的に代替できること、あるいは機関に切り捨ての経済的誘因があることは、排除が起きたことを意味しません。排除は、日付のある文書化された事実がある場合にのみ「確立」と記録します。観察は共有しない限り非公開です。",
+    axes: "登録区分", feasibility: "実行可能性（T ∧ E ∧ I ∧ D）", economic: "経済的RDT（E）", feas_: { established: "確立", not_established: "未確立", contradicted: "反証あり" }, observations: "観察", established: "排除が確立（文書化された事実）", notEstablished: "排除は確立していない",
     preserved: "保持された機会（軸と並べて表示）", viaGuarantee: "保証による", viaAssistance: "支援による", resumed: "一時停止後に再開", byCriteria: "基準による", rules: "有効な規則変更",
     add: "自分についての観察を記録", axis: "軸", context: "文脈", institution: "機関（任意）", status: "状態", level: "証拠水準", description: "内容", reason: "機関が示した理由（任意）", occurred: "事実の日付", visibility: "公開範囲",
     vis_: { private: "自分のみ", members: "会員" },
-    axis_: { technical_substitutability: "技術的代替可能性", economic_incentive: "廃棄の経済的誘因", actual_exclusion: "実際の制度的排除" },
+    axis_: { technical_substitutability: "T・撤退後の技術的保持", economic_incentive: "E・代替の経済的優位", institutional_authority: "I・実効的な制度的権限", durability: "D・持続性", actual_exclusion: "X・観測された排除（別記録）" },
   },
   sim: {
     title: "制度比較シミュレーター",

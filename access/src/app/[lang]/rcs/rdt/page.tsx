@@ -25,6 +25,7 @@ async function Rdt({ params }: { params: Promise<{ lang: string }> }) {
             <li key={k}><strong>{label(r.axis_, k)}</strong><br />
               <span className="small">{label(d.claimStatus, s.status)}{s.level && <> · {label(d.level, s.level)}</>} · {s.observations}</span></li>
           ))}</ul>
+          <p className="small"><strong>{r.feasibility}</strong>: {label(r.feas_, v.threshold.feasibility)} · <strong>{r.economic}</strong>: {label(r.feas_, v.threshold.economicThreshold)}</p>
           <p><span className={ex.exclusionEstablished ? "state warn" : "state dim"}>{ex.exclusionEstablished ? r.established : r.notEstablished}</span></p>
         </section>
         <section className="card">

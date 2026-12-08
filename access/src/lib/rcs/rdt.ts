@@ -6,19 +6,20 @@ import { ApiError } from "@/lib/http";
 import { RDT_AXES } from "./constants";
 import { record } from "./ledger";
 import type { RdtSchema } from "./validation";
+import { evaluateThreshold, type Disposition } from "@/lib/constitution/core";
 
 type In<T extends z.ZodType> = z.infer<T>;
 
 /**
- * Researcher Discard Threshold (RDT). Three axes, each recorded and read on its own:
- *   1. technical substitutability — could AI or automation do this researcher's tasks?
- *   2. economic incentive for discard — would an institution gain by dropping them?
- *   3. actual institutional exclusion — was support or access in fact withdrawn (a dated, documented event)?
- * The first two never establish the third. There is no combined threshold value.
- *
- * Source note: the pa.lab CSCS model defines RDT records as documented points at which support or
- * access was withdrawn, with stated reasons. The three-axis split comes from the Phase 2 directive;
- * no standalone RDT paper was available (see docs/RCS.md §1).
+ * Researcher Discard Threshold (RDT), following CSCS Book VII §4 (7 Dec 2026):
+ *   T technical retention after matched withdrawal   → technical_substitutability
+ *   E comparative economic advantage of substitution → economic_incentive (the economic RDT concerns E alone)
+ *   I operative institutional authority               → institutional_authority
+ *   D durability                                      → durability
+ *   X observed exclusion                              → actual_exclusion (recorded independently)
+ * Feasibility is the conjunction T ∧ E ∧ I ∧ D. Neither feasibility nor any single register establishes
+ * that exclusion happened, and an observed exclusion does not establish feasibility. Not observed is not
+ * a negative finding. The common evaluation lives in src/lib/constitution/core.ts (shared with WDT and CDT).
  *
  * Only the researcher concerned records observations about themselves, and they are private unless
  * the researcher shares them with members.
@@ -38,6 +39,13 @@ export function rdtAxes(obs: Obs[]) {
   const lastEx = ex.sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime())[ex.length - 1];
   out.actual_exclusion.exclusionEstablished = !!lastEx && lastEx.status === "supported" && lastEx.evidence_level === "A_documented" && !!lastEx.occurred_at;
   return out;
+}
+
+const LETTER: Record<string, string> = { technical_substitutability: "T", economic_incentive: "E", institutional_authority: "I", durability: "D", actual_exclusion: "X" };
+
+/** Pure: the personal log read through the common threshold interface. */
+export function rdtThreshold(obs: Obs[]) {
+  return evaluateThreshold("RDT", "local", obs.map((o) => ({ register: LETTER[o.axis] ?? o.axis, disposition: o.status as Disposition, created_at: o.created_at })));
 }
 
 export async function addObservation(meId: string, userId: string, o: In<typeof RdtSchema>) {
@@ -73,6 +81,7 @@ export async function rdtView(meId: string, subjectId: string) {
     `select code, version, status, effective_from from rcs_rule_versions where code in ('OPP-1','GUAR-1') and founding = false and status in ('trial','active') order by effective_from desc`);
   return {
     axes: rdtAxes(obs),
+    threshold: rdtThreshold(obs),
     observations: obs,
     preserved: {
       viaGuarantee: preserved.filter((p) => p.path === "guarantee"),
@@ -81,6 +90,6 @@ export async function rdtView(meId: string, subjectId: string) {
       byCriteria: preserved.filter((p) => p.path === "eligibility"),
     },
     ruleChanges,
-    note: "The three axes are separate. Technical substitutability or an economic incentive does not mean exclusion happened. Opportunities kept open are listed beside the axes, not subtracted from them.",
+    note: "The registers are separate. Feasibility needs T, E, I and D together; even then it does not mean exclusion happened, and exclusion (X) is recorded on its own. Opportunities kept open are listed beside the registers, not subtracted from them.",
   };
 }

@@ -1118,3 +1118,344 @@ begin
   end if;
   return new;
 end $$;
+
+-- ===========================================================================
+-- Book VII — Constitution of Collective Research and Productive Power (common institutional base)
+-- Prefix cx_. Rules live in src/lib/constitution/core.ts; the database enforces what it can.
+-- No table here holds a person score: identifiers name transactions, operations or institutions.
+-- ===========================================================================
+
+create table if not exists cx_institutions (
+  id uuid primary key default gen_random_uuid(),
+  code text not null unique check (code ~ '^[A-Z][A-Z0-9-]{1,30}$'),
+  name text not null,
+  kind text not null check (kind in ('application','module','pool','rule_set')),
+  purpose text not null,
+  status text not null default 'operating' check (status in ('operating','transition','run_off','expired','replaced')),
+  successor_id uuid references cx_institutions(id),
+  created_at timestamptz not null default now()
+);
+insert into cx_institutions (code, name, kind, purpose) values
+  ('CSCS-ACCESS', 'CSCS Access', 'application', 'Housing access, appeals and collective guarantee research build (Book I).'),
+  ('RCS', 'Research Credit Sharing', 'module', 'Research evidence, contribution, verification and governance (Book II).'),
+  ('CONSTITUTION', 'Non-Conversion Constitution', 'rule_set', 'Common institutional base: registers, mandates, capacity, thresholds, expiry (Book VII).')
+on conflict (code) do nothing;
+
+-- §9: an institution's status changes only through an expiry case, never by an administrator alone.
+create or replace function cx_institution_guard() returns trigger language plpgsql as $$
+declare c text;
+begin
+  if tg_op = 'DELETE' then raise exception 'cx_institutions: institutions expire through an expiry case, they are not deleted' using errcode = '23514'; end if;
+  if new.status is distinct from old.status then
+    begin c := nullif(current_setting('cx.expiry_case', true), ''); exception when others then c := null; end;
+    if c is null or not exists (select 1 from cx_expiry_cases e where e.id = c::uuid and e.institution_id = new.id) then
+      raise exception 'cx_institutions: status changes only through an expiry case of this institution' using errcode = '23514';
+    end if;
+  end if;
+  return new;
+end $$;
+
+create table if not exists cx_attestations (
+  id uuid primary key default gen_random_uuid(),
+  register text not null check (register in ('basic_provision','research_evidence','capability_operation','financial_obligation','opportunity_delivery','responsibility_control','collective_authority','renewal_dependency')),
+  subject_ref text not null check (length(subject_ref) between 1 and 200),
+  claim text not null,
+  scope text not null,
+  authority text not null,
+  valid_from timestamptz not null default now(),
+  valid_until timestamptz,
+  disposition text not null check (disposition in ('supported','contradicted','unresolved','not_observed','not_applicable')),
+  evidence text,
+  disposition_reason text,
+  fields jsonb not null default '{}'::jsonb,
+  issued_by uuid references rcs_profiles(id) on delete set null,
+  data_kind text not null default 'synthetic' check (data_kind in ('synthetic','fictional','real')),
+  created_at timestamptz not null default now(),
+  check (disposition not in ('supported','contradicted') or coalesce(trim(evidence),'') <> ''),
+  check (disposition <> 'not_applicable' or coalesce(trim(disposition_reason),'') <> ''),
+  check (valid_until is null or valid_until > valid_from)
+);
+create index if not exists cx_attestations_register on cx_attestations(register, created_at desc);
+
+-- §3: every attempt to use a record across registers is kept, refused ones included.
+create table if not exists cx_references (
+  id uuid primary key default gen_random_uuid(),
+  attestation_id uuid not null references cx_attestations(id) on delete cascade,
+  kind text not null,
+  from_register text not null,
+  to_register text not null,
+  purpose text not null,
+  outcome text not null check (outcome in ('issued','refused')),
+  carried jsonb not null default '{}'::jsonb,
+  dropped text[] not null default '{}',
+  refusal_reason text,
+  requested_by uuid references rcs_profiles(id) on delete set null,
+  created_at timestamptz not null default now(),
+  check (outcome = 'issued' or refusal_reason is not null)
+);
+
+-- §4: bounded, time-limited mandates; provision, risk issuance, review and rule change separated.
+create table if not exists cx_mandates (
+  id uuid primary key default gen_random_uuid(),
+  holder_id uuid not null references rcs_profiles(id) on delete cascade,
+  function text not null check (function in ('provision','risk_issuance','review','rule_change')),
+  scope text not null,
+  institution_id uuid not null references cx_institutions(id),
+  proposal_id uuid not null references rcs_proposals(id),
+  starts_at timestamptz not null default now(),
+  ends_at timestamptz not null,
+  ended_at timestamptz,
+  ended_reason text,
+  created_by uuid references rcs_profiles(id) on delete set null,
+  created_at timestamptz not null default now(),
+  check (ends_at > starts_at and ends_at <= starts_at + interval '365 days')
+);
+create or replace function cx_mandate_guard() returns trigger language plpgsql as $$
+begin
+  if exists (select 1 from cx_mandates m where m.holder_id = new.holder_id and m.id <> new.id and m.ended_at is null
+               and m.ends_at > now() and m.function <> new.function and new.ended_at is null) then
+    raise exception 'cx_mandates: one member may not hold two separated functions at once' using errcode = '23514';
+  end if;
+  if not exists (select 1 from rcs_proposals p where p.id = new.proposal_id and p.status = 'adopted') then
+    raise exception 'cx_mandates: a mandate needs an adopted collective decision' using errcode = '23514';
+  end if;
+  return new;
+end $$;
+drop trigger if exists cx_mandate_guard on cx_mandates;
+create trigger cx_mandate_guard before insert on cx_mandates for each row execute function cx_mandate_guard();
+
+-- §3: verified capacity per resource and period; commitments never exceed it. Units never convert.
+create table if not exists cx_resources (
+  id uuid primary key default gen_random_uuid(),
+  code text not null unique check (code ~ '^[A-Z][A-Z0-9-]{1,40}$'),
+  name text not null,
+  kind text not null check (kind in ('instrument','compute','calibration','facility','dataset','production_line','financial_pool')),
+  unit text not null,
+  physical_ref text not null unique,
+  institution_id uuid not null references cx_institutions(id),
+  data_kind text not null default 'synthetic' check (data_kind in ('synthetic','fictional','real')),
+  created_by uuid references rcs_profiles(id) on delete set null,
+  created_at timestamptz not null default now(),
+  -- Legally disabled: no real financial pool until legal review (docs/OPEN_ISSUES.md).
+  check (kind <> 'financial_pool' or data_kind <> 'real')
+);
+create table if not exists cx_capacity_certificates (
+  id uuid primary key default gen_random_uuid(),
+  resource_id uuid not null references cx_resources(id) on delete cascade,
+  period_start timestamptz not null,
+  period_end timestamptz not null,
+  available numeric not null check (available >= 0),
+  verified_by text not null,
+  method text not null,
+  stale_after timestamptz not null,
+  recorded_by uuid references rcs_profiles(id) on delete set null,
+  created_at timestamptz not null default now(),
+  check (period_end > period_start)
+);
+create index if not exists cx_capacity_res on cx_capacity_certificates(resource_id, period_start, created_at desc);
+create table if not exists cx_commitments (
+  id uuid primary key default gen_random_uuid(),
+  resource_id uuid not null references cx_resources(id) on delete cascade,
+  period_start timestamptz not null,
+  amount numeric not null check (amount > 0),
+  status text not null default 'committed' check (status in ('proposed','committed','released','discharged','replaced')),
+  purpose text not null,
+  opportunity_ref text,
+  rule_version text,
+  idempotency_key text not null unique,
+  certificate_id uuid references cx_capacity_certificates(id),
+  created_by uuid references rcs_profiles(id) on delete set null,
+  created_at timestamptz not null default now()
+);
+create index if not exists cx_commitments_res on cx_commitments(resource_id, period_start);
+
+-- Productive resources: each right is held separately and granted only by a collective decision.
+create table if not exists cx_resource_rights (
+  id uuid primary key default gen_random_uuid(),
+  resource_id uuid not null references cx_resources(id) on delete cascade,
+  right_kind text not null check (right_kind in ('own','manage','use','stop','repair','redistribute','revise_standard')),
+  holder text not null,
+  scope text not null,
+  proposal_id uuid references rcs_proposals(id),
+  valid_until timestamptz,
+  revoked_at timestamptz,
+  created_by uuid references rcs_profiles(id) on delete set null,
+  created_at timestamptz not null default now()
+);
+-- §3: emergency suspension affects only the unsafe operation and keeps a route to support and challenge.
+create table if not exists cx_suspensions (
+  id uuid primary key default gen_random_uuid(),
+  resource_id uuid not null references cx_resources(id) on delete cascade,
+  operation text not null,
+  unsafe_evidence text not null,
+  surviving_route text not null,
+  review_by timestamptz not null,
+  lifted_at timestamptz,
+  lifted_reason text,
+  created_by uuid references rcs_profiles(id) on delete set null,
+  created_at timestamptz not null default now(),
+  check (review_by <= created_at + interval '14 days')
+);
+
+-- §4: RDT, WDT and CDT studies. A finding belongs to one study; it is never copied to another.
+create table if not exists cx_threshold_studies (
+  id uuid primary key default gen_random_uuid(),
+  kind text not null check (kind in ('RDT','WDT','CDT')),
+  title text not null,
+  boundary text not null,
+  subject text not null,
+  task_panel text,
+  horizon text not null,
+  disruptions text,
+  alternatives text,
+  scope text not null default 'local' check (scope in ('local','wider')),
+  data_kind text not null default 'constructed' check (data_kind in ('constructed','observational')),
+  industry text,
+  created_by uuid references rcs_profiles(id) on delete set null,
+  created_at timestamptz not null default now(),
+  check (kind = 'CDT' or scope = 'local')
+);
+create table if not exists cx_threshold_findings (
+  id uuid primary key default gen_random_uuid(),
+  study_id uuid not null references cx_threshold_studies(id) on delete cascade,
+  register text not null,
+  disposition text not null check (disposition in ('supported','contradicted','unresolved','not_observed','not_applicable')),
+  experiment text not null,
+  evidence text,
+  reason text,
+  created_by uuid references rcs_profiles(id) on delete set null,
+  created_at timestamptz not null default now(),
+  check (disposition not in ('supported','contradicted') or coalesce(trim(evidence),'') <> ''),
+  check (disposition <> 'not_applicable' or coalesce(trim(reason),'') <> '')
+);
+create or replace function cx_finding_register_guard() returns trigger language plpgsql as $$
+declare k text;
+begin
+  select kind into k from cx_threshold_studies where id = new.study_id;
+  if (k in ('RDT','WDT') and new.register not in ('T','E','I','D','X')) or (k = 'CDT' and new.register not in ('T','D','G','V','S','removal')) then
+    raise exception 'cx_threshold_findings: register % does not belong to a % study', new.register, k using errcode = '23514';
+  end if;
+  return new;
+end $$;
+drop trigger if exists cx_finding_register_guard on cx_threshold_findings;
+create trigger cx_finding_register_guard before insert on cx_threshold_findings for each row execute function cx_finding_register_guard();
+
+-- §7: time accounts. Private to the member; never linked to any entitlement.
+create table if not exists cx_time_entries (
+  id uuid primary key default gen_random_uuid(),
+  owner_id uuid not null references rcs_profiles(id) on delete cascade,
+  account text not null,
+  phase text not null check (phase in ('before','after')),
+  category text not null check (category in ('execution','oversight','maintenance','waiting','training','replication','care','discretionary')),
+  bearer text not null check (bearer in ('self','paid_staff','unpaid_participant','upstream_supplier','automated')),
+  hours numeric not null check (hours >= 0 and hours <= 10000),
+  support_adequate boolean,
+  output_required boolean,
+  note text,
+  created_at timestamptz not null default now()
+);
+create index if not exists cx_time_owner on cx_time_entries(owner_id, account);
+
+-- §9: expiry, transformation and replacement of an institution.
+create table if not exists cx_expiry_cases (
+  id uuid primary key default gen_random_uuid(),
+  institution_id uuid not null references cx_institutions(id),
+  kind text not null check (kind in ('retire','transform','replace')),
+  successor_id uuid references cx_institutions(id),
+  successor_description text,
+  reason text not null,
+  criteria jsonb not null default '{}'::jsonb,
+  proposal_id uuid references rcs_proposals(id),
+  status text not null default 'proposed' check (status in ('proposed','transition','run_off','completed','rejected','withdrawn')),
+  objection_until timestamptz not null,
+  obligations_declared boolean not null default false,
+  runoff_funding text,
+  runoff_until timestamptz,
+  history jsonb not null default '[]'::jsonb,
+  created_by uuid references rcs_profiles(id) on delete set null,
+  created_at timestamptz not null default now(),
+  check (objection_until >= created_at + interval '14 days'),
+  check (kind <> 'replace' or successor_id is not null or coalesce(trim(successor_description),'') <> '')
+);
+create unique index if not exists cx_expiry_one_open on cx_expiry_cases(institution_id) where status in ('proposed','transition','run_off');
+drop trigger if exists cx_institution_guard on cx_institutions;
+create trigger cx_institution_guard before update or delete on cx_institutions for each row execute function cx_institution_guard();
+
+create table if not exists cx_obligations (
+  id uuid primary key default gen_random_uuid(),
+  case_id uuid not null references cx_expiry_cases(id) on delete cascade,
+  kind text not null check (kind in ('guarantee','reservation','appeal','record_custody','service','research_claim','other')),
+  description text not null,
+  holder text not null,
+  status text not null default 'outstanding' check (status in ('outstanding','discharged','replaced_equivalent','resolved_by_process')),
+  holder_accepted boolean,
+  resolution text,
+  updated_by uuid references rcs_profiles(id) on delete set null,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  check (status = 'outstanding' or coalesce(trim(resolution),'') <> '')
+);
+create table if not exists cx_expiry_objections (
+  id uuid primary key default gen_random_uuid(),
+  case_id uuid not null references cx_expiry_cases(id) on delete cascade,
+  author_id uuid references rcs_profiles(id) on delete set null,
+  grounds text not null,
+  status text not null default 'open' check (status in ('open','upheld','dismissed')),
+  resolved_by uuid references rcs_profiles(id) on delete set null,
+  resolution text,
+  created_at timestamptz not null default now(),
+  check (status = 'open' or (resolved_by is not null and coalesce(trim(resolution),'') <> '')),
+  check (resolved_by is null or resolved_by is distinct from author_id)
+);
+create table if not exists cx_retention_plans (
+  id uuid primary key default gen_random_uuid(),
+  case_id uuid not null references cx_expiry_cases(id) on delete cascade,
+  record_class text not null,
+  permission_basis text not null,
+  custodian text not null,
+  retain_until timestamptz not null,
+  created_by uuid references rcs_profiles(id) on delete set null,
+  created_at timestamptz not null default now()
+);
+create table if not exists cx_recourse_tests (
+  id uuid primary key default gen_random_uuid(),
+  case_id uuid not null references cx_expiry_cases(id) on delete cascade,
+  phase text not null check (phase in ('before','during','after')),
+  channel text not null,
+  worked boolean not null,
+  note text not null,
+  tested_by uuid references rcs_profiles(id) on delete set null,
+  created_at timestamptz not null default now()
+);
+
+-- §8: falsification gates, one report per gate. No combined score.
+create table if not exists cx_gate_reports (
+  id uuid primary key default gen_random_uuid(),
+  institution_id uuid not null references cx_institutions(id),
+  gate text not null check (gate in ('reach_existence','science','delivery','material_renewal','refusal_restoration','authority','capital_dependence','method_expiry')),
+  status text not null check (status in ('met','not_met','unresolved','not_observed')),
+  finding text not null,
+  uncertainty text not null,
+  helped int check (helped >= 0),
+  harmed int check (harmed >= 0),
+  displaced int check (displaced >= 0),
+  evidence text,
+  data_kind text not null default 'synthetic' check (data_kind in ('synthetic','fictional','real')),
+  created_by uuid references rcs_profiles(id) on delete set null,
+  created_at timestamptz not null default now(),
+  check (status <> 'met' or coalesce(trim(evidence),'') <> '')
+);
+
+do $$ begin
+  alter table rcs_ledger drop constraint if exists rcs_ledger_record_type_check;
+  alter table rcs_ledger add constraint rcs_ledger_record_type_check check (record_type in
+    ('evidence','version','verification','vote','proposal','rule_version','attribution','relation_claim','audit_item','pledge','rdt_observation','participation',
+     'cx_attestation','cx_reference','cx_threshold_finding','cx_expiry_case','cx_gate_report','cx_commitment'));
+end $$;
+
+-- §4: the personal RDT log gains the two registers it lacked (I: operative institutional authority, D: durability).
+do $$ begin
+  alter table rcs_rdt_observations drop constraint if exists rcs_rdt_observations_axis_check;
+  alter table rcs_rdt_observations add constraint rcs_rdt_observations_axis_check check (axis in
+    ('technical_substitutability','economic_incentive','institutional_authority','durability','actual_exclusion'));
+end $$;
