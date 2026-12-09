@@ -6,14 +6,17 @@
 - Payments. Institutional prices (Basic ¥29,800 / Pro ¥98,000 / Enterprise) are shown as business hypotheses; there is no checkout.
 - Brokerage, legal services, use of credit information, rent-guarantee business — need confirmation of Japanese law, licences and contract terms with experts.
 
-## iOS app 1.0 (2026-12-09)
+## iOS app 1.0 (2026-12-09, submission preparation)
 
-- **Not submitted, not signed.** Apple Developer enrolment, certificates, TestFlight upload and App Store submission wait for the operator's final approval.
-- **Operator details missing:** name, contact, support URL, hosted privacy-policy URL (placeholders in `ios/CSCS/Resources/privacy.*.txt`, `terms.*.txt`, `ios/AppStore/*.md`).
-- **Name review risk:** "Credit Score Communism System" may be treated as a financial / credit product under Guideline 5.1.1(ix); the metadata states no score is computed. Individual vs. organization account undecided.
-- **Not verified on a physical device:** Face ID, Files picker, JSC performance without JIT. Simulator XCTest blocked here (test runner fails to connect; matching runtime does not fit on disk); unit tests run on the macOS host instead; UI tests written but not run.
-- **Screenshots incomplete:** 6.9" and iPad 13" have one screen each; two 6.3" English shots predate text fixes.
-- **Out of the app by design:** AI, collaboration, posting, federation, governance votes; finance, payments, lending, real estate, legal, employment / credit screening, criminal-risk features.
+- **Not enrolled, not signed, not uploaded, not submitted.** Paid Apple Developer enrolment, distribution certificates, TestFlight upload and App Store submission wait for the operator's approval.
+- **Operator entries missing:** support email, seller name and legal form as registered with Apple, App Review contact (phone, email). Marked as placeholders in `ios/CSCS/Resources/{privacy,terms}.*.txt`, the site pages `app/{support,privacy,terms}/` and `ios/AppStore/*.md`. Author (Naoto Fujie) and research institute (P/A Institute) are as given by the operator; P/A Institute is not described as a legal entity.
+- **Site pages not deployed:** `app/support/`, `app/privacy/`, `app/terms/` (generated from the in-app texts by `ios/AppStore/site-pages.mjs`) and a link from the Development section are in the repository only. The support and privacy URLs in the store metadata work only after deployment, which needs approval. `.vercelignore` now also excludes `ios/` from site deploys.
+- **Name risk:** "CSCS" is used by the UK Construction Skills Certification Scheme (official apps) and by NSCA exam-prep apps. No trademark register was searched. Fallback store name: "CSCS: Institutional Research". "Credit Score" in the full name may draw Guideline 5.1.1(ix) questions.
+- **No physical device:** none was connected. Face ID, the Files picker, data protection while locked, LAN sign-in and expiry, VoiceOver and device timing and memory are listed in the ios/README device checklist and are unverified. Without-JIT timings were measured in JavaScriptCore on the Mac only.
+- **XCTest on simulator still blocked** (test runner never connects; the matching runtime does not fit in 2 GB free disk). Unit, robustness and parity tests run on the macOS host; UI tests are written, not run.
+- **Stopping a run discards it but cannot interrupt it.** JavaScriptCore has no public interrupt, so a stopped run finishes in the background (bounded: worst case about 75 s without JIT on an M1) before the next run starts.
+- **Out of the app by design:** AI, collaboration, posting, federation, votes; finance, payments, lending, real estate, legal, employment / credit screening, criminal-risk features.
+- **Data-collection answer must be revisited** if the developer or P/A Institute ever operates a server that app users sign in to.
 
 ## Phase 12: live AI verification and reproduction closure (2026-12-09)
 

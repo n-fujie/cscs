@@ -6,13 +6,17 @@ CSCS — Terms of use (app version 1.0)
 
 3. Not offered. The app offers no financial guarantee, payment, lending, real-estate brokerage, legal service, employment or credit screening, or individual criminal-risk judgement.
 
-4. Reproduction status. Some computations are independent reimplementations of the original studies, not exact reproductions; the registry in the app states the status of each. Results that do not match a printed table are reported as they are.
+4. Synthetic models. Simulation figures come from synthetic models with stated assumptions. They do not show that any institution would work in practice, and they are not evidence about real people or organisations.
 
-5. Your material. You are responsible for the files you import and for what you choose to share. The app does not publish anything.
+5. Reproduction status. Some computations are independent reimplementations of the original studies, not exact reproductions; the registry in the app states the status of each. Results that do not match a printed table are reported as they are.
 
-6. Self-hosted servers. A server you connect to is operated by you or your organisation, under its own terms.
+6. Your material. You are responsible for the files you import and for what you choose to share. The app does not publish anything.
 
-7. No warranty. The app is provided free of charge and as is, to the extent permitted by law.
+7. Self-hosted servers. A server you connect to is operated by you or your organisation, under its own terms.
 
-Operator: [OPERATOR NAME AND LEGAL ENTITY — to be entered by the operator before submission]
-Contact: [SUPPORT EMAIL OR URL — to be entered by the operator before submission]
+8. No warranty. The app is provided free of charge and as is, to the extent permitted by law.
+
+Developer: Naoto Fujie, P/A Institute (research institute)
+Seller name and legal form as registered with Apple: [to be entered by the operator before submission]
+Contact: [SUPPORT EMAIL — to be entered by the operator before submission]
+Support page: https://cscs.painstitute.io/app/support/ (published when the site update is deployed)

@@ -7,9 +7,10 @@ struct RecordsView: View {
     @Query(sort: \ResearchRecord.updatedAt, order: .reverse) private var records: [ResearchRecord]
     @State private var newTitle = ""
     @State private var adding = false
+    @State private var path: [ResearchRecord] = []
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             List {
                 Section {
                     Text("Records are kept only on this device, protected while it is locked, and are not uploaded or backed up to iCloud by the app.")
@@ -37,6 +38,9 @@ struct RecordsView: View {
                 Button { adding = true } label: { Label("New record", systemImage: "plus") }
                     .accessibilityIdentifier("newRecord")
             }
+            #if DEBUG
+            .task { if Shot.name == "record", records.isEmpty, let r = await Shot.seedRecord(in: context) { path = [r] } }
+            #endif
             .alert("New record", isPresented: $adding) {
                 TextField("Title", text: $newTitle).accessibilityIdentifier("newRecordTitle")
                 Button("Create") {
@@ -108,6 +112,9 @@ struct RecordDetailView: View {
         .navigationBarTitleDisplayMode(.inline)
         .onChange(of: record.title) { _, _ in record.updatedAt = .now }
         .onDisappear { try? context.save() }
+        #if DEBUG
+        .task { if Shot.name == "record" { try? await Task.sleep(for: .milliseconds(400)); verifyAll() } }
+        #endif
         .fileImporter(isPresented: $importing, allowedContentTypes: [.item], allowsMultipleSelection: true) { result in
             switch result {
             case .success(let urls): importFiles(urls)

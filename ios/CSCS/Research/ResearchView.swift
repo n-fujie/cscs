@@ -4,9 +4,10 @@ import SwiftData
 /// Research mode: every theory module of Books I–VII, IROS and Recourse After Approval, computed on the device.
 struct ResearchView: View {
     private let catalogue = Catalogue.shared
+    @State private var path: [Catalogue.Module] = []
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             List {
                 Section {
                     ResearchBanner()
@@ -31,6 +32,9 @@ struct ResearchView: View {
             .navigationTitle("Research")
             .navigationDestination(for: Catalogue.Module.self) { ModuleRunView(module: $0) }
         }
+        #if DEBUG
+        .onAppear { if let op = Shot.moduleOp, path.isEmpty, let m = catalogue.modules.first(where: { $0.op == op }) { path = [m] } }
+        #endif
     }
 }
 
@@ -41,92 +45,122 @@ struct ModuleRunView: View {
 
     @State private var argsText = ""
     @State private var running = false
+    @State private var runID = UUID()
+    @State private var stoppedNote = false
     @State private var response: EngineResponse?
     @State private var tree: JSONNode?
     @State private var savedMessage: String?
     @State private var showArgs = false
 
     var body: some View {
-        List {
-            Section {
-                ResearchBanner()
-                Text(module.summary.localized).font(.callout)
-            }
-            Section {
-                DisclosureGroup(isExpanded: $showArgs) {
-                    TextEditor(text: $argsText)
-                        .font(.caption.monospaced())
-                        .frame(minHeight: 140)
-                        .autocorrectionDisabled()
-                        .textInputAutocapitalization(.never)
-                        .accessibilityIdentifier("argsEditor")
-                    Button("Restore example input") { argsText = module.args.prettyText }
-                        .font(.footnote)
-                } label: {
-                    Text("Input (JSON)")
+        ScrollViewReader { proxy in
+            List {
+                Section {
+                    ResearchBanner()
+                    Text(module.summary.localized).font(.callout)
                 }
-                Button {
-                    Task { await run() }
-                } label: {
-                    HStack {
-                        Text(running ? LocalizedStringKey("Running…") : LocalizedStringKey("Run on this device"))
-                        Spacer()
-                        if running { ProgressView() }
+                Section {
+                    DisclosureGroup(isExpanded: $showArgs) {
+                        TextEditor(text: $argsText)
+                            .font(.caption.monospaced())
+                            .frame(minHeight: 140)
+                            .autocorrectionDisabled()
+                            .textInputAutocapitalization(.never)
+                            .accessibilityIdentifier("argsEditor")
+                        Button("Restore example input") { argsText = module.args.prettyText }
+                            .font(.footnote)
+                    } label: {
+                        Text("Input (JSON)")
+                    }
+                    Button {
+                        Task { await run() }
+                    } label: {
+                        HStack {
+                            Text(running ? LocalizedStringKey("Running…") : LocalizedStringKey("Run on this device"))
+                            Spacer()
+                            if running { ProgressView() }
+                        }
+                    }
+                    .disabled(running)
+                    .accessibilityIdentifier("runButton")
+                    if running {
+                        Button(role: .destructive) { stop() } label: { Label("Stop", systemImage: "stop.circle") }
+                            .accessibilityIdentifier("stopButton")
+                    }
+                    if stoppedNote {
+                        Text("Stopped. The result will not be shown or saved. The engine finishes the discarded computation in the background before the next run starts.")
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
+                    if module.heavy {
+                        Text("This simulation is heavy; on a phone it can take from several seconds to a minute.")
+                            .font(.caption).foregroundStyle(.secondary)
                     }
                 }
-                .disabled(running)
-                .accessibilityIdentifier("runButton")
-                if module.heavy {
-                    Text("This simulation is heavy; on a phone it can take from several seconds to a minute.")
-                        .font(.caption).foregroundStyle(.secondary)
-                }
-            }
-            if let r = response {
-                Section("Result") {
-                    if r.ok {
-                        LabeledContent("Kind", value: kindLabel(r.kind))
-                        LabeledContent("Source", value: r.source ?? "—")
-                        LabeledContent("Engine", value: r.engine ?? "—")
-                        LabeledContent("Time", value: String(format: "%.2f s", r.elapsed))
-                        if let data = r.resultJSON {
-                            LabeledContent("SHA-256") {
-                                Text(FileStore.sha256(data).prefix(16) + "…").font(.caption.monospaced())
+                if let r = response {
+                    Section("Result") {
+                        if r.ok {
+                            LabeledContent("Kind", value: kindLabel(r.kind))
+                            LabeledContent("Source", value: r.source ?? "—")
+                            LabeledContent("Engine", value: r.engine ?? "—")
+                            LabeledContent("Time", value: String(format: "%.2f s", r.elapsed))
+                            if let data = r.resultJSON {
+                                LabeledContent("SHA-256") {
+                                    Text(FileStore.sha256(data).prefix(16) + "…").font(.caption.monospaced())
+                                }
                             }
+                        } else {
+                            Label(errorText(r.error), systemImage: "exclamationmark.triangle")
+                                .foregroundStyle(.red)
+                                .accessibilityIdentifier("runError")
                         }
-                    } else {
-                        Label(r.error ?? "error", systemImage: "exclamationmark.triangle")
-                            .foregroundStyle(.red)
-                            .accessibilityIdentifier("runError")
                     }
-                }
-                if r.ok, let data = r.resultJSON {
-                    Section {
-                        Menu {
-                            Button("New record") { save(data, r, to: nil) }
-                            ForEach(records.prefix(8)) { rec in
-                                Button(rec.title) { save(data, r, to: rec) }
+                    .id("result")
+                    if r.ok, let data = r.resultJSON {
+                        Section {
+                            Menu {
+                                Button("New record") { save(data, r, to: nil) }
+                                ForEach(records.prefix(8)) { rec in
+                                    Button(rec.title) { save(data, r, to: rec) }
+                                }
+                            } label: {
+                                Label("Save to records", systemImage: "tray.and.arrow.down")
                             }
-                        } label: {
-                            Label("Save to records", systemImage: "tray.and.arrow.down")
+                            .accessibilityIdentifier("saveResult")
+                            ShareLink(item: ExportFile(data: data, name: "\(module.op).json"), preview: SharePreview("\(module.op).json")) {
+                                Label("Share JSON", systemImage: "square.and.arrow.up")
+                            }
+                            if let savedMessage { Text(savedMessage).font(.footnote).foregroundStyle(.secondary) }
                         }
-                        .accessibilityIdentifier("saveResult")
-                        ShareLink(item: ExportFile(data: data, name: "\(module.op).json"), preview: SharePreview("\(module.op).json")) {
-                            Label("Share JSON", systemImage: "square.and.arrow.up")
+                    }
+                    if let tree {
+                        Section("Values") {
+                            ResearchBanner()
+                            JSONTreeView(node: tree)
                         }
-                        if let savedMessage { Text(savedMessage).font(.footnote).foregroundStyle(.secondary) }
+                        .id("values")
+                        .accessibilityIdentifier("resultTree")
                     }
                 }
-                if let tree {
-                    Section("Values") {
-                        JSONTreeView(node: tree)
-                    }
-                    .accessibilityIdentifier("resultTree")
+            }
+            .navigationTitle(module.title.localized)
+            .navigationBarTitleDisplayMode(.inline)
+            .onAppear {
+                if argsText.isEmpty { argsText = module.args.prettyText }
+                #if DEBUG
+                if Shot.moduleOp == module.op, response == nil {
+                    Task { await run(); try? await Task.sleep(for: .milliseconds(300)); withAnimation { proxy.scrollTo("values", anchor: .top) } }
                 }
+                #endif
             }
         }
-        .navigationTitle(module.title.localized)
-        .navigationBarTitleDisplayMode(.inline)
-        .onAppear { if argsText.isEmpty { argsText = module.args.prettyText } }
+    }
+
+    /// Engine messages name the field in English (as in the JSON input); the explanation around them is localized.
+    private func errorText(_ e: String?) -> String {
+        guard let e else { return String(localized: "The run failed") }
+        if e.hasPrefix("invalid_input: ") { return String(localized: "The input was refused: \(String(e.dropFirst(15)))") }
+        if e.hasPrefix("engine_error: ") { return String(localized: "The engine could not complete this run: \(String(e.dropFirst(14)))") }
+        return e
     }
 
     private func kindLabel(_ k: String?) -> String {
@@ -138,8 +172,17 @@ struct ModuleRunView: View {
         }
     }
 
+    private func stop() {
+        runID = UUID()   // a result that arrives for the old id is discarded
+        running = false
+        stoppedNote = true
+    }
+
     private func run() async {
+        let id = UUID()
+        runID = id
         running = true
+        stoppedNote = false
         savedMessage = nil
         let args = argsText.trimmingCharacters(in: .whitespacesAndNewlines)
         if (try? JSONSerialization.jsonObject(with: Data(args.utf8))) == nil {
@@ -149,6 +192,7 @@ struct ModuleRunView: View {
             return
         }
         let r = await Engine.shared.run(module.op, argsJSON: args)
+        guard runID == id else { return }
         response = r
         tree = r.resultJSON.flatMap { JSONNode.parse($0) }
         running = false

@@ -50,6 +50,8 @@ struct SettingsView: View {
                 Section("About") {
                     LabeledContent("App", value: "CSCS")
                     LabeledContent("Version", value: version)
+                    LabeledContent("Author", value: "Naoto Fujie")
+                    LabeledContent("Research institute", value: "P/A Institute")
                     LabeledContent("Research engine", value: engineInfo)
                     Text("CSCS — Credit Score Communism System. Research app for the seven-book monograph and Recourse After Approval. The name refers to the theory under study; the app computes no credit score for anyone.")
                         .font(.footnote).foregroundStyle(.secondary)
@@ -70,6 +72,7 @@ struct SettingsView: View {
                 Button("Delete everything", role: .destructive) {
                     try? RecordStore.deleteAll(in: context)
                     Keychain.deleteAll()
+                    URLCache.shared.removeAllCachedResponses()   // nothing should be there (the server session keeps no cache); cleared anyway
                     server.clear()
                     deleted = true
                 }

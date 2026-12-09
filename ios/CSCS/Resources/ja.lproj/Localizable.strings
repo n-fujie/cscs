@@ -127,3 +127,13 @@
 "This device has no passcode, so the app lock was turned off." = "この端末にはパスコードが設定されていないため、アプリのロックをオフにしました。";
 "Unlock your local research records" = "端末内の研究記録のロックを解除します";
 "Turn on the app lock" = "アプリのロックをオンにします";
+
+/* Run screen: stop and input errors */
+"Stop" = "中止";
+"Stopped. The result will not be shown or saved. The engine finishes the discarded computation in the background before the next run starts." = "中止しました。結果は表示も保存もされません。破棄された計算はバックグラウンドで終わるまで続き、その後に次の実行が始まります。";
+"The input was refused: %@" = "入力を受け付けませんでした：%@";
+"The engine could not complete this run: %@" = "エンジンはこの実行を完了できませんでした：%@";
+
+/* About */
+"Author" = "著者";
+"Research institute" = "研究機関";

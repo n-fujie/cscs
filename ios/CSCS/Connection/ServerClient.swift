@@ -29,8 +29,24 @@ enum SessionState: Equatable {
 
 struct ServerClient {
     let base: URL
-    var session: URLSession = .shared
+    var session: URLSession = ServerClient.privateSession
     var timeout: TimeInterval = 8
+
+    /// No disk cache, no cookie jar, no stored credentials: server responses (which can include the signed-in
+    /// name and organisation) stay in memory only and leave nothing behind after the app ends or "Delete all".
+    /// The only thing kept is the session token, in the Keychain.
+    static let privateSession: URLSession = {
+        let c = URLSessionConfiguration.ephemeral
+        c.urlCache = nil
+        c.httpCookieStorage = nil
+        c.httpShouldSetCookies = false
+        c.urlCredentialStorage = nil
+        c.requestCachePolicy = .reloadIgnoringLocalCacheData
+        let v = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1"
+        // Sent instead of the system default (which names the OS and network-library versions); the server shows it in its device list.
+        c.httpAdditionalHeaders = ["User-Agent": "CSCS-iOS/\(v)"]
+        return URLSession(configuration: c)
+    }()
 
     /// Accepts http only for local addresses (a Mac on the same network or the simulator's host); https otherwise.
     static func validate(_ text: String) -> URL? {
@@ -159,7 +175,7 @@ final class ServerModel: ObservableObject {
     @Published private(set) var url: URL?
     @Published private(set) var state: ServerState = .notConfigured
     @Published private(set) var session: SessionState = .signedOut
-    var urlSession: URLSession = .shared
+    var urlSession: URLSession = ServerClient.privateSession
 
     private let defaults: UserDefaults
     private static let key = "serverURL"

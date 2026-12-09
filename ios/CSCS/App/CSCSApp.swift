@@ -41,17 +41,22 @@ struct CSCSApp: App {
 }
 
 struct RootView: View {
+    @State private var tab = 0
+
     var body: some View {
-        TabView {
+        TabView(selection: $tab) {
             ResearchView()
-                .tabItem { Label("Research", systemImage: "function") }
+                .tabItem { Label("Research", systemImage: "function") }.tag(0)
             RecordsView()
-                .tabItem { Label("Records", systemImage: "doc.text.magnifyingglass") }
+                .tabItem { Label("Records", systemImage: "doc.text.magnifyingglass") }.tag(1)
             ConnectionView()
-                .tabItem { Label("Connection", systemImage: "network") }
+                .tabItem { Label("Connection", systemImage: "network") }.tag(2)
             SettingsView()
-                .tabItem { Label("Settings", systemImage: "gearshape") }
+                .tabItem { Label("Settings", systemImage: "gearshape") }.tag(3)
         }
+        #if DEBUG
+        .onAppear { if Shot.name != nil { tab = Shot.tab } }
+        #endif
     }
 }
 

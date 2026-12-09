@@ -1,3 +1,4 @@
+"use strict";
 var CSCSEngine = (() => {
   var __defProp = Object.defineProperty;
   var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -22,6 +23,7 @@ var CSCSEngine = (() => {
   __export(entry_exports, {
     ENGINE_VERSION: () => ENGINE_VERSION,
     PROHIBITED: () => PROHIBITED,
+    canonical: () => canonical,
     run: () => run
   });
 
@@ -296,11 +298,11 @@ var CSCSEngine = (() => {
       D0
     };
   }
-  function panel(seeds2, filter) {
+  function panel(seeds, filter) {
     const sum = Object.fromEntries(ARMS.map((a) => [a, { arm: a, approvals: 0, moveIns: 0, gains: 0, losses: 0, net: 0, guarantees: 0, fundDenials: 0, operatorCost: 0, actionCost: 0, ownerFees: 0, negative: 0, runs: 0 }]));
     const violations = [];
     let staffedIdentical = true;
-    for (const seed of seeds2) {
+    for (const seed of seeds) {
       const ps = population(seed);
       for (const sc of scenarios().filter(filter ?? (() => true))) {
         const base = runArm("ordinary", sc, ps);
@@ -339,7 +341,7 @@ var CSCSEngine = (() => {
       return { ...s, approvals: s.approvals / k, moveIns: s.moveIns / k, gains: s.gains / k, losses: s.losses / k, net: s.net / k, guarantees: s.guarantees / k, fundDenials: s.fundDenials / k, operatorCost: s.operatorCost / k, actionCost: s.actionCost / k, ownerFees: s.ownerFees / k };
     });
     const platformCost = rows.find((r) => r.arm === "cscs_protected").operatorCost - rows.find((r) => r.arm === "staffed").operatorCost;
-    return { rows, violations: [...new Set(violations)], staffedIdentical, platformCostPerRun: platformCost, referrals: WAVES * PER_WAVE, seeds: seeds2, conditions: rows[0].runs };
+    return { rows, violations: [...new Set(violations)], staffedIdentical, platformCostPerRun: platformCost, referrals: WAVES * PER_WAVE, seeds, conditions: rows[0].runs };
   }
 
   // access/src/lib/recourse/panel2.ts
@@ -667,15 +669,15 @@ var CSCSEngine = (() => {
     if (r.minHeadroom < 0) problems.push("overcommitted");
     return problems;
   }
-  function secondPanel(seeds2 = [0, 1, 2, 3, 4, 5, 6, 7], profiles = PROFILES) {
+  function secondPanel(seeds = [0, 1, 2, 3, 4, 5, 6, 7], profiles = PROFILES) {
     const rows = [];
     const violations = [];
     let regressionChecked = 0, regressionMismatches = 0, staffedIdentical = true, records = 0;
-    const pops = new Map(seeds2.map((s) => [s, population(s)]));
+    const pops = new Map(seeds.map((s) => [s, population(s)]));
     for (const profile of profiles) {
       const acc = /* @__PURE__ */ new Map();
       for (const a of ARMS2) acc.set(a, { profile, arm: a, runs: 0, approvals: 0, timely: 0, moveIns: 0, retained30: 0, retained90: 0, lapsedApprovals: 0, exits: 0, recovered: 0, net: 0, net90: 0, netScarce: 0, netCapture: 0, negative: 0, guarantees: 0, oldDirectG: 0, fundDenials: 0, exitDenials: 0, ownerFees: 0, operatorCost: 0, gainsUnreachable: 0, lossesUnreachable: 0, noEffectiveAmendment: 0, proposalsNoSignature: 0, signatureNoActivation: 0, scarceRuns: 0, captureRuns: 0 });
-      for (const seed of seeds2) {
+      for (const seed of seeds) {
         const ps = pops.get(seed);
         for (const sc of scenarios()) {
           const res = Object.fromEntries(ARMS2.map((a) => [a, runArm2(a, profile, sc, seed, ps)]));
@@ -765,7 +767,7 @@ var CSCSEngine = (() => {
         });
       }
     }
-    return { rows, violations: [...new Set(violations)], regression: { checked: regressionChecked, mismatches: regressionMismatches }, staffedIdentical, records, seeds: seeds2, conditionsPerProfile: seeds2.length * 32 };
+    return { rows, violations: [...new Set(violations)], regression: { checked: regressionChecked, mismatches: regressionMismatches }, staffedIdentical, records, seeds, conditionsPerProfile: seeds.length * 32 };
   }
   var PANEL2_BOOK = {
     joint_stress: { moveIns: 242.04, net: 19.47, netScarce: -8.32, net90: 15.39, negative: 92 },
@@ -1872,10 +1874,10 @@ var CSCSEngine = (() => {
       if (c.kind === "threshold") theta = Math.min(0.9, Math.max(0.2, theta + sign * c.delta));
       else bonus[c.group] = Math.max(-0.3, Math.min(0.3, bonus[c.group] + sign * c.delta));
     };
-    const rate = (num, den, from, to) => {
+    const rate = (num2, den, from, to) => {
       let n = 0, d = 0;
       for (let x = Math.max(0, from); x < Math.min(to, T); x++) {
-        n += num[x];
+        n += num2[x];
         d += den[x];
       }
       return d > 0 ? n / d : 0;
@@ -2960,11 +2962,11 @@ var CSCSEngine = (() => {
     };
   }
   var seedList = (count) => Array.from({ length: count }, (_, i) => 1e3 + i);
-  var runs = (p, c, seeds2) => seeds2.map((s) => runOnce2({ ...p, ...c.params }, c.flags, s));
-  function compare3(p = DEFAULT_PARAMS, seeds2 = seedList(8)) {
-    const control = runs(p, CONDITIONS2.control, seeds2);
-    const main = Object.entries(CONDITIONS2).map(([k, c]) => summarise(k, k === "control" ? control : runs(p, c, seeds2), control));
-    const ablation2 = MECHANISMS2.map((m) => summarise(`cscs_without_${m}`, runs(p, { flags: { ...ALL, [m]: false } }, seeds2), control));
+  var runs = (p, c, seeds) => seeds.map((s) => runOnce2({ ...p, ...c.params }, c.flags, s));
+  function compare3(p = DEFAULT_PARAMS, seeds = seedList(8)) {
+    const control = runs(p, CONDITIONS2.control, seeds);
+    const main = Object.entries(CONDITIONS2).map(([k, c]) => summarise(k, k === "control" ? control : runs(p, c, seeds), control));
+    const ablation2 = MECHANISMS2.map((m) => summarise(`cscs_without_${m}`, runs(p, { flags: { ...ALL, [m]: false } }, seeds), control));
     return { main, ablation: ablation2 };
   }
 
@@ -3247,9 +3249,9 @@ var CSCSEngine = (() => {
     { id: "R-panel-2", book: "Recourse", section: "\xA78\u2013\xA712", title: "Second panel: 8 institutional profiles \xD7 11 arms (Tables 6\u20138), authorisation and breach chain, sponsor exit with run-off, 30/90-day continuity", cls: "independent_reimplementation", code: "recourse/panel2.ts secondPanel", app: "/org/recourse?panel=2", evidence: "unit recourse-panel2", differences: "Stage draws, applicant margins, the delayed-release pass, re-proposal after a failed chain and the sponsor-exit reading (joint replenishment whose top-ups stop at wave 2) are this build's own; the probabilities and gates printed in \xA79 are used as printed. Ideal-profile arms reproduce this build's first panel record for record, and staffed = full CSCS in every run. Phase 12 cause analysis of the gap to Table 7 (8 seeds, full arm, net per 640; no parameter was moved toward the book): (1) defect fixed \u2014 institutional draws (vote, assent, activation, breach, detection, restoration) were keyed on seed only, so all 32 scenarios of a seed shared one political history and the authorisation counts could only be multiples of 32 (no effective amendment 96/256 split 64 proposal-only / 32 signed-not-activated); they are now drawn per run, common to all arms: 87/256 split 16 / 71 (book 96: 32 / 64). (2) Inherited from the first panel, not a second-panel effect: the ordinary arm is 214.16 here against 222.56 implied by the book (Table 7 move-ins \u2212 net), and ideal full is 269.15 against 263.70, so ideal net is +54.99 against +41.14; the first panel's own population generator and score model (Table 3 not reproduced) carry this +13.85. (3) Relative to each build's own ideal, the stress penalty is larger here: joint stress \u221231.97 (book \u221221.67), replenishment adds +10.17 (+6.10), sponsor exit removes \u221231.59 from replenishment (\u221222.17). Present means: joint stress net +23.02 (book +19.47), scarce \u22122.54 (\u22128.32), 90-day +19.38 (+15.39), negative 69/256 (92); joint + replenishment +33.19 (+25.57), scarce +2.48 (\u22126.36), negative 49 (83); sponsor exit +1.60 (+3.40), scarce \u221215.32 (\u221214.86), 90-day +2.48 (+2.54), negative 104 (130). The remaining differences sit in the choices the text does not fix (listed first above); they cannot be attributed further without the package's code. Whether the original draws institutional events per run or shares streams across the 32 scenarios could not be checked: CSCS_Reproducibility_Package_Final.zip is not in hand, so per-run drawing is this build's choice, made because shared streams turn 32 scenarios into one draw (counts locked to multiples of 32), not to approach Table 7 \u2014 it moved several values away from the book (joint-stress scarce \u22124.59 \u2192 \u22122.54 against \u22128.32; sponsor-exit negative runs 118 \u2192 104 against 130; joint-replenishment net +30.46 \u2192 +33.19 against +25.57). Before (shared streams): joint stress +19.78, scarce \u22124.59, negative 77; joint + replenishment +30.46; sponsor exit \u22122.38, scarce \u221219.69, negative 118. The class stays independent_reimplementation.", missing: "CSCS_Reproducibility_Package_Final.zip (22,528 summary records, 90,112 wave records)" },
     { id: "R-sensitivity", book: "Recourse", section: "\xA713\u2013\xA715", title: "Day-order sensitivity, native allocation algorithms, global recourse reference", cls: "not_reproducible", code: "\u2014", app: null, evidence: "\u2014", missing: "CSCS_Reproducibility_Package_Final.zip" }
   ];
-  function reproductionSummary(list = EXPERIMENTS) {
-    const byClass = Object.fromEntries(REPRO_CLASSES.map((c) => [c, list.filter((e) => e.cls === c).length]));
-    return { total: list.length, byClass };
+  function reproductionSummary(list2 = EXPERIMENTS) {
+    const byClass = Object.fromEntries(REPRO_CLASSES.map((c) => [c, list2.filter((e) => e.cls === c).length]));
+    return { total: list2.length, byClass };
   }
 
   // access/src/lib/thresholds/dynamics.ts
@@ -3265,7 +3267,95 @@ var CSCSEngine = (() => {
 
   // ios/Engine/entry.ts
   var ENGINE_VERSION = "cscs-ios-engine-1.0.0";
-  var seeds = (n, max, from = 0) => Array.from({ length: Math.max(1, Math.min(max, Number(n) || 1)) }, (_, i) => from + i);
+  var InputError = class extends Error {
+  };
+  var need = (c, msg) => {
+    if (!c) throw new InputError(msg);
+  };
+  var isObj = (x) => !!x && typeof x === "object" && !Array.isArray(x);
+  var oneOf = (v, xs, name) => {
+    need(typeof v === "string" && xs.includes(v), `${name} must be one of: ${xs.join(", ")}`);
+    return v;
+  };
+  var int = (v, lo, hi, name, dflt) => {
+    if (v === void 0 && dflt !== void 0) return dflt;
+    need(Number.isInteger(v) && v >= lo && v <= hi, `${name} must be an integer from ${lo} to ${hi}`);
+    return v;
+  };
+  var num = (v, lo, hi, name) => {
+    need(typeof v === "number" && Number.isFinite(v) && v >= lo && v <= hi, `${name} must be a number from ${lo} to ${hi}`);
+    return v;
+  };
+  var list = (v, name, max, min = 0) => {
+    need(Array.isArray(v) && v.length >= min && v.length <= max, `${name} must be a list of ${min} to ${max} items`);
+    return v;
+  };
+  var objs = (v, name, max, dflt) => {
+    if (v === void 0 && dflt) return dflt;
+    const xs = list(v, name, max);
+    xs.forEach((x, i) => need(isObj(x), `${name}[${i}] must be an object`));
+    return xs;
+  };
+  var str = (v, name, nullable = false) => need(typeof v === "string" || nullable && (v === null || v === void 0), `${name} must be text${nullable ? " or null" : ""}`);
+  var bool = (v, name, nullable = false) => need(typeof v === "boolean" || nullable && v === null, `${name} must be true or false${nullable ? " or null" : ""}`);
+  var date = (v, name) => need(typeof v === "string" && !Number.isNaN(new Date(v).getTime()), `${name} must be a date (YYYY-MM-DD)`);
+  var seedRange = (n) => Array.from({ length: n }, (_, i) => i);
+  var RCS_LIMITS = { researchers: [20, 400, true], periods: [4, 36, true], groups: [1, 12, true], tenure: [1, 48, true], delegates: [1, 50, true], committeeSize: [1, 50, true], guarantorAcquaintances: [1, 50, true] };
+  function rcsConfig(a) {
+    const c = a.config === void 0 ? {} : a.config;
+    need(isObj(c), "config must be an object");
+    if (a.ablation !== void 0) bool(a.ablation, "ablation");
+    const cfg = c;
+    for (const [k, v] of Object.entries(cfg)) {
+      need(k in DEFAULT_CONFIG, `config.${k} is not a parameter of the simulator`);
+      if (k === "seeds") {
+        const xs = list(v, "config.seeds", 12, 1);
+        xs.forEach((x, i) => int(x, 0, 1e6, `config.seeds[${i}]`));
+        need(new Set(xs).size === xs.length, "config.seeds must not repeat");
+      } else if (k in RCS_LIMITS) {
+        const [lo, hi] = RCS_LIMITS[k];
+        int(v, lo, hi, `config.${k}`);
+      } else {
+        const d = DEFAULT_CONFIG[k];
+        if (typeof d === "number") num(v, -1e6, 1e6, `config.${k}`);
+        else if (typeof d === "string") need(typeof v === "string", `config.${k} must be text`);
+        else if (isObj(d)) {
+          need(isObj(v), `config.${k} must be an object`);
+          for (const [kk, vv] of Object.entries(v)) {
+            need(kk in d, `config.${k}.${kk} is not a parameter`);
+            num(vv, -1e6, 1e6, `config.${k}.${kk}`);
+          }
+        }
+      }
+    }
+    return { ...DEFAULT_CONFIG, ...cfg };
+  }
+  function wdtParams(a) {
+    const three = (v, name) => {
+      const xs = list(v, name, 3, 3);
+      xs.forEach((x, i) => num(x, 0, 1, `${name}[${i}]`));
+    };
+    three(a.a, "a");
+    if (a.weights !== void 0) three(a.weights, "weights");
+    num(a.wage, 0, 1e6, "wage");
+    num(a.decay, 0, 1, "decay");
+    num(a.renewal, 0, 1, "renewal");
+    num(a.transition, 0, 1e6, "transition");
+    if (a.floor !== void 0) num(a.floor, 0, 1, "floor");
+    return a;
+  }
+  function relation(a) {
+    str(a.fromShape, "fromShape");
+    str(a.toShape, "toShape");
+    for (const k of ["fromMs", "toMs"]) list(a[k], k, 11).forEach((x, i) => str(x, `${k}[${i}]`));
+    oneOf(a.kind, BRIDGE_KINDS, "kind");
+    oneOf(a.status, BRIDGE_STATUSES, "status");
+    for (const k of ["coupling", "changeTest", "rival", "addressDomain"]) str(a[k], k, true);
+    if (a.fiveS !== void 0) need(isObj(a.fiveS), "fiveS must be an object");
+    if (a.clocks !== void 0) need(isObj(a.clocks), "clocks must be an object");
+    if (a.losses !== void 0) list(a.losses, "losses", 20).forEach((x, i) => str(x, `losses[${i}]`));
+    return a;
+  }
   var PROHIBITED = [
     "single person credit score",
     "ranking of people",
@@ -3289,35 +3379,93 @@ var CSCSEngine = (() => {
     "iros.reference": { kind: "reference", source: "IROS", run: () => ({ capacities: CAPACITIES, equivalence: EQUIVALENCE_CONDITIONS, notGrounds: NOT_GROUNDS_FOR_EQUIVALENCE, successionKinds: SUCCESSION_KINDS, challengeKinds: CHALLENGE_KINDS }) },
     // ---- checks (the same rules the web build enforces)
     "msoi.relation": { kind: "check", source: "Book VI \xA74, Book IV \xA75.1", run: (a) => {
-      const r = a;
+      const r = relation(a);
       return { problems: relationProblems(r), hypothetical: relationIsHypothetical(r) };
     } },
-    "constitution.conversion": { kind: "check", source: "Book VII non-conversion", run: (a) => checkConversion(a.from, a.to, String(a.kind)) },
-    "constitution.threshold": { kind: "check", source: "Book VII \xA74 (RDT / WDT / CDT)", run: (a) => evaluateThreshold(a.kind, a.scope ?? "local", a.findings ?? []) },
-    "constitution.rdtCdt": { kind: "check", source: "Book VII \xA74", run: (a) => ({ reading: interpretRdtCdt(!!a.rdt, !!a.cdt) }) },
-    "constitution.timeDividend": { kind: "check", source: "Book VII \xA77 (time dividend)", run: (a) => timeDividend(a.entries ?? []) },
-    "constitution.gates": { kind: "check", source: "Book VII (collective governance gates)", run: (a) => gateSummary(a.reports ?? []) },
+    "constitution.conversion": { kind: "check", source: "Book VII non-conversion", run: (a) => {
+      oneOf(a.from, REGISTERS, "from");
+      oneOf(a.to, REGISTERS, "to");
+      str(a.kind, "kind");
+      return checkConversion(a.from, a.to, a.kind);
+    } },
+    "constitution.threshold": { kind: "check", source: "Book VII \xA74 (RDT / WDT / CDT)", run: (a) => {
+      const kind = oneOf(a.kind, THRESHOLD_KINDS, "kind");
+      const scope = a.scope === void 0 ? "local" : oneOf(a.scope, ["local", "wider"], "scope");
+      const fs = objs(a.findings, "findings", 500, []);
+      fs.forEach((f2, i) => {
+        str(f2.register, `findings[${i}].register`);
+        str(f2.disposition, `findings[${i}].disposition`);
+        date(f2.created_at, `findings[${i}].created_at`);
+      });
+      return evaluateThreshold(kind, scope, fs);
+    } },
+    "constitution.rdtCdt": { kind: "check", source: "Book VII \xA74", run: (a) => {
+      bool(a.rdt, "rdt");
+      bool(a.cdt, "cdt");
+      return { reading: interpretRdtCdt(a.rdt, a.cdt) };
+    } },
+    "constitution.timeDividend": { kind: "check", source: "Book VII \xA77 (time dividend)", run: (a) => {
+      const es = objs(a.entries, "entries", 1e3, []);
+      es.forEach((e, i) => {
+        oneOf(e.phase, ["before", "after"], `entries[${i}].phase`);
+        str(e.category, `entries[${i}].category`);
+        str(e.bearer, `entries[${i}].bearer`);
+        num(e.hours, 0, 1e5, `entries[${i}].hours`);
+      });
+      return timeDividend(es);
+    } },
+    "constitution.gates": { kind: "check", source: "Book VII (collective governance gates)", run: (a) => {
+      const rs = objs(a.reports, "reports", 1e3, []);
+      rs.forEach((r, i) => {
+        str(r.gate, `reports[${i}].gate`);
+        str(r.status, `reports[${i}].status`);
+        date(r.created_at, `reports[${i}].created_at`);
+        for (const k of ["helped", "harmed", "displaced"]) if (r[k] !== void 0 && r[k] !== null) num(r[k], 0, 1e9, `reports[${i}].${k}`);
+      });
+      return gateSummary(rs);
+    } },
     "constitution.expiry": { kind: "check", source: "Book VII \xA79 (institutional expiry)", run: (a) => {
       const st = a;
-      if (!st || !st.status || !st.kind || !Array.isArray(st.recourse) || !Array.isArray(st.obligations) || typeof st.criteria !== "object") throw new Error("expiry_state_incomplete");
+      if (!st || !st.status || !st.kind || !Array.isArray(st.recourse) || !Array.isArray(st.obligations) || typeof st.criteria !== "object") throw new InputError("expiry_state_incomplete: status, kind, recourse, obligations and criteria are required");
       const r = expiryNext(st);
       return { ...r, retentionCriteria: RETENTION_CRITERIA, institutionStatusIfAdvanced: r.next ? institutionStatusFor(r.next, st.kind) : null };
     } },
-    "iros.finding": { kind: "check", source: "IROS", run: (a) => irosFinding(a) },
-    "iros.migrationGate": { kind: "check", source: "IROS succession", run: (a) => migrationGate(a) },
-    "wdt.compute": { kind: "check", source: "Book III \xA72 (WDT)", run: (a) => wdtCompute(a), aggregate: { terminate: "net present value of the strategy that ends the production line (Book III \xA72), not a dismissal" } },
+    "iros.finding": { kind: "check", source: "IROS", run: (a) => {
+      bool(a.interventionFailed, "interventionFailed");
+      str(a.comparisonContract, "comparisonContract", true);
+      oneOf(a.contribution, ["supported", "contradicted", "unresolved"], "contribution");
+      bool(a.intervenerHadRoute, "intervenerHadRoute", true);
+      return irosFinding(a);
+    } },
+    "iros.migrationGate": { kind: "check", source: "IROS succession", run: (a) => {
+      oneOf(a.kind, SUCCESSION_KINDS, "kind");
+      for (const k of ["challenges", "criteria", "capacities", "equivalence", "shapes", "responsibility"]) objs(a[k], k, 200);
+      int(a.individuationOpen, 0, 1e6, "individuationOpen");
+      return migrationGate(a);
+    } },
+    "wdt.compute": { kind: "check", source: "Book III \xA72 (WDT)", run: (a) => wdtCompute(wdtParams(a)), aggregate: { terminate: "net present value of the strategy that ends the production line (Book III \xA72), not a dismissal" } },
     // ---- research simulations (offline, deterministic in their seeds)
-    "rcs.simulate": { kind: "research_simulation", source: "Book II mechanism comparison", run: (a) => simulate2({ ...DEFAULT_CONFIG, ...a.config ?? {} }, "none", { ablation: !!a.ablation, placebo: false, ruleMethods: false, allocation: false }) },
-    "integration.compare": { kind: "research_simulation", source: "Book VII \xA78 (synthetic comparison; a research design, not a completed experiment)", run: (a) => compare3(DEFAULT_PARAMS, seedList(Math.max(1, Math.min(16, Number(a.seeds) || 4)))), aggregate: { workerDiscards: "count of discarded contributions in a synthetic population, not a decision about anyone" } },
-    "recourse.panel1": { kind: "research_simulation", source: "Recourse After Approval \xA73\u2013\xA77 (independent reimplementation)", run: (a) => panel(seeds(a.seeds, 16)) },
+    "rcs.simulate": { kind: "research_simulation", source: "Book II mechanism comparison", run: (a) => simulate2(rcsConfig(a), "none", { ablation: a.ablation === true, placebo: false, ruleMethods: false, allocation: false }) },
+    "integration.compare": { kind: "research_simulation", source: "Book VII \xA78 (synthetic comparison; a research design, not a completed experiment)", run: (a) => compare3(DEFAULT_PARAMS, seedList(int(a.seeds, 1, 16, "seeds", 4))), aggregate: { workerDiscards: "count of discarded contributions in a synthetic population, not a decision about anyone" } },
+    "recourse.panel1": { kind: "research_simulation", source: "Recourse After Approval \xA73\u2013\xA77 (independent reimplementation)", run: (a) => panel(seedRange(int(a.seeds, 1, 16, "seeds", 1))) },
     "recourse.panel2": { kind: "research_simulation", source: "Recourse After Approval \xA78\u2013\xA712 (independent reimplementation)", run: (a) => {
-      const r = secondPanel(seeds(a.seeds, 8), a.profiles ?? ["ideal", "joint_stress"]);
+      const ps = a.profiles === void 0 ? ["ideal", "joint_stress"] : list(a.profiles, "profiles", PROFILES.length, 1).map((p, i) => oneOf(p, PROFILES, `profiles[${i}]`));
+      need(new Set(ps).size === ps.length, "profiles must not repeat");
+      const r = secondPanel(seedRange(int(a.seeds, 1, 8, "seeds", 1)), ps);
       return { ...r, book: PANEL2_BOOK };
     } },
     "recourse.sixCase": { kind: "research_simulation", source: "Book I \xA715 illustrative pilot", run: () => sixCase() },
-    "guarantee.simulate": { kind: "research_simulation", source: "Book I reserve model (not a real guarantee)", run: (a) => simulate(a) },
+    "guarantee.simulate": { kind: "research_simulation", source: "Book I reserve model (not a real guarantee)", run: (a) => {
+      try {
+        validate(a);
+      } catch (e) {
+        throw new InputError(e.message);
+      }
+      return simulate(a);
+    } },
+    // bounds are guarantee/sim.ts's own
     "rsrs.accounting": { kind: "research_simulation", source: "Book V \xA712 Table 2", run: () => accountingModel() },
-    "rsrs.compare": { kind: "research_simulation", source: "Book V \xA712 (scheduler policies on a keyed instance)", run: (a) => compare(benchmarkInstance(Number(a.seed) || 1)) },
+    "rsrs.compare": { kind: "research_simulation", source: "Book V \xA712 (scheduler policies on a keyed instance)", run: (a) => compare(benchmarkInstance(int(a.seed, 1, 1e6, "seed", 1))) },
     "wdt.studyOne": { kind: "research_simulation", source: "Book III \xA711.2 Study I", run: () => ({ result: studyOne(), printed: STUDY_I_EXPECTED }) },
     "protection.studyA": { kind: "research_simulation", source: "Book IV \xA78 Study A", run: () => studyA() }
   };
@@ -3326,16 +3474,58 @@ var CSCSEngine = (() => {
     if (Array.isArray(x)) return x.map((v) => withoutKeys(v, drop));
     return Object.fromEntries(Object.entries(x).filter(([k]) => !drop.has(k)).map(([k, v]) => [k, withoutKeys(v, drop)]));
   }
-  function run(op, argsJson = "{}") {
-    const o = OPS[op];
-    if (!o) return JSON.stringify({ ok: false, op, error: "unknown_op" });
-    try {
-      const result = o.run(JSON.parse(argsJson || "{}"));
-      assertNoPersonDecision(withoutKeys(result, new Set(Object.keys(o.aggregate ?? {}))));
-      return JSON.stringify({ ok: true, op, kind: o.kind, source: o.source, engine: ENGINE_VERSION, result });
-    } catch (e) {
-      return JSON.stringify({ ok: false, op, error: String(e?.message ?? e) });
+  var MAX_ARGS = 256 * 1024;
+  function nonFinite(x, path = "result") {
+    if (typeof x === "number") return Number.isFinite(x) ? null : path;
+    if (Array.isArray(x)) {
+      for (let i = 0; i < x.length; i++) {
+        const p = nonFinite(x[i], `${path}[${i}]`);
+        if (p) return p;
+      }
+      return null;
     }
+    if (x && typeof x === "object") {
+      for (const [k, v] of Object.entries(x)) {
+        const p = nonFinite(v, `${path}.${k}`);
+        if (p) return p;
+      }
+    }
+    return null;
+  }
+  function execute(op, argsJson) {
+    const o = OPS[op];
+    if (!o) return { ok: false, op, error: "unknown_op" };
+    try {
+      if ((argsJson ?? "").length > MAX_ARGS) throw new InputError(`the input is larger than ${MAX_ARGS / 1024} KB`);
+      let args;
+      try {
+        args = JSON.parse(argsJson || "{}");
+      } catch {
+        throw new InputError("the input is not valid JSON");
+      }
+      need(isObj(args), "the input must be a JSON object");
+      const bad = nonFinite(args, "input");
+      need(!bad, `${bad} is not a finite number`);
+      const result = o.run(args);
+      const nf = nonFinite(result);
+      if (nf) throw new Error(`non_finite_result at ${nf}`);
+      assertNoPersonDecision(withoutKeys(result, new Set(Object.keys(o.aggregate ?? {}))));
+      return { ok: true, op, kind: o.kind, source: o.source, engine: ENGINE_VERSION, result };
+    } catch (e) {
+      if (e instanceof InputError) return { ok: false, op, error: `invalid_input: ${e.message}` };
+      return { ok: false, op, error: `engine_error: ${String(e?.message ?? e)}` };
+    }
+  }
+  function run(op, argsJson = "{}") {
+    return JSON.stringify(execute(op, argsJson));
+  }
+  function stable(x) {
+    if (Array.isArray(x)) return `[${x.map(stable).join(",")}]`;
+    if (x && typeof x === "object") return `{${Object.keys(x).sort().map((k) => `${JSON.stringify(k)}:${stable(x[k])}`).join(",")}}`;
+    return JSON.stringify(x) ?? "null";
+  }
+  function canonical(op, argsJson = "{}") {
+    return stable(execute(op, argsJson));
   }
   return __toCommonJS(entry_exports);
 })();

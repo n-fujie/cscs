@@ -43,7 +43,8 @@ struct JSONTreeView: View {
 
     var body: some View {
         if let children = node.children {
-            ForEach(children) { JSONRow(node: $0) }
+            // Top-level groups of up to 12 values open at once, so a result is readable without tapping; larger ones stay closed.
+            ForEach(children) { JSONRow(node: $0, startOpen: ($0.children?.count ?? 99) <= 12) }
         } else {
             JSONRow(node: node)
         }
@@ -52,7 +53,12 @@ struct JSONTreeView: View {
 
 private struct JSONRow: View {
     let node: JSONNode
-    @State private var open = false
+    @State private var open: Bool
+
+    init(node: JSONNode, startOpen: Bool = false) {
+        self.node = node
+        _open = State(initialValue: startOpen)
+    }
 
     var body: some View {
         if let children = node.children {

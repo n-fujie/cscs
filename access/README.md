@@ -150,16 +150,38 @@ Extraction depth: in Phase 11 the integrated monograph (front matter, Books I–
 | **Missing social validation** | No field pilot (Books I, III, IV, Recourse); no real succession, federation agreement between real institutions, or adopted amendment has been observed; invitees and operator details outstanding |
 | **Pure software gap** | Book V compositional candidate search; federation over a non-loopback network (deliberately not exposed); App. B physical-trace fields of Book VI; transaction clocks outside housing cases; running the assistant against a real local model (needs an install approved by the user) |
 
-### iOS app audit (2026-12-09)
+### iOS app audit (2026-12-09, submission preparation)
 
-Native SwiftUI app in [../ios](../ios/README.md): research mode over the same `src/lib` code (bundled into JavaScriptCore), local records with SHA-256, Files / Share Sheet, PDF / JSON export, Keychain, Face ID lock, English and Japanese, iPhone and iPad. The web build is unchanged.
+Native SwiftUI app in [../ios](../ios/README.md). Research mode runs the same `src/lib` code, bundled into JavaScriptCore. It also offers local records with SHA-256, Files and Share Sheet, PDF / JSON export, Keychain, Face ID lock, English and Japanese, iPhone and iPad. The web build is unchanged; no file under `access/src` was modified for the app.
 
-- **Comprehensive:** 25 / 25 module presets run in Node and in the app; 22 / 22 Swift unit tests pass on the macOS host; simulator walk-through of research, records, integrity, restart, background resume, connection states and delete-all (details in ios/README.md). XCTest on the simulator is blocked by this Mac's environment; no physical device was used.
-- **Regression:** web suite unchanged — 593 passed, 9 skipped; `tsc --noEmit` clean. No file under `access/` was changed for the app.
-- **Theory consistency:** Books I–VII, IROS and Recourse modules are the web's own functions; results are labelled research simulations; every result passes the person-decision guard, with two named aggregate exemptions (`wdt.compute.terminate`, `integration.compare.workerDiscards`); WDT Study I equals the printed table; reproduction classes are shown, nothing tuned.
-- **Connection:** no server, database, Ollama or AI needed. The optional connection reports only what a self-hosted server says; no public server is claimed; `http` only for local addresses; iPhone `localhost` ≠ Mac explained in the app.
-- **Security:** no data collected or sent; privacy manifest declares none; store and files under data protection, files excluded from backup; Keychain holds only a session token; delete-all clears records, files, token and address.
-- **App Store judgment:** **not ready to submit.** Operator name, contact, support and privacy-policy URLs are placeholders; the name needs a 5.1.1(ix) decision; screenshot sets incomplete; no physical-device test. Enrolment, certificates, TestFlight and submission await the operator's approval; none done.
+- **Comprehensive:**
+  - 25 / 25 presets run.
+  - Engine robustness checks pass: bounds, malformed input, seeds, memory.
+  - 29 Swift tests on the macOS host: 28 pass, 1 device-only skip.
+  - All eight store screens captured from the running app on three simulators in two languages.
+  - XCTest on the simulator is still blocked by this Mac's environment. **No physical device was used.**
+- **Regression:**
+  - Web: 593 passed; the 9 skipped are the live local-AI suite (see docs/TEST_RESULTS.md, iOS section).
+  - Swift: the 22 earlier tests are kept. One assertion now expects the new `invalid_input:` prefix.
+- **Theory consistency:**
+  - Modules call the web's own functions. Results are labelled research simulations, and every result passes the person-decision guard; only the two named aggregate exemptions apply.
+  - Node and JavaScriptCore give byte-identical output on 44 cases.
+  - New input bounds refuse values; they never clamp. Nothing was tuned to printed tables.
+  - One preset used a bridge kind that does not exist (`enabling`). It is now `causal_contribution`, and the engine refuses unknown kinds as the web schemas do.
+- **Connection:**
+  - No server, database, Ollama or AI is needed.
+  - The optional connection uses an ephemeral session: no disk cache, cookies or stored credentials. Its User-Agent is `CSCS-iOS/<version>`. Only the token is kept, in the Keychain.
+  - No public server is claimed.
+- **Security / privacy:**
+  - "Data Not Collected" re-checked against the code. The developer operates no server and receives nothing.
+  - A self-hosted server records what the web build records (session times, user agent) for its own operator.
+  - The privacy manifest matches the code: no required-reason APIs beyond UserDefaults.
+- **Release judgment:** **ready for the operator's steps, not for submission.**
+  - Missing: the operator's support email, seller name and review contact.
+  - The site pages are not deployed.
+  - The name risk around "CSCS" has not been resolved.
+  - Still needed: a device pass and simulator / device XCTest.
+  - Enrolment, signing, TestFlight upload, submission, merge to main and deployment await approval. None of them has been done.
 
 ### Phase 12 audit (2026-12-09)
 

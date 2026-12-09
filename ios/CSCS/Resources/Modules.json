@@ -261,7 +261,7 @@
     "toMs": [
      "MS5"
     ],
-    "kind": "enabling",
+    "kind": "causal_contribution",
     "status": "supported",
     "coupling": "spare cells held by the line",
     "changeTest": "",

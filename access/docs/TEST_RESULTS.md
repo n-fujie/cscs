@@ -1,14 +1,21 @@
 # Test results
 
-## iOS app (2026-12-09)
+## iOS app (2026-12-09, submission preparation)
 
 | Check | Command | Result |
 |---|---|---|
 | Engine presets in Node | `node ios/Engine/check-presets.mjs` | 25 / 25 pass |
-| Swift unit tests (macOS host) | `cd ios && swift test` | 22 / 22 pass |
-| Simulator XCTest | `xcodebuild test -scheme CSCS` | not run: environment failure (test runner hung before connecting) |
-| Web regression | `npx tsc --noEmit -p . && npx vitest run` | 593 passed, 9 skipped (unchanged) |
-| Manual, iPhone 17 Pro / iPad 13" simulators, iOS 26.3.1 | — | research run, record, integrity mismatch, restart, resume, connection states, delete-all pass; see ios/README.md. **No physical device.** |
+| Engine robustness (Node) | `node ios/Engine/stress.mjs` | pass: malformed input (7 kinds × 25 modules), 20 in-bound and 42 out-of-bound cases, seed reproducibility and change (5 seeded modules), largest bounded runs |
+| Swift tests (macOS host) | `cd ios && swift test` | 29 tests, 0 failures, 1 skipped (largest runs; device or `CSCS_PERF_FULL=1` only). Includes the 22 earlier tests |
+| Node ↔ JavaScriptCore parity | part of `swift test` | 44 / 44 cases byte-identical (canonical JSON, SHA-256 compared) |
+| Largest bounded runs, host JSContext | `CSCS_PERF_FULL=1 swift test --filter DevicePerformanceTests` | RCS 12 × 400 × 36: 43.2 s · Panel 2, 8 seeds × 8 profiles: 74.1 s · Panel 1, 16 seeds: 17.9 s · integration, 16 seeds: 4.9 s |
+| Without JIT (approximates iOS) | `jsc --useJIT=false` | Panel 2 largest 66.3 s, peak RSS 45 MB; RCS 12 × 800 × 48: 138 s (now refused by the bounds) |
+| Release build, generic iOS device | `xcodebuild archive … CODE_SIGNING_ALLOWED=NO` | succeeded; arm64; 996 KB; Debug-only screenshot route absent |
+| Simulator XCTest | `xcodebuild test -scheme CSCS` | **not run**: environment failure (test runner never connects; matching runtime does not fit on disk) |
+| Screenshots | `ios/AppStore/take-screenshots.sh` | 48 / 48 (8 screens × iPhone 6.9", iPhone 6.3", iPad 13" × en, ja) from the running app |
+| Physical device | — | **not done: no device connected** |
+| Web regression | `npx tsc --noEmit -p . && npx vitest run` | tsc clean; **593 passed, 9 skipped** (40 files) |
+| The 9 skipped tests | `npm run test:live` (Ollama 127.0.0.1:11434, qwen3:4b and gemma3:1b) | **9 / 9 passed** (1,420 s). They are skipped in `npm test` by design (`describe.skipIf(!LIVE_AI)`): conditions A (no AI), B and C (one per model), D (model stopped mid-inference), E (model swap as IROS succession), F (wrong evidence candidates), G (criteria-change proposal), H (all models off), and warm timing |
 
 ## Phase 12 (2026-12-09)
 

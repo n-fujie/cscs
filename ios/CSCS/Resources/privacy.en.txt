@@ -8,7 +8,8 @@ Summary: the app collects no data. Nothing you enter or import leaves your devic
 • If you turn on the app lock, Face ID / Touch ID / passcode is checked by iOS. The app never receives biometric data.
 
 2. What the app sends, and only when you ask
-• If you enter the address of a research server that you or your organisation operate, the app contacts only that address: it asks the server for its status and, if you sign in, sends your email and password to that server once. Only the session token the server returns is kept, in the iOS Keychain on this device. The password is not stored.
+• If you enter the address of a research server that you or your organisation operate, the app contacts only that address: it asks the server for its status and, if you sign in, sends your email and password to that server once. Only the session token the server returns is kept, in the iOS Keychain on this device. The password is not stored. Server replies (such as your display name) are held in memory only; the app keeps no network cache or cookies.
+• Like any network request, these requests show that server your device's network address and the app's name and version ("CSCS-iOS/1.0"). That server may record them, together with sign-in times, under the policy of whoever operates it. The developer of this app does not operate any CSCS server and receives none of this.
 • Exports (PDF, JSON) go only where you send them with the Share Sheet or the Files app.
 
 3. What the app never does
@@ -22,7 +23,9 @@ Settings › “Delete all data on this device” deletes every record, file, sa
 The app is a research tool and is not directed at children.
 
 6. Contact
-Operator: [OPERATOR NAME AND LEGAL ENTITY — to be entered by the operator before submission]
-Contact: [SUPPORT EMAIL OR URL — to be entered by the operator before submission]
+Developer: Naoto Fujie, P/A Institute (research institute)
+Seller name and legal form as registered with Apple: [to be entered by the operator before submission]
+Contact: [SUPPORT EMAIL — to be entered by the operator before submission]
+Support page: https://cscs.painstitute.io/app/support/ (published when the site update is deployed)
 
 Changes to this policy will be shown in the app and on the support page.

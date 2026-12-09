@@ -74,7 +74,7 @@ final class EngineTests: XCTestCase {
         let unknown = await engine.run("person.score")
         XCTAssertFalse(unknown.ok); XCTAssertEqual(unknown.error, "unknown_op")
         let bad = await engine.run("constitution.expiry", argsJSON: "{}")
-        XCTAssertFalse(bad.ok); XCTAssertEqual(bad.error, "expiry_state_incomplete")
+        XCTAssertFalse(bad.ok); XCTAssertTrue(bad.error?.hasPrefix("invalid_input: expiry_state_incomplete") ?? false, bad.error ?? "")
         let malformed = await engine.run("rsrs.compare", argsJSON: "{not json")
         XCTAssertFalse(malformed.ok)
     }

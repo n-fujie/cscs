@@ -18,6 +18,6 @@ let package = Package(
             ],
             resources: [.copy("Resources/CSCSEngine.js"), .copy("Resources/Modules.json")]
         ),
-        .testTarget(name: "CSCSCoreTests", dependencies: ["CSCSCore"], path: "CSCSTests"),
+        .testTarget(name: "CSCSCoreTests", dependencies: ["CSCSCore"], path: "CSCSTests", resources: [.copy("Fixtures")]),
     ]
 )
