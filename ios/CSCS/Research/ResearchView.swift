@@ -146,7 +146,7 @@ struct ModuleRunView: View {
                 if argsText.isEmpty { argsText = module.args.prettyText }
                 #if DEBUG
                 if Shot.moduleOp == module.op, response == nil {
-                    Task { await run(); try? await Task.sleep(for: .milliseconds(300)); withAnimation { proxy.scrollTo("values", anchor: .top) } }
+                    Task { await run(); try? await Task.sleep(for: .milliseconds(300)); withAnimation { proxy.scrollTo("result", anchor: .top) } }
                 }
                 #endif
             }
