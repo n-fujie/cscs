@@ -314,16 +314,16 @@
 				LastUpgradeCheck = 1430;
 				TargetAttributes = {
 					50541EDD7A1136CD52A1FE55 = {
-						DevelopmentTeam = "";
+						DevelopmentTeam = 4YPXSK4SM2;
 						ProvisioningStyle = Automatic;
 						TestTargetID = 71B9322B36321622D01DE4BC;
 					};
 					71B9322B36321622D01DE4BC = {
-						DevelopmentTeam = "";
+						DevelopmentTeam = 4YPXSK4SM2;
 						ProvisioningStyle = Automatic;
 					};
 					8A732454806C29BA498986C3 = {
-						DevelopmentTeam = "";
+						DevelopmentTeam = 4YPXSK4SM2;
 						ProvisioningStyle = Automatic;
 					};
 				};
@@ -489,7 +489,7 @@
 					"@executable_path/Frameworks",
 					"@loader_path/Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.platodesignlab.cscs.tests;
+				PRODUCT_BUNDLE_IDENTIFIER = io.platodesign.cscs.tests;
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = "1,2";
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/CSCS.app/CSCS";
@@ -661,7 +661,7 @@
 					"@executable_path/Frameworks",
 					"@loader_path/Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.platodesignlab.cscs.uitests;
+				PRODUCT_BUNDLE_IDENTIFIER = io.platodesign.cscs.uitests;
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = "1,2";
 				TEST_TARGET_NAME = CSCS;
@@ -708,7 +708,7 @@
 					"@executable_path/Frameworks",
 					"@loader_path/Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.platodesignlab.cscs.uitests;
+				PRODUCT_BUNDLE_IDENTIFIER = io.platodesign.cscs.uitests;
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = "1,2";
 				TEST_TARGET_NAME = CSCS;
@@ -725,7 +725,7 @@
 					"@executable_path/Frameworks",
 					"@loader_path/Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.platodesignlab.cscs.tests;
+				PRODUCT_BUNDLE_IDENTIFIER = io.platodesign.cscs.tests;
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = "1,2";
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/CSCS.app/CSCS";
