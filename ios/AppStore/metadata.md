@@ -7,7 +7,7 @@ nothing in them is invented here. Submission requires the operator's final appro
 
 | Field | English (primary) | 日本語 |
 |---|---|---|
-| Name (≤30) | CSCS: Institutional Research | CSCS: Institutional Research |
+| Name (≤30) | CSCS NETWORK (operator, app record 6845401088, 2026-12-10) | CSCS NETWORK |
 | Display name (under the icon) | CSCS | CSCS |
 | Subtitle (≤30) | Institutional Research Lab | 制度研究ラボ |
 | Primary category | Education | 教育 |
@@ -43,7 +43,7 @@ Trademarks (third-party register mirrors, not checked on USPTO TSDR, UKIPO or J-
 Both marks cover other fields (fitness credentials, construction cards), not research software, but an
 identical four-letter name invites confusion and a Guideline 5.2.1 complaint. **Recommendation:** submit as
 **"CSCS: Institutional Research"** (28 characters), which says what the app is, and keep "CSCS" only as the
-display name under the icon. "CSCS" alone remains possible if the operator accepts the risk after a register
+display name under the icon. **Decision (2026-12-10):** the operator created the record as **"CSCS NETWORK"** and kept it. "CSCS" alone remains possible if the operator accepts the risk after a register
 search or legal advice. "CSCS — Credit Score Communism System" is 36 characters, over the 30-character limit.
 
 ## Keywords (≤100 bytes each)

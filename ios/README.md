@@ -226,7 +226,7 @@ operator's approval.
 | Where | Item | Source |
 |---|---|---|
 | New App | Platform iOS; name; primary language English (U.S. or U.K.); bundle ID; SKU; user access | metadata.md |
-| App Information | Name (recommended "CSCS: Institutional Research"); subtitle (en, ja); categories Education / Productivity; content rights (no third-party content); age rating questionnaire including the social-media question (No) | metadata.md, review.md |
+| App Information | Name "CSCS NETWORK" (operator's choice); subtitle (en, ja); categories Education / Productivity; content rights (no third-party content); age rating questionnaire including the social-media question (No) | metadata.md, review.md |
 | App Information | Privacy policy URL (en, ja) | `https://cscs.painstitute.io/app/privacy/` after the site is deployed |
 | Pricing and Availability | Free; countries; EU trader status (DSA) if offered in the EU | operator decision |
 | App Privacy | "Data Not Collected"; privacy policy URL | review.md |
@@ -243,7 +243,7 @@ operator's approval.
 - The site pages `/app/support/`, `/app/privacy/`, `/app/terms/` exist in the repository but are **not deployed**.
   Deploying the site needs approval.
 - Name: "CSCS" is a US registered mark of the NSCA (reg. 2290968) and the UK Construction Skills Certification
-  Scheme's brand. Recommended store name "CSCS: Institutional Research"; see metadata.md. "Credit Score" in the full name may draw 5.1.1(ix) questions; the review notes answer
+  Scheme's brand. Store name chosen by the operator: "CSCS NETWORK"; see metadata.md. "Credit Score" in the full name may draw 5.1.1(ix) questions; the review notes answer
   them.
 - Physical-device pass (checklist above) and device performance figures.
 - XCTest on a simulator or device (blocked on this Mac).

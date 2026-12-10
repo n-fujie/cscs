@@ -27,9 +27,9 @@ def item(block, lang):
 kw, promo, new = section(md, "Keywords (≤100 bytes each)"), section(md, "Promotional text (≤170)"), section(md, "What's new (1.0)")
 desc = {"en-US": unwrap(section(md, "Description — English")), "ja": section(md, "説明 — 日本語") + "\n"}
 meta = {
-    "en-US": dict(name="CSCS: Institutional Research", subtitle="Institutional Research Lab", keywords=item(kw, "en"),
+    "en-US": dict(name="CSCS NETWORK", subtitle="Institutional Research Lab", keywords=item(kw, "en"),
                   promotional_text=item(promo, "en"), release_notes=item(new, "en")),
-    "ja": dict(name="CSCS: Institutional Research", subtitle="制度研究ラボ", keywords=item(kw, "ja"),
+    "ja": dict(name="CSCS NETWORK", subtitle="制度研究ラボ", keywords=item(kw, "ja"),
                promotional_text=item(promo, "ja"), release_notes=item(new, "ja")),
 }
 shutil.rmtree(F, ignore_errors=True)
