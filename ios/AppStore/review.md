@@ -97,5 +97,6 @@ URLSession, Keychain), which is exempt.
 | Xcode / SDK | Built with Xcode 26.2 and the iOS 26.2 SDK. This meets the Xcode 26 / iOS 26 SDK requirement in force since 28 Apr 2026. From April 2027 the iOS 27 SDK and a deployment target of iOS 15 or later are required, so later updates need Xcode 27 (target iOS 17 already qualifies). |
 | Deployment target | iOS 17. Minimum accepted since 9 Sept 2026: iOS 13. |
 | Accessibility Nutrition Label | Optional in App Store Connect. Fill it in only after device checklist item 16 (VoiceOver, Dynamic Type) has passed. |
-| Holiday review | Apple warns that reviews may be slower around 20–26 December. Requirements in this table re-read on developer.apple.com on 2026-12-10. |
+| China mainland | App Store Connect (2026-12-10) asks new apps distributed in China mainland for an AIGC-service filing and a completed security assessment. CSCS has no AI, but neither filing exists: **exclude China mainland** from availability for 1.0. |
+| Holiday review | App Store Connect says reviews may take longer from 18 to 25 December 2026. Requirements in this table re-read on developer.apple.com on 2026-12-10. |
 | Privacy manifest / required-reason APIs | `PrivacyInfo.xcprivacy`: tracking false; no collected data types; UserDefaults CA92.1. Checked: no file-timestamp, disk-space, boot-time or keyboard APIs are used. |
