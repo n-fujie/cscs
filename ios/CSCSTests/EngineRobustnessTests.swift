@@ -76,13 +76,31 @@ final class EngineRobustnessTests: XCTestCase {
         }
     }
 
-    /// Runs queued behind each other finish in order and the engine stays usable after an abandoned run
-    /// (the app's Stop button discards a result; JavaScriptCore cannot interrupt a running script).
-    func testEngineStaysUsableAfterAbandonedRun() async {
-        let abandoned = Task { await engine.run("recourse.panel1", argsJSON: #"{"seeds":3}"#) }
-        abandoned.cancel()
-        let r = await engine.run("schedules")
-        XCTAssertTrue(r.ok)
-        _ = await abandoned.value
+    /// A stopped run keeps the engine busy until its computation really ends (JavaScriptCore cannot interrupt a
+    /// script). Meanwhile the state says so and every new run is refused, so no second computation starts or queues.
+    func testStoppedRunHoldsEngineAndRefusesDuplicates() async throws {
+        let abandoned = Task { await engine.run("recourse.panel1", argsJSON: #"{"seeds":6}"#) }
+        var busy = false
+        for _ in 0..<200 where !busy {
+            busy = await MainActor.run { EngineActivity.shared.isBusy }
+            if !busy { try await Task.sleep(for: .milliseconds(5)) }
+        }
+        XCTAssertTrue(busy, "the run never reached the engine")
+        let state = await MainActor.run { () -> EngineActivity.State in EngineActivity.shared.discard(); return EngineActivity.shared.state }
+        guard case .finishingDiscarded(let op, _, _) = state else { return XCTFail("not shown as finishing: \(state)") }
+        XCTAssertEqual(op, "recourse.panel1")
+
+        let duplicate = await engine.run("recourse.panel1", argsJSON: #"{"seeds":6}"#)
+        XCTAssertFalse(duplicate.ok)
+        XCTAssertEqual(duplicate.error, "engine_busy")
+        let other = await engine.run("schedules")
+        XCTAssertEqual(other.error, "engine_busy", "another module must not start either")
+
+        let finished = await abandoned.value   // the computation ran to its end
+        XCTAssertTrue(finished.ok)
+        let after = await MainActor.run { EngineActivity.shared.state }
+        XCTAssertEqual(after, .idle, "engine is free only after the computation returned")
+        let next = await engine.run("schedules")
+        XCTAssertTrue(next.ok)
     }
 }

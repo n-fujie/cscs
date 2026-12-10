@@ -51,6 +51,7 @@ struct ModuleRunView: View {
     @State private var tree: JSONNode?
     @State private var savedMessage: String?
     @State private var showArgs = false
+    @ObservedObject private var activity = EngineActivity.shared
 
     var body: some View {
         ScrollViewReader { proxy in
@@ -81,16 +82,13 @@ struct ModuleRunView: View {
                             if running { ProgressView() }
                         }
                     }
-                    .disabled(running)
+                    .disabled(running || activity.isBusy)
                     .accessibilityIdentifier("runButton")
                     if running {
                         Button(role: .destructive) { stop() } label: { Label("Stop", systemImage: "stop.circle") }
                             .accessibilityIdentifier("stopButton")
                     }
-                    if stoppedNote {
-                        Text("Stopped. The result will not be shown or saved. The engine finishes the discarded computation in the background before the next run starts.")
-                            .font(.caption).foregroundStyle(.secondary)
-                    }
+                    engineStatus
                     if module.heavy {
                         Text("This simulation is heavy; on a phone it can take from several seconds to a minute.")
                             .font(.caption).foregroundStyle(.secondary)
@@ -159,6 +157,7 @@ struct ModuleRunView: View {
     private func errorText(_ e: String?) -> String {
         guard let e else { return String(localized: "The run failed") }
         if e.hasPrefix("invalid_input: ") { return String(localized: "The input was refused: \(String(e.dropFirst(15)))") }
+        if e == "engine_busy" { return String(localized: "The engine is still busy with another computation. Try again when it has ended.") }
         if e.hasPrefix("engine_error: ") { return String(localized: "The engine could not complete this run: \(String(e.dropFirst(14)))") }
         return e
     }
@@ -176,9 +175,40 @@ struct ModuleRunView: View {
         runID = UUID()   // a result that arrives for the old id is discarded
         running = false
         stoppedNote = true
+        activity.discard()
+    }
+
+    /// The engine's real state: a stopped run is shown as still computing until the engine has returned.
+    @ViewBuilder private var engineStatus: some View {
+        switch activity.state {
+        case let .finishingDiscarded(op, _, stoppedAt):
+            TimelineView(.periodic(from: stoppedAt, by: 1)) { ctx in
+                HStack(alignment: .top, spacing: 8) {
+                    ProgressView()
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Stopped. The result will not be shown or saved.")
+                        Text("The discarded computation (\(op)) is still running on the engine and cannot be interrupted. New runs are blocked until it ends: \(Int(ctx.date.timeIntervalSince(stoppedAt))) s since Stop.")
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                .font(.caption)
+            }
+            .accessibilityIdentifier("engineFinishingDiscarded")
+        case let .running(op, _) where !running:
+            Label("The engine is busy with another run (\(op)). This module can run when it ends.", systemImage: "hourglass")
+                .font(.caption).foregroundStyle(.secondary)
+                .accessibilityIdentifier("engineBusyElsewhere")
+        case .idle where stoppedNote:
+            Label("The discarded computation has ended and the engine is free. Its result was not kept.", systemImage: "checkmark.circle")
+                .font(.caption).foregroundStyle(.secondary)
+                .accessibilityIdentifier("engineFreedAfterStop")
+        default:
+            EmptyView()
+        }
     }
 
     private func run() async {
+        guard !running, !activity.isBusy else { return }
         let id = UUID()
         runID = id
         running = true

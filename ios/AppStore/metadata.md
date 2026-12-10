@@ -23,15 +23,26 @@ nothing in them is invented here. Submission requires the operator's final appro
 | Privacy policy URL | `https://cscs.painstitute.io/app/privacy/` — **live only after deployment** | 同左 |
 | Support email | **[operator]** | **［運営者］** |
 
-### Name check (done 2026-12-09 with the public App Store search API, GB / US / JP storefronts)
+### Name and trademark check (App Store search 2026-12-09, re-checked 2026-12-10; no legal opinion)
 
-No app is listed under the exact name "CSCS", but the acronym is widely used: *My CSCS – Official CSCS App* and
-*CSCS Smart Check* (Construction Skills Certification Scheme Limited, UK), and many NSCA "CSCS" exam-prep apps.
-App Store Connect may refuse the name if it is reserved, and the UK scheme may hold trademarks in "CSCS"
-(not checked in a trademark register). If the name is refused, or to lower the risk of confusion
-(Guidelines 4.1 and 5.2.1), the fallback is **"CSCS: Institutional Research"** (28 characters).
-"CSCS — Credit Score Communism System" is 36 characters, over the limit. The display name under the icon stays
-"CSCS" in every case.
+App Store: no app is listed under the exact name "CSCS", but the acronym is widely used: *My CSCS – Official
+CSCS App* (Construction Skills Certification Scheme Limited, UK), *CSCS Mobile*, *CSCS Native Scripting*,
+*Cricket CSCS*, and many NSCA "CSCS" exam-prep apps. Whether "CSCS" alone is free is known only when App Store
+Connect accepts it at app-record creation.
+
+Trademarks (third-party register mirrors, not checked on USPTO TSDR, UKIPO or J-PlatPat):
+- **US:** "CSCS" is a registered mark of the National Strength and Conditioning Association (reg. no. 2290968,
+  registered 1999, renewed; a certification mark for strength-and-conditioning credentials). NSCA asks for
+  "CSCS®" in use.
+- **UK:** the Construction Skills Certification Scheme uses "CSCS" as its brand; its register entries were not
+  checked.
+- **Japan:** not checked (J-PlatPat).
+
+Both marks cover other fields (fitness credentials, construction cards), not research software, but an
+identical four-letter name invites confusion and a Guideline 5.2.1 complaint. **Recommendation:** submit as
+**"CSCS: Institutional Research"** (28 characters), which says what the app is, and keep "CSCS" only as the
+display name under the icon. "CSCS" alone remains possible if the operator accepts the risk after a register
+search or legal advice. "CSCS — Credit Score Communism System" is 36 characters, over the 30-character limit.
 
 ## Keywords (≤100 bytes each)
 

@@ -8,7 +8,7 @@ import XCTest
 /// Time and memory of the heavy simulations. Meant for a physical iPhone or iPad (no JIT for apps there):
 ///   xcodebuild test -project CSCS.xcodeproj -scheme CSCS -destination 'platform=iOS,name=<device>' \
 ///     -only-testing:CSCSTests/DevicePerformanceTests
-/// Each line is printed as `PERF op seconds footprintMB`; copy them into access/docs/TEST_RESULTS.md (iOS section).
+/// Each line is printed as `PERF op seconds footprintMB thermal-state`; copy them into access/docs/TEST_RESULTS.md (iOS section).
 /// The limits below are generous ceilings that fail only on a pathological run, not targets.
 final class DevicePerformanceTests: XCTestCase {
     let engine = Engine.shared
@@ -27,8 +27,8 @@ final class DevicePerformanceTests: XCTestCase {
         #else
         let where_ = "macOS host"
         #endif
-        print(String(format: "PERF %@ %@ %.2f s footprint %.0f MB (before %.0f MB) on %@", op, args, r.elapsed,
-                     Double(after) / 1_048_576, Double(before) / 1_048_576, where_))
+        print(String(format: "PERF %@ %@ %.2f s footprint %.0f MB (before %.0f MB) thermal %@ on %@", op, args, r.elapsed,
+                     Double(after) / 1_048_576, Double(before) / 1_048_576, Self.thermal, where_))
     }
 
     func testPresetsOfHeavyModules() async {
@@ -44,6 +44,17 @@ final class DevicePerformanceTests: XCTestCase {
         await measureRun("recourse.panel2", #"{"seeds":8,"profiles":["ideal","immediate_release","delayed_release","political_friction","contract_friction","joint_stress","joint_replenishment","sponsor_exit"]}"#, ceiling: 900)
         await measureRun("recourse.panel1", #"{"seeds":16}"#, ceiling: 300)
         await measureRun("integration.compare", #"{"seeds":16}"#, ceiling: 300)
+    }
+
+    /// iOS's own thermal state after each run (nominal / fair / serious / critical): the heat reading for the checklist.
+    private static var thermal: String {
+        switch ProcessInfo.processInfo.thermalState {
+        case .nominal: return "nominal"
+        case .fair: return "fair"
+        case .serious: return "serious"
+        case .critical: return "critical"
+        @unknown default: return "unknown"
+        }
     }
 
     private var isDevice: Bool {

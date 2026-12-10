@@ -135,7 +135,11 @@ process. **These are not device measurements.** An A-series iPhone may be slower
 Process footprint readings in the host test (5–12 MB) are low against jsc's 45 MB RSS; use Xcode's memory gauge
 on a device for the real figure. Long runs can be stopped: **Stop** discards the result (it is never shown or
 saved). JavaScriptCore has no public way to interrupt a script, so the discarded computation runs to its bounded
-end in the background before the next run starts; the app says so.
+end. Until it has returned, the engine is shown as busy ("Stopped … still running on the engine … N s since Stop"),
+never as stopped, and every new run — of any module, and the Settings engine check — is refused (`engine_busy`;
+the Run buttons are disabled), so a discarded and a new computation never queue up or run side by side. When the
+engine has returned, the screen says it is free. State: `EngineActivity` in CSCS/Engine/Engine.swift; test:
+`EngineRobustnessTests.testStoppedRunHoldsEngineAndRefusesDuplicates`.
 
 ### Simulator verification (iPhone 17 Pro / Pro Max, iPad Pro 13-inch (M5), iOS 26.3.1 — not a physical device)
 
@@ -151,10 +155,14 @@ Done (2026-12-08 and 2026-12-09):
 
 ## Physical device
 
-No iPhone or iPad was connected during development (`xcrun devicectl list devices`: none), so **nothing has been
+No iPhone or iPad was connected during development (`xcrun devicectl list devices`: none; checked again 2026-12-10), so **nothing has been
 verified on a device**.
 
 ### Installing a development build (no paid enrolment needed)
+
+Once steps 1–4 below are done, `ios/device-check.sh` finds the connected device, builds, installs and launches
+the Debug app; `ios/device-check.sh perf` also runs the performance and robustness tests on it and saves the
+`PERF` lines (time, footprint, iOS thermal state) to an uncommitted `ios/device-perf-*.txt`.
 
 1. Xcode › Settings › Accounts › add an Apple ID. A free "Personal Team" is created.
 2. `cp ios/Config/Local.xcconfig.example ios/Config/Local.xcconfig` and set `DEVELOPMENT_TEAM` to that team's ID.
@@ -174,13 +182,13 @@ verified on a device**.
 |---|---|---|---|
 | 1 | Install / launch | Fresh install, first launch in English, then switch iPhone language to Japanese | Research list appears; all UI in the chosen language |
 | 2 | Offline | Airplane mode on; run Panel 2, RSRS, WDT Study I, MSOI atlas, Joint governance gates | All run; no network prompt |
-| 3 | Heavy runs | RCS preset, Panel 2 with 8 seeds and all profiles, then Stop during an RCS run | Times recorded; Stop shows the note; the next run starts after the discarded one |
-| 4 | Memory | Xcode memory gauge during item 3 | Peak footprint recorded; no termination |
+| 3 | Speed, Stop, no duplicates | `device-check.sh perf`; then in the app: RCS with `{"config":{"seeds":[1,2,3,4,5,6],"researchers":200,"periods":24}}`, Stop after 2 s; try Run there and in another module; open Settings | JSC times recorded; after Stop the screen says the discarded run is still computing (seconds counting), Run is disabled everywhere, Settings shows "Busy"; when it ends, "engine is free" and Run works |
+| 4 | Memory, heat | Xcode memory gauge during item 3; thermal state from the PERF lines; feel the back after the largest runs | Peak footprint and thermal state recorded; no termination; no "serious"/"critical" |
 | 5 | Face ID | Settings › lock on; background the app; return | Face ID prompt; cancel keeps the lock; passcode fallback works |
 | 6 | Files import | Records › record › Import from Files: a PDF from iCloud Drive and one from On My iPhone | Items added with SHA-256; Verify integrity: all match |
 | 7 | Share / export | Export PDF to Files; Export JSON via AirDrop or Mail draft (do not send) | Files open; PDF readable |
 | 8 | Data protection | Lock the device with the app in background, then return | Records readable after unlock; nothing lost |
-| 9 | Restart / resume | Force-quit and relaunch; reboot the device | Records persist |
+| 9 | Restart / resume | Background during a heavy run and return after 30 s; force-quit and relaunch; reboot the device | The run completes or is shown as running, never as a result that was not computed; records persist |
 | 10 | Server: none | Connection tab without an address | "No server configured"; no claim of a running server |
 | 11 | Server: LAN | Start the web build on the Mac; enter the Mac's LAN address and port (not localhost) | Local-network prompt once; then "Reachable" with the server's reported state |
 | 12 | Server: cut | Stop the web server; Refresh | "Not reachable"; session "not checked" |
@@ -218,7 +226,7 @@ operator's approval.
 | Where | Item | Source |
 |---|---|---|
 | New App | Platform iOS; name; primary language English (U.S. or U.K.); bundle ID; SKU; user access | metadata.md |
-| App Information | Subtitle (en, ja); categories Education / Productivity; content rights (no third-party content); age rating questionnaire | metadata.md, review.md |
+| App Information | Name (recommended "CSCS: Institutional Research"); subtitle (en, ja); categories Education / Productivity; content rights (no third-party content); age rating questionnaire including the social-media question (No) | metadata.md, review.md |
 | App Information | Privacy policy URL (en, ja) | `https://cscs.painstitute.io/app/privacy/` after the site is deployed |
 | Pricing and Availability | Free; countries; EU trader status (DSA) if offered in the EU | operator decision |
 | App Privacy | "Data Not Collected"; privacy policy URL | review.md |
@@ -234,8 +242,8 @@ operator's approval.
   invented here.
 - The site pages `/app/support/`, `/app/privacy/`, `/app/terms/` exist in the repository but are **not deployed**.
   Deploying the site needs approval.
-- Name: "CSCS" is also used by the UK Construction Skills Certification Scheme and NSCA exam apps. The fallback
-  name is in metadata.md. "Credit Score" in the full name may draw 5.1.1(ix) questions; the review notes answer
+- Name: "CSCS" is a US registered mark of the NSCA (reg. 2290968) and the UK Construction Skills Certification
+  Scheme's brand. Recommended store name "CSCS: Institutional Research"; see metadata.md. "Credit Score" in the full name may draw 5.1.1(ix) questions; the review notes answer
   them.
 - Physical-device pass (checklist above) and device performance figures.
 - XCTest on a simulator or device (blocked on this Mac).

@@ -8,6 +8,9 @@ struct SettingsView: View {
     @State private var confirmDelete = false
     @State private var deleted = false
     @State private var engineInfo: String = "…"
+    @State private var engineChecked = false
+    @State private var checking = false
+    @ObservedObject private var activity = EngineActivity.shared
     @State private var prohibited: [String] = []
 
     private var version: String {
@@ -80,15 +83,27 @@ struct SettingsView: View {
             } message: {
                 Text("Every record, file and saved result on this device will be removed. This cannot be undone.")
             }
-            .task {
-                let r = await Engine.shared.run("meta")
-                if r.ok, let d = r.resultJSON, let o = try? JSONSerialization.jsonObject(with: d) as? [String: Any] {
-                    engineInfo = o["engine"] as? String ?? "?"
-                    prohibited = o["prohibited"] as? [String] ?? []
-                } else {
-                    engineInfo = String(localized: "Unavailable") + " (\(r.error ?? "?"))"
-                }
+            .task { await checkEngine() }
+            .onChange(of: activity.isBusy) { _, busy in
+                if !busy, !engineChecked { Task { await checkEngine() } }
             }
+        }
+    }
+
+    /// Asks the engine for its identity once it is free (a stopped computation may still be finishing).
+    private func checkEngine() async {
+        guard !engineChecked, !checking else { return }
+        guard !activity.isBusy else { engineInfo = String(localized: "Busy: a computation is finishing"); return }
+        checking = true
+        defer { checking = false }
+        let r = await Engine.shared.run("meta")
+        if r.error == "engine_busy" { engineInfo = String(localized: "Busy: a computation is finishing"); return }
+        engineChecked = true
+        if r.ok, let d = r.resultJSON, let o = try? JSONSerialization.jsonObject(with: d) as? [String: Any] {
+            engineInfo = o["engine"] as? String ?? "?"
+            prohibited = o["prohibited"] as? [String] ?? []
+        } else {
+            engineInfo = String(localized: "Unavailable") + " (\(r.error ?? "?"))"
         }
     }
 

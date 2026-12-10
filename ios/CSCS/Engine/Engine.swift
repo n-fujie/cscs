@@ -1,5 +1,39 @@
 import Foundation
 import JavaScriptCore
+import Combine
+
+/// What the engine queue is doing, as the UI must show it. JavaScriptCore has no public way to interrupt a running
+/// script, so a stopped run keeps the engine busy until its bounded computation ends: that state is
+/// `finishingDiscarded`, never "stopped". Only one run may be on the engine at a time; `Engine.run` refuses
+/// (`engine_busy`) while the state is not `idle`, so a discarded computation and a new one never queue up.
+@MainActor
+final class EngineActivity: ObservableObject {
+    static let shared = EngineActivity()
+
+    enum State: Equatable {
+        case idle
+        case running(op: String, since: Date)
+        case finishingDiscarded(op: String, since: Date, stoppedAt: Date)
+    }
+
+    @Published private(set) var state: State = .idle
+    var isBusy: Bool { state != .idle }
+
+    /// Called by `Engine.run` only. Returns false when the engine is already in use.
+    fileprivate func begin(_ op: String) -> Bool {
+        guard state == .idle else { return false }
+        state = .running(op: op, since: Date())
+        return true
+    }
+
+    /// The caller no longer wants the result; the computation itself continues until it ends.
+    func discard() {
+        if case let .running(op, since) = state { state = .finishingDiscarded(op: op, since: since, stoppedAt: Date()) }
+    }
+
+    /// Called by `Engine.run` only, after the queue has returned: the engine is free again.
+    fileprivate func end() { state = .idle }
+}
 
 /// One response of the bundled research engine (`CSCSEngine.js`, built from access/src/lib by ios/Engine/build.mjs).
 struct EngineResponse: Sendable {
@@ -49,10 +83,18 @@ final class Engine: @unchecked Sendable {
         return fn
     }
 
+    /// Runs one operation. Refused with `engine_busy` while another run, or a stopped run that is still
+    /// computing, holds the engine (see `EngineActivity`).
     func run(_ op: String, argsJSON: String = "{}") async -> EngineResponse {
-        await withCheckedContinuation { cont in
+        let admitted = await MainActor.run { EngineActivity.shared.begin(op) }
+        guard admitted else {
+            return EngineResponse(ok: false, op: op, kind: nil, source: nil, engine: nil, error: "engine_busy", resultJSON: nil, elapsed: 0)
+        }
+        let r = await withCheckedContinuation { cont in
             queue.async { cont.resume(returning: self.runOnQueue(op, argsJSON: argsJSON)) }
         }
+        await MainActor.run { EngineActivity.shared.end() }
+        return r
     }
 
     /// The engine's canonical text of a run (keys sorted at every level, numbers as JavaScriptCore prints them).

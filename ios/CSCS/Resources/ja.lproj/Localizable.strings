@@ -130,7 +130,12 @@
 
 /* Run screen: stop and input errors */
 "Stop" = "中止";
-"Stopped. The result will not be shown or saved. The engine finishes the discarded computation in the background before the next run starts." = "中止しました。結果は表示も保存もされません。破棄された計算はバックグラウンドで終わるまで続き、その後に次の実行が始まります。";
+"Stopped. The result will not be shown or saved." = "中止しました。結果は表示も保存もされません。";
+"The discarded computation (%@) is still running on the engine and cannot be interrupted. New runs are blocked until it ends: %lld s since Stop." = "破棄した計算（%@）はエンジン上でまだ実行中で、途中で止めることはできません。終わるまで新しい実行は受け付けません（中止から %lld 秒）。";
+"The engine is busy with another run (%@). This module can run when it ends." = "エンジンは別の計算（%@）を実行中です。終わるとこのモジュールを実行できます。";
+"The discarded computation has ended and the engine is free. Its result was not kept." = "破棄した計算が終わり、エンジンは空きました。その結果は保持していません。";
+"The engine is still busy with another computation. Try again when it has ended." = "エンジンはまだ別の計算を実行中です。終わってから再度実行してください。";
+"Busy: a computation is finishing" = "使用中：計算の終了待ち";
 "The input was refused: %@" = "入力を受け付けませんでした：%@";
 "The engine could not complete this run: %@" = "エンジンはこの実行を完了できませんでした：%@";
 

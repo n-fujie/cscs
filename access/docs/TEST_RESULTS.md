@@ -6,7 +6,7 @@
 |---|---|---|
 | Engine presets in Node | `node ios/Engine/check-presets.mjs` | 25 / 25 pass |
 | Engine robustness (Node) | `node ios/Engine/stress.mjs` | pass: malformed input (7 kinds × 25 modules), 20 in-bound and 42 out-of-bound cases, seed reproducibility and change (5 seeded modules), largest bounded runs |
-| Swift tests (macOS host) | `cd ios && swift test` | 29 tests, 0 failures, 1 skipped (largest runs; device or `CSCS_PERF_FULL=1` only). Includes the 22 earlier tests |
+| Swift tests (macOS host) | `cd ios && swift test` | 29 tests, 0 failures, 1 skipped (largest runs; device or `CSCS_PERF_FULL=1` only). Includes the 22 earlier tests. RC re-run 2026-12-10: same, with the abandoned-run test replaced by `testStoppedRunHoldsEngineAndRefusesDuplicates` (engine busy after Stop, duplicate and other-module runs refused, free only after the computation returned) |
 | Node ↔ JavaScriptCore parity | part of `swift test` | 44 / 44 cases byte-identical (canonical JSON, SHA-256 compared) |
 | Largest bounded runs, host JSContext | `CSCS_PERF_FULL=1 swift test --filter DevicePerformanceTests` | RCS 12 × 400 × 36: 43.2 s · Panel 2, 8 seeds × 8 profiles: 74.1 s · Panel 1, 16 seeds: 17.9 s · integration, 16 seeds: 4.9 s |
 | Without JIT (approximates iOS) | `jsc --useJIT=false` | Panel 2 largest 66.3 s, peak RSS 45 MB; RCS 12 × 800 × 48: 138 s (now refused by the bounds) |

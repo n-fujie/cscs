@@ -66,6 +66,7 @@ Contact for review: **[operator: name, email and phone number]**
 | Medical or treatment information | None |
 | Unrestricted web access | No (the app opens no web content) |
 | User-generated content, messaging, social features | No |
+| Social media capabilities (required answer for new submissions since Sept 2026) | No — no feed, no sharing between users, no user-generated content shown to others. Share/export only hands a file to the system share sheet. |
 | Advertising | No |
 | Parental controls / age assurance | Not applicable |
 | Shared Location (new descriptor, required for updates; all apps by 12 Jan 2027) | No |
@@ -90,8 +91,11 @@ URLSession, Keychain), which is exempt.
 | 5.1.1(i) Privacy policy | Text written (en/ja), in the app and as `/app/privacy/` on the official site. **Deploying the site update needs approval.** |
 | 5.1.1(v) Account deletion | The app creates no accounts; sign-in is only to accounts on a self-hosted server, deleted by that server's operator (stated in the app). Reassess if the operator ever offers accounts. |
 | 5.1.1(ix) Regulated / sensitive fields | No financial, health, gambling or crypto service is offered. The name contains "Credit Score": reviewers may ask; the note above explains. If Apple treats it as a financial app, it must be submitted by an organization account. Do not describe P/A Institute as a legal entity unless it is one. |
-| 4.1 / 5.2.1 Name and trademarks | "CSCS" is also used by the UK Construction Skills Certification Scheme and NSCA exam-prep apps; see the name check and fallback name in metadata.md. |
+| 4.1 / 5.2.1 Name and trademarks | "CSCS" is a US registered mark of the NSCA (reg. 2290968) and the UK Construction Skills Certification Scheme's brand; see the name and trademark check in metadata.md. Recommended store name: "CSCS: Institutional Research". **[operator decision]** |
 | EU Digital Services Act | If the app is offered in the EU, App Store Connect asks for trader status; a trader's address, phone and email are shown publicly. **[operator decision]** |
 | 5.1.2 Data use and sharing | No data shared. |
-| Xcode / SDK | Built with Xcode 26.2 and the iOS 26.2 SDK. This meets the Xcode 26 / iOS 26 SDK requirement in force since 28 Apr 2026. From April 2027 the iOS 27 SDK is required, so later updates need Xcode 27. |
+| Xcode / SDK | Built with Xcode 26.2 and the iOS 26.2 SDK. This meets the Xcode 26 / iOS 26 SDK requirement in force since 28 Apr 2026. From April 2027 the iOS 27 SDK and a deployment target of iOS 15 or later are required, so later updates need Xcode 27 (target iOS 17 already qualifies). |
+| Deployment target | iOS 17. Minimum accepted since 9 Sept 2026: iOS 13. |
+| Accessibility Nutrition Label | Optional in App Store Connect. Fill it in only after device checklist item 16 (VoiceOver, Dynamic Type) has passed. |
+| Holiday review | Apple warns that reviews may be slower around 20–26 December. Requirements in this table re-read on developer.apple.com on 2026-12-10. |
 | Privacy manifest / required-reason APIs | `PrivacyInfo.xcprivacy`: tracking false; no collected data types; UserDefaults CA92.1. Checked: no file-timestamp, disk-space, boot-time or keyboard APIs are used. |
