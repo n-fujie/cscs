@@ -2,5 +2,5 @@
 // Team ID: Xcode › Settings › Accounts › your Apple ID › team, or developer.apple.com › Membership.
 DEVELOPMENT_TEAM = XXXXXXXXXX
 // A Personal Team cannot use a bundle ID registered by someone else; if Xcode reports the ID as unavailable,
-// use a personal suffix for device testing only (keep com.platodesignlab.cscs for the App Store build):
-// CSCS_BUNDLE_ID = com.platodesignlab.cscs.dev.yourname
+// use a personal suffix for device testing only (keep io.platodesign.cscs for the App Store build):
+// CSCS_BUNDLE_ID = io.platodesign.cscs.dev.yourname

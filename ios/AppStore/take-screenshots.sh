@@ -7,7 +7,7 @@ set -euo pipefail
 IOS="$(cd "$(dirname "$0")/.." && pwd)"
 OUT="$IOS/AppStore/screenshots"
 DD="${CSCS_DERIVED_DATA:-${TMPDIR:-/tmp}/cscs-shots-dd}"
-BUNDLE=com.platodesignlab.cscs
+BUNDLE=io.platodesign.cscs
 
 declare -a SETS=("iphone-6.9|iPhone 17 Pro Max" "iphone-6.3|iPhone 17 Pro" "ipad-13|iPad Pro 13-inch (M5)")
 SHOTS=("01-research|research|4" "02-panel2-result|panel2|14" "03-rsrs-scheduler|rsrs|10" "04-msoi-atlas|atlas|6" "05-wdt-study-one|wdt|10" "06-governance-gates|gates|6" "07-record-verified|record|14" "08-settings|settings|4")

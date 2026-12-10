@@ -7,21 +7,23 @@ nothing in them is invented here. Submission requires the operator's final appro
 
 | Field | English (primary) | 日本語 |
 |---|---|---|
-| Name (≤30) | CSCS | CSCS |
+| Name (≤30) | CSCS: Institutional Research | CSCS: Institutional Research |
+| Display name (under the icon) | CSCS | CSCS |
 | Subtitle (≤30) | Institutional Research Lab | 制度研究ラボ |
 | Primary category | Education | 教育 |
 | Secondary category | Productivity | 仕事効率化 |
 | Price | Free (no in-app purchases, no advertising) | 無料（アプリ内課金・広告なし） |
 | Devices | iPhone and iPad, iOS 17 or later | iPhone・iPad、iOS 17 以降 |
-| Bundle ID | `com.platodesignlab.cscs` — **[operator: confirm or change before creating the App Store Connect record; it cannot be changed afterwards]** | 同左 |
+| Bundle ID | `io.platodesign.cscs` (operator's choice, 2026-12-10) | 同左 |
+| Team | NAOTO FUJIE (4YPXSK4SM2), individual | 同左 |
 | SKU | `cscs-ios-1` (suggestion) | — |
 | Version / build | 1.0.0 (1) | — |
-| Copyright | © 2026 Naoto Fujie — **[operator: confirm the holder as registered with Apple]** | 同左 |
-| Seller name | **[operator: the name on the Apple Developer account — individual or organization]** | 同左 |
+| Copyright | © 2026 Naoto Fujie | 同左 |
+| Seller name | Naoto Fujie (individual; shown by Apple from the developer account) | 同左 |
 | Support URL | `https://cscs.painstitute.io/app/support/` — **live only after the site update is deployed (approval needed)** | 同左（`#ja`） |
 | Marketing URL | `https://cscs.painstitute.io/` | 同左 |
 | Privacy policy URL | `https://cscs.painstitute.io/app/privacy/` — **live only after deployment** | 同左 |
-| Support email | **[operator]** | **［運営者］** |
+| Support email | llcterraio@gmail.com | 同左 |
 
 ### Name and trademark check (App Store search 2026-12-09, re-checked 2026-12-10; no legal opinion)
 

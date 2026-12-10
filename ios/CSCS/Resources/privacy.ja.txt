@@ -24,8 +24,8 @@ CSCS — プライバシーポリシー（アプリ 1.0）
 
 6. 連絡先
 開発者：Naoto Fujie、P/A Institute（研究所）
-Appleに登録する販売者名と法的形態：［提出前に運営者が記入］
-連絡先：［サポート用メールアドレス — 提出前に運営者が記入］
+販売者：Naoto Fujie（個人開発者としてAppleに登録）
+連絡先：llcterraio@gmail.com
 サポートページ：https://cscs.painstitute.io/app/support/（サイト更新の公開後に有効）
 
 本ポリシーを変更する場合は、アプリ内およびサポートページで示します。

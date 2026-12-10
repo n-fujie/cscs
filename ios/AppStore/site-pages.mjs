@@ -107,7 +107,7 @@ const support = `<h1>CSCS for iPhone and iPad — Support</h1>
 <li><b>Face ID lock</b> is optional (Settings). iOS checks Face ID / passcode; the app never receives biometric data.</li>
 </ul>
 <h3>Contact</h3>
-<p>${pending("[SUPPORT EMAIL — to be entered by the operator before submission]")}</p>
+<p><a href="mailto:llcterraio@gmail.com">llcterraio@gmail.com</a></p>
 <p><a href="../privacy/">Privacy policy</a> · <a href="../terms/">Terms of use</a></p>
 </section>
 <h2 id="ja" lang="ja">日本語</h2>
@@ -127,7 +127,7 @@ const support = `<h1>CSCS for iPhone and iPad — Support</h1>
 <li><b>Face IDロック</b>は任意です（「設定」）。確認はiOSが行い、アプリが生体情報を受け取ることはありません。</li>
 </ul>
 <h3>お問い合わせ</h3>
-<p>${pending("［サポート用メールアドレス — 提出前に運営者が記入］")}</p>
+<p><a href="mailto:llcterraio@gmail.com">llcterraio@gmail.com</a></p>
 <p><a href="../privacy/#ja">プライバシーポリシー</a> · <a href="../terms/#ja">利用規約</a></p>
 </section>`;
 write("support", page("support", "CSCS for iPhone and iPad — Support", "Support for the CSCS iOS app: requirements, questions, contact.", support));

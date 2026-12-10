@@ -32,7 +32,7 @@ No user-generated content is shared between users; no advertising, analytics or 
 engine is JavaScript bundled in the binary and run by JavaScriptCore; it is never downloaded or updated remotely
 and cannot change the app's features (Guideline 2.5.2).
 
-Contact for review: **[operator: name, email and phone number]**
+Contact for review: Naoto Fujie, llcterraio@gmail.com, phone **[entered by the operator in App Store Connect; not stored in this repository]**
 
 ## App Privacy (App Store Connect › App Privacy)
 
@@ -82,7 +82,7 @@ URLSession, Keychain), which is exempt.
 
 | Guideline | Status in 1.0 |
 |---|---|
-| 2.1 App completeness | All features work offline. **Blocker:** the bundled privacy policy and terms (and the site pages built from them) still contain the support-email and seller placeholders. |
+| 2.1 App completeness | All features work offline. Seller and support email filled in on 2026-12-10 (in-app texts and site pages). |
 | 2.3 Accurate metadata | Description lists only implemented features; screenshots from the running app. |
 | 2.5.2 Self-contained | Engine bundled; no downloaded code. |
 | 2.5.19 / hidden features | None; nothing can be switched on remotely. Legal-stop features are absent from the binary, not hidden. |

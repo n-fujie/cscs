@@ -1,8 +1,8 @@
-// Signing for CSCS. The team is not committed: put it in Config/Local.xcconfig (ignored by git), e.g.
-//   cp Config/Local.xcconfig.example Config/Local.xcconfig   and set DEVELOPMENT_TEAM.
+// Signing for CSCS. App Store team: NAOTO FUJIE (4YPXSK4SM2). To build with another team (e.g. a free Personal Team),
+//   cp Config/Local.xcconfig.example Config/Local.xcconfig and override DEVELOPMENT_TEAM there (ignored by git).
 // A free Apple ID ("Personal Team") is enough to install a development build on your own iPhone for 7 days;
 // TestFlight and the App Store need the paid Apple Developer Program (operator approval required).
 CODE_SIGN_STYLE = Automatic
-CSCS_BUNDLE_ID = com.platodesignlab.cscs
-DEVELOPMENT_TEAM =
+CSCS_BUNDLE_ID = io.platodesign.cscs
+DEVELOPMENT_TEAM = 4YPXSK4SM2
 #include? "Local.xcconfig"

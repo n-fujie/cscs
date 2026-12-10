@@ -1,6 +1,6 @@
 name: CSCS
 options:
-  bundleIdPrefix: com.platodesignlab
+  bundleIdPrefix: io.platodesign
   deploymentTarget:
     iOS: "17.0"
   developmentLanguage: en
@@ -61,7 +61,7 @@ targets:
     settings:
       base:
         GENERATE_INFOPLIST_FILE: YES
-        PRODUCT_BUNDLE_IDENTIFIER: com.platodesignlab.cscs.tests
+        PRODUCT_BUNDLE_IDENTIFIER: io.platodesign.cscs.tests
   CSCSUITests:
     type: bundle.ui-testing
     platform: iOS
@@ -71,7 +71,7 @@ targets:
     settings:
       base:
         GENERATE_INFOPLIST_FILE: YES
-        PRODUCT_BUNDLE_IDENTIFIER: com.platodesignlab.cscs.uitests
+        PRODUCT_BUNDLE_IDENTIFIER: io.platodesign.cscs.uitests
         TEST_TARGET_NAME: CSCS
 schemes:
   CSCS:

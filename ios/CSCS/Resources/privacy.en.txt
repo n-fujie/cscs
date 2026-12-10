@@ -24,8 +24,8 @@ The app is a research tool and is not directed at children.
 
 6. Contact
 Developer: Naoto Fujie, P/A Institute (research institute)
-Seller name and legal form as registered with Apple: [to be entered by the operator before submission]
-Contact: [SUPPORT EMAIL — to be entered by the operator before submission]
+Seller: Naoto Fujie (individual developer, as registered with Apple)
+Contact: llcterraio@gmail.com
 Support page: https://cscs.painstitute.io/app/support/ (published when the site update is deployed)
 
 Changes to this policy will be shown in the app and on the support page.

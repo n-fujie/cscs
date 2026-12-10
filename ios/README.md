@@ -84,7 +84,7 @@ JavaScriptCore with the new fixture).
 
 | Item | Value |
 |---|---|
-| Bundle ID | `com.platodesignlab.cscs` (from `CSCS_BUNDLE_ID` in `Config/Signing.xcconfig`) |
+| Bundle ID | `io.platodesign.cscs` (from `CSCS_BUNDLE_ID` in `Config/Signing.xcconfig`) |
 | Version / build | `MARKETING_VERSION` 1.0.0 / `CURRENT_PROJECT_VERSION` 1 (raise the build for every upload) |
 | SDK / minimum | iOS 26.2 SDK / iOS 17.0; arm64; iPhone and iPad (`TARGETED_DEVICE_FAMILY` 1,2), all iPad orientations |
 | Size | app bundle 996 KB |
@@ -167,7 +167,7 @@ the Debug app; `ios/device-check.sh perf` also runs the performance and robustne
 1. Xcode › Settings › Accounts › add an Apple ID. A free "Personal Team" is created.
 2. `cp ios/Config/Local.xcconfig.example ios/Config/Local.xcconfig` and set `DEVELOPMENT_TEAM` to that team's ID.
    If Xcode says the bundle ID is unavailable to a Personal Team, also set
-   `CSCS_BUNDLE_ID = com.platodesignlab.cscs.dev.<you>` (device testing only).
+   `CSCS_BUNDLE_ID = io.platodesign.cscs.dev.<you>` (device testing only).
 3. `cd ios && xcodegen generate`, connect the iPhone by cable, unlock it, and trust the Mac.
 4. On the iPhone: Settings › Privacy & Security › Developer Mode › on (restart).
 5. Xcode: scheme CSCS, choose the iPhone, Run. Then on the iPhone: Settings › General › VPN & Device Management
@@ -214,7 +214,7 @@ operator's approval.
    `AppStore/review.md`). Organization enrolment needs a D-U-N-S number for a legal entity; do not enrol
    P/A Institute as an organization unless it is one.
 2. Put the team ID in `Config/Local.xcconfig` (or Xcode's Signing tab), keep `CSCS_BUNDLE_ID`
-   `com.platodesignlab.cscs` unless the operator chooses another, `xcodegen generate`.
+   `io.platodesign.cscs` unless the operator chooses another, `xcodegen generate`.
 3. App Store Connect › Apps › New App. Enter the fields listed below.
 4. Xcode › Product › Archive (scheme CSCS, Any iOS Device) › Distribute App › App Store Connect › Upload.
    Automatic signing creates the distribution certificate and profile.
