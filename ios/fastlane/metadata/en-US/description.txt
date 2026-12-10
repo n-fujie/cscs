@@ -1,0 +1,26 @@
+CSCS (Credit Score Communism System) is an educational and research app for the seven-book CSCS monograph by Naoto Fujie (P/A Institute) and its supplement, Recourse After Approval. The monograph studies how credit institutions, the allocation of research resources, autonomous production, responsibility and institutional revision could be designed. The app runs the theory's models and rule checks on your iPhone or iPad, offline.
+
+INSTITUTIONAL SIMULATION
+• Book II mechanism comparison (RCS), the integrated Book VII comparison, both Recourse After Approval panels and the six-case table, and the Book I reserve model (no money involved).
+• Every input is editable JSON with stated bounds. Every result shows its source section, engine version, reproduction status and SHA-256.
+
+RESEARCH OPERATIONAL-SHAPE REDISTRIBUTION SYSTEM (RSRS)
+• Book V scheduler policies on a seeded instance, and the accounting model of Book V §12.
+
+MSOI ATLAS
+• The MS0–MS10 multi-scale atlas, the five S's and bridge kinds, and a relation check that refuses to deduce a social rule from a microphysical state (Book VI §4).
+
+WDT / RDT / CDT
+• Book III Study I shown beside the printed table, the WDT calculation, and the Book VII threshold, RDT × CDT and non-conversion checks.
+
+INSTITUTIONAL GOVERNANCE
+• Joint-governance gate check, time dividend, institutional expiry, IROS findings and the succession (migration) gate. These are research checks on example data; the app does not run votes or govern anything.
+
+RESEARCH RECORDS AND EVIDENCE INTEGRITY VERIFICATION
+• Keep notes, files from the Files app and saved results on this device. Each item keeps its SHA-256; "Verify integrity" recomputes it and reports any mismatch. Export a record as PDF or JSON through the Share Sheet.
+• Optional Face ID / passcode lock. Delete all data at any time.
+
+OPTIONAL SELF-HOSTED SERVER
+• If you run the CSCS web build yourself, the app shows the status that server reports and can sign in to an account on it. No public CSCS server is operated, and the app never shows one as running.
+
+WHAT CSCS NEVER DOES The name refers to the theory under study. The app computes no credit score for anyone, ranks no one, predicts no crime, and excludes or punishes no one. It offers no credit screening, lending, financial guarantee, payment, real-estate brokerage, legal service or employment decision. Simulation figures come from synthetic models and do not show that any institution works in practice. No AI and no server are needed, and the app collects no data.

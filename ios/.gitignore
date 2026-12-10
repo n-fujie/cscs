@@ -2,3 +2,4 @@
 *.xcodeproj/xcuserdata/
 Config/Local.xcconfig
 device-perf-*.txt
+fastlane/screenshots/
