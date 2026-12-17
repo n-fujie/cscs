@@ -194,3 +194,7 @@ div.pub:hover { transform: none; }
   .hero-inner { grid-template-columns: 1fr; justify-items: start; }
   .hero { min-height: 0; }
 }
+
+/* Project Federa banner: full width, directly below the hero */
+.federa-banner { display: block; border-bottom: 1px solid var(--line); background: #0b0d10; }
+.federa-banner img { display: block; width: 100%; height: auto; max-height: 560px; object-fit: cover; }
